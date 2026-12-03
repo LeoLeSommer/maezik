@@ -1,0 +1,11 @@
+{
+  "name": "moazik",
+  "private": true,
+  "scripts": {
+    "test:frontend": "npm --prefix frontend run test",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "format:frontend": "npm --prefix frontend run format",
+    "format:frontend:check": "npm --prefix frontend run format:check"
+  }
+}

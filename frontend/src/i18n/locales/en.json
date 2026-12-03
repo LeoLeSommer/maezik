@@ -1,0 +1,7 @@
+{
+  "home": {
+    "addCard": "Add a card",
+    "resizeCard": "Change card size",
+    "cardLabel": "Card {{number}}"
+  }
+}
