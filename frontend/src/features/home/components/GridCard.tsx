@@ -1,24 +1,43 @@
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { GestureDetector, type PanGesture } from "react-native-gesture-handler";
+import {
+  Gesture,
+  GestureDetector,
+  type PanGesture,
+} from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
+  useSharedValue,
   withSpring,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 
+import { Palette } from "@/constants/theme";
 import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayout";
+import type { HomeWidget } from "@/features/home/helpers/widgets";
+
+import WidgetRenderer from "./widgets/WidgetRenderer";
 
 const SPRING = { damping: 20, stiffness: 210, mass: 0.8 };
+const CHROME_FADE_MS = 150;
+
+function ignoreTextChange() {}
 
 export type GridCardProps = {
   card: GridCardModel;
+  widget: HomeWidget;
   x: number;
   y: number;
   width: number;
   height: number;
   gesture?: PanGesture;
   onPressSize?: (cardId: string) => void;
+  onChangeWidgetText?: (text: string) => void;
+  onWidgetFitted?: (fontSize: number) => void;
+  initialWidgetFontSize?: number;
+  editing?: boolean;
   disabled?: boolean;
   hidden?: boolean;
   overlay?: boolean;
@@ -31,12 +50,17 @@ export type GridCardProps = {
 
 export default function GridCard({
   card,
+  widget,
   x,
   y,
   width,
   height,
   gesture,
   onPressSize,
+  onChangeWidgetText,
+  onWidgetFitted,
+  initialWidgetFontSize,
+  editing = false,
   disabled = false,
   hidden = false,
   overlay = false,
@@ -49,6 +73,14 @@ export default function GridCard({
   const { t } = useTranslation();
   const sizeLabel = card.size.replace("x", " × ");
   const cardNumber = card.id.replace("card-", "");
+  const chromeOpacity = useSharedValue(editing ? 1 : 0);
+  const disabledGesture = useMemo(() => Gesture.Pan().enabled(false), []);
+
+  useEffect(() => {
+    chromeOpacity.value = withTiming(editing ? 1 : 0, {
+      duration: CHROME_FADE_MS,
+    });
+  }, [chromeOpacity, editing]);
 
   const animatedStyle = useAnimatedStyle(() => {
     if (
@@ -80,6 +112,10 @@ export default function GridCard({
     };
   }, [height, overlay, width, x, y]);
 
+  const chromeStyle = useAnimatedStyle(() => ({
+    opacity: chromeOpacity.value,
+  }));
+
   const content = (
     <Animated.View
       collapsable={false}
@@ -91,48 +127,69 @@ export default function GridCard({
         animatedStyle,
       ]}
     >
-      <View className="flex-1 justify-between overflow-hidden rounded-3xl border border-border p-4">
-        <View className="flex-row items-center justify-between gap-2">
-          <Text
-            className="text-xs font-semibold uppercase tracking-widest text-muted-foreground"
-            numberOfLines={1}
-          >
-            {t("home.cardLabel", { number: cardNumber })}
-          </Text>
-          <View className="rounded-full bg-surface px-2 py-1">
-            <Text className="text-xs font-semibold text-surface-foreground">
-              {sizeLabel}
-            </Text>
-          </View>
-        </View>
+      <View className="flex-1 overflow-hidden rounded-3xl border border-border p-4">
+        <WidgetRenderer
+          accessibilityLabel={t("home.textWidgetLabel", {
+            number: cardNumber,
+          })}
+          editing={editing}
+          initialFontSize={initialWidgetFontSize}
+          onChangeText={onChangeWidgetText ?? ignoreTextChange}
+          onFittedFontSize={onWidgetFitted}
+          placeholder={t("home.textWidgetPlaceholder")}
+          widget={widget}
+        />
 
-        <View className="flex-row items-end justify-between gap-2">
-          <Text className="text-3xl font-bold text-foreground">
-            {sizeLabel}
-          </Text>
-          {!overlay ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("home.resizeCard")}
-              disabled={disabled}
-              onPress={() => onPressSize?.(card.id)}
-              className="h-10 w-10 items-center justify-center rounded-2xl bg-secondary active:scale-95"
+        {!overlay ? (
+          <>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.editRing, chromeStyle]}
+            />
+            <Animated.View
+              accessibilityElementsHidden={!editing}
+              aria-hidden={!editing}
+              importantForAccessibility={
+                editing ? "auto" : "no-hide-descendants"
+              }
+              pointerEvents={editing ? "auto" : "none"}
+              style={[styles.resizeChrome, chromeStyle]}
             >
-              <Text className="text-lg font-semibold text-secondary-foreground">
-                ⤢
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
+              <Pressable
+                accessibilityLabel={t("home.resizeCard")}
+                accessibilityRole="button"
+                disabled={disabled}
+                hitSlop={4}
+                onPress={() => onPressSize?.(card.id)}
+                tabIndex={editing ? 0 : -1}
+                className="h-11 flex-row items-center gap-2 rounded-full border border-border bg-card px-3 shadow-sm active:scale-95"
+              >
+                <Text className="text-xs font-semibold text-foreground">
+                  {sizeLabel}
+                </Text>
+                <Text
+                  aria-hidden
+                  className="text-base font-semibold text-muted-foreground"
+                >
+                  ⤢
+                </Text>
+              </Pressable>
+            </Animated.View>
+          </>
+        ) : null}
       </View>
     </Animated.View>
   );
 
-  if (overlay || !gesture) {
+  if (overlay) {
     return content;
   }
 
-  return <GestureDetector gesture={gesture}>{content}</GestureDetector>;
+  return (
+    <GestureDetector gesture={gesture ?? disabledGesture}>
+      {content}
+    </GestureDetector>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -160,5 +217,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 24,
     elevation: 16,
+  },
+  editRing: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: Palette.primary,
+  },
+  resizeChrome: {
+    position: "absolute",
+    right: 12,
+    bottom: 12,
+    zIndex: 10,
   },
 });

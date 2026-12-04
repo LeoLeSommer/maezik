@@ -10,19 +10,8 @@ import {
   resizeCards,
   resolveLayout,
   type GridCard,
-  type InitialCard,
 } from "@/features/home/helpers/gridLayout";
-
-const INITIAL_CARDS: InitialCard[] = [
-  { id: "card-1", size: "1x1" },
-  { id: "card-2", size: "1x2" },
-  { id: "card-3", size: "1x1" },
-  { id: "card-4", size: "2x1" },
-  { id: "card-5", size: "1x1" },
-  { id: "card-6", size: "2x2" },
-  { id: "card-7", size: "1x1" },
-  { id: "card-8", size: "1x1" },
-];
+import { INITIAL_CARDS } from "@/features/home/helpers/homeSeed";
 
 export default function useCardGrid() {
   const { width } = useWindowDimensions();

@@ -2,6 +2,9 @@
   "home": {
     "addCard": "Ajouter une carte",
     "resizeCard": "Changer la taille de la carte",
-    "cardLabel": "Carte {{number}}"
+    "enterEditMode": "Modifier",
+    "exitEditMode": "Terminé",
+    "textWidgetLabel": "Texte de la carte {{number}}",
+    "textWidgetPlaceholder": "Écrire du texte"
   }
 }

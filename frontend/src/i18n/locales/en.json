@@ -2,6 +2,9 @@
   "home": {
     "addCard": "Add a card",
     "resizeCard": "Change card size",
-    "cardLabel": "Card {{number}}"
+    "enterEditMode": "Edit",
+    "exitEditMode": "Done",
+    "textWidgetLabel": "Text of card {{number}}",
+    "textWidgetPlaceholder": "Write text"
   }
 }
