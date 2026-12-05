@@ -2,10 +2,16 @@ import type { CardSize } from "@/features/home/helpers/gridLayout";
 import type {
   HomeWidget,
   LinkWidgetData,
+  VideoWidgetData,
+  YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
 
 import LinkWidget from "./LinkWidget";
 import TextWidget from "./TextWidget";
+import VideoWidget from "./VideoWidget";
+import YoutubeWidget from "./YoutubeWidget";
+
+function ignoreYoutubeChange() {}
 
 export type WidgetRendererProps = {
   widget: HomeWidget;
@@ -13,6 +19,8 @@ export type WidgetRendererProps = {
   editing: boolean;
   onChangeText: (text: string) => void;
   onChangeLink: (link: LinkWidgetData) => void;
+  onChangeVideo?: (video: VideoWidgetData) => void;
+  onChangeYoutube?: (youtube: YoutubeWidgetData) => void;
   onFocusWidget?: () => void;
   onFittedFontSize?: (fontSize: number) => void;
   onPressImage?: () => void;
@@ -30,6 +38,8 @@ export default function WidgetRenderer({
   editing,
   onChangeText,
   onChangeLink,
+  onChangeVideo,
+  onChangeYoutube,
   onFocusWidget,
   onFittedFontSize,
   onPressImage,
@@ -65,6 +75,24 @@ export default function WidgetRenderer({
           onFocus={onFocusWidget}
           onPressImage={onPressImage}
           size={size}
+          widget={widget}
+        />
+      );
+    case "video":
+      return (
+        <VideoWidget
+          key={widget.uri}
+          contentWidth={contentWidth}
+          editing={editing}
+          widget={widget}
+        />
+      );
+    case "youtube":
+      return (
+        <YoutubeWidget
+          editing={editing}
+          onChangeYoutube={onChangeYoutube ?? ignoreYoutubeChange}
+          onFocus={onFocusWidget}
           widget={widget}
         />
       );

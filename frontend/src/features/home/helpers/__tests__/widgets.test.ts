@@ -4,7 +4,9 @@ import {
   getWidget,
   removeWidget,
   setLinkWidget,
+  setVideoWidget,
   setWidgetText,
+  setYoutubeWidget,
   trimWidgetTextEnds,
 } from "@/features/home/helpers/widgets";
 
@@ -189,6 +191,75 @@ describe("setLinkWidget", () => {
   });
 });
 
+describe("setVideoWidget", () => {
+  it("adds a video widget for a new card", () => {
+    expect(
+      setVideoWidget({}, "card-1", { type: "video", uri: "file://clip.mp4" }),
+    ).toEqual({
+      "card-1": { type: "video", uri: "file://clip.mp4" },
+    });
+  });
+
+  it("returns the same map when the video is unchanged", () => {
+    const initial = setVideoWidget({}, "a", {
+      type: "video",
+      uri: "file://clip.mp4",
+    });
+
+    expect(
+      setVideoWidget(initial, "a", {
+        type: "video",
+        uri: "file://clip.mp4",
+      }),
+    ).toBe(initial);
+  });
+
+  it("replaces the video without mutating the previous map", () => {
+    const initial = setVideoWidget({}, "a", {
+      type: "video",
+      uri: "file://first.mp4",
+    });
+    const next = setVideoWidget(initial, "a", {
+      type: "video",
+      uri: "file://second.mp4",
+    });
+
+    expect(next).not.toBe(initial);
+    expect(initial.a).toEqual({ type: "video", uri: "file://first.mp4" });
+    expect(next.a).toEqual({ type: "video", uri: "file://second.mp4" });
+  });
+});
+
+describe("setYoutubeWidget", () => {
+  it("adds a YouTube widget for a new card", () => {
+    expect(
+      setYoutubeWidget({}, "card-1", {
+        type: "youtube",
+        url: "https://youtu.be/dQw4w9WgXcQ",
+      }),
+    ).toEqual({
+      "card-1": {
+        type: "youtube",
+        url: "https://youtu.be/dQw4w9WgXcQ",
+      },
+    });
+  });
+
+  it("returns the same map when the URL is unchanged", () => {
+    const initial = setYoutubeWidget({}, "a", {
+      type: "youtube",
+      url: "https://youtu.be/dQw4w9WgXcQ",
+    });
+
+    expect(
+      setYoutubeWidget(initial, "a", {
+        type: "youtube",
+        url: "https://youtu.be/dQw4w9WgXcQ",
+      }),
+    ).toBe(initial);
+  });
+});
+
 describe("trimWidgetTextEnds", () => {
   it("removes trailing whitespace and newlines from every widget", () => {
     const widgets = createInitialWidgets({ a: "Hello\n\n", b: "World " });
@@ -209,6 +280,30 @@ describe("trimWidgetTextEnds", () => {
     expect(trimWidgetTextEnds(widgets)).toEqual({
       a: { type: "link", url: "https://expo.dev", label: "Docs" },
     });
+  });
+
+  it("trims YouTube urls and leaves videos untouched", () => {
+    const widgets = {
+      ...setVideoWidget({}, "a", { type: "video", uri: "file://clip.mp4" }),
+      ...setYoutubeWidget({}, "b", {
+        type: "youtube",
+        url: " https://youtu.be/dQw4w9WgXcQ ",
+      }),
+    };
+
+    expect(trimWidgetTextEnds(widgets)).toEqual({
+      a: { type: "video", uri: "file://clip.mp4" },
+      b: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
+    });
+  });
+
+  it("returns the same map when only video widgets are present", () => {
+    const widgets = setVideoWidget({}, "a", {
+      type: "video",
+      uri: "file://clip.mp4",
+    });
+
+    expect(trimWidgetTextEnds(widgets)).toBe(widgets);
   });
 
   it("returns the same map when nothing needs trimming", () => {

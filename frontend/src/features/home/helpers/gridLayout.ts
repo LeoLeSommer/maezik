@@ -20,6 +20,8 @@ export const TEXT_CARD_SIZES: readonly CardSize[] = [
   "4x4",
 ];
 
+export const VIDEO_CARD_SIZES: readonly CardSize[] = ["2x2", "4x2", "4x4"];
+
 export type GridCard = {
   id: string;
   size: CardSize;

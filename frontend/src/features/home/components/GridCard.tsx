@@ -17,6 +17,8 @@ import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayo
 import type {
   HomeWidget,
   LinkWidgetData,
+  VideoWidgetData,
+  YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
 
 import WidgetRenderer from "./widgets/WidgetRenderer";
@@ -28,6 +30,10 @@ function ignoreTextChange() {}
 
 function ignoreLinkChange() {}
 
+function ignoreVideoChange() {}
+
+function ignoreYoutubeChange() {}
+
 export type GridCardProps = {
   card: GridCardModel;
   widget: HomeWidget;
@@ -38,6 +44,8 @@ export type GridCardProps = {
   gesture?: PanGesture;
   onChangeWidgetText?: (text: string) => void;
   onChangeWidgetLink?: (link: LinkWidgetData) => void;
+  onChangeWidgetVideo?: (video: VideoWidgetData) => void;
+  onChangeWidgetYoutube?: (youtube: YoutubeWidgetData) => void;
   onWidgetFitted?: (fontSize: number) => void;
   onActivate?: (cardId: string) => void;
   onPressImage?: (cardId: string) => void;
@@ -65,6 +73,8 @@ export default function GridCard({
   gesture,
   onChangeWidgetText,
   onChangeWidgetLink,
+  onChangeWidgetVideo,
+  onChangeWidgetYoutube,
   onWidgetFitted,
   onActivate,
   onPressImage,
@@ -83,8 +93,11 @@ export default function GridCard({
 }: GridCardProps) {
   const { t } = useTranslation();
   const cardNumber = card.id.replace("card-", "");
-  const isFullBleedIcon = widget.type === "link" && card.size === "1x1";
-  const contentInset = isFullBleedIcon ? 0 : CARD_CONTENT_INSET;
+  const isFullBleed =
+    (widget.type === "link" && card.size === "1x1") ||
+    widget.type === "video" ||
+    widget.type === "youtube";
+  const contentInset = isFullBleed ? 0 : CARD_CONTENT_INSET;
   const contentWidth = Math.max(0, width - contentInset);
   const contentHeight = Math.max(0, height - contentInset);
   const disabledGesture = useMemo(() => Gesture.Pan().enabled(false), []);
@@ -122,7 +135,7 @@ export default function GridCard({
   const body = (
     <View
       className={
-        isFullBleedIcon
+        isFullBleed
           ? "flex-1 overflow-hidden rounded-3xl"
           : "flex-1 overflow-hidden rounded-3xl border border-border p-4"
       }
@@ -138,6 +151,8 @@ export default function GridCard({
         initialFontSize={initialWidgetFontSize}
         onChangeLink={onChangeWidgetLink ?? ignoreLinkChange}
         onChangeText={onChangeWidgetText ?? ignoreTextChange}
+        onChangeVideo={onChangeWidgetVideo ?? ignoreVideoChange}
+        onChangeYoutube={onChangeWidgetYoutube ?? ignoreYoutubeChange}
         onFittedFontSize={onWidgetFitted}
         onFocusWidget={onActivate ? () => onActivate(card.id) : undefined}
         onPressImage={onPressImage ? () => onPressImage(card.id) : undefined}

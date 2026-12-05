@@ -125,6 +125,14 @@ function isWidget(value: unknown): value is HomeWidget {
     );
   }
 
+  if (value.type === "video") {
+    return typeof value.uri === "string";
+  }
+
+  if (value.type === "youtube") {
+    return typeof value.url === "string";
+  }
+
   return false;
 }
 

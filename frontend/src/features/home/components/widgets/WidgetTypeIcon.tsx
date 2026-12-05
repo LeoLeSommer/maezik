@@ -1,4 +1,4 @@
-import { Path, Svg } from "react-native-svg";
+import { Path, Rect, Svg } from "react-native-svg";
 
 import { Palette } from "@/constants/theme";
 import type { AddWidgetType } from "@/features/home/helpers/addWidget";
@@ -31,6 +31,47 @@ export default function WidgetTypeIcon({
           strokeLinejoin="round"
           strokeWidth={1.8}
         />
+      </Svg>
+    );
+  }
+
+  if (type === "video") {
+    return (
+      <Svg fill="none" height={size} viewBox="0 0 24 24" width={size}>
+        <Rect
+          height={12}
+          rx={2}
+          stroke={color}
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          width={14}
+          x={2}
+          y={6}
+        />
+        <Path
+          d="m22 8-6 4 6 4V8Z"
+          stroke={color}
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+        />
+      </Svg>
+    );
+  }
+
+  if (type === "youtube") {
+    return (
+      <Svg fill="none" height={size} viewBox="0 0 24 24" width={size}>
+        <Rect
+          height={14}
+          rx={4}
+          stroke={color}
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          width={20}
+          x={2}
+          y={5}
+        />
+        <Path d="m10 9 5 3-5 3V9Z" fill={color} />
       </Svg>
     );
   }

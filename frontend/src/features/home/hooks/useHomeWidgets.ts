@@ -5,10 +5,14 @@ import { loadWidgets, saveWidgets } from "@/features/home/helpers/homeStorage";
 import {
   removeWidget as removeWidgetFromMap,
   setLinkWidget,
+  setVideoWidget,
   setWidgetText,
+  setYoutubeWidget,
   trimWidgetTextEnds,
   type LinkWidgetData,
+  type VideoWidgetData,
   type WidgetMap,
+  type YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
 
 export default function useHomeWidgets() {
@@ -31,6 +35,20 @@ export default function useHomeWidgets() {
     [],
   );
 
+  const updateWidgetVideo = useCallback(
+    (cardId: string, video: VideoWidgetData) => {
+      setWidgets((current) => setVideoWidget(current, cardId, video));
+    },
+    [],
+  );
+
+  const updateWidgetYoutube = useCallback(
+    (cardId: string, youtube: YoutubeWidgetData) => {
+      setWidgets((current) => setYoutubeWidget(current, cardId, youtube));
+    },
+    [],
+  );
+
   const trimTextEnds = useCallback(() => {
     setWidgets((current) => trimWidgetTextEnds(current));
   }, []);
@@ -43,6 +61,8 @@ export default function useHomeWidgets() {
     widgets,
     updateWidgetText,
     updateWidgetLink,
+    updateWidgetVideo,
+    updateWidgetYoutube,
     trimTextEnds,
     removeWidget,
   };

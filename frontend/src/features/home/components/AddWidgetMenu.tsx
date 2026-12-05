@@ -48,14 +48,14 @@ export default function AddWidgetMenu({
             {t("home.addWidget")}
           </Text>
 
-          <View className="mt-5 flex-row gap-3">
+          <View className="mt-5 flex-row flex-wrap justify-between gap-y-3">
             {ADD_WIDGET_OPTIONS.map((option) => (
               <Pressable
                 key={option.type}
                 accessibilityLabel={t(option.labelKey)}
                 accessibilityRole="button"
                 onPress={() => onSelect(option.type)}
-                className="flex-1 gap-3 rounded-2xl border border-border bg-background p-4 active:scale-[0.98] active:bg-muted"
+                className="w-[48%] gap-3 rounded-2xl border border-border bg-background p-4 active:scale-[0.98] active:bg-muted"
               >
                 <View className="h-11 w-11 items-center justify-center rounded-xl bg-surface">
                   <WidgetTypeIcon type={option.type} />

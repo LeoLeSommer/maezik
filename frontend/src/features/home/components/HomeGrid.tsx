@@ -27,6 +27,7 @@ import {
 } from "@/features/home/helpers/gridLayout";
 import { getLinkLabel } from "@/features/home/helpers/linkWidget";
 import { getScrollOffsetToReveal } from "@/features/home/helpers/scrollIntoView";
+import { pickVideoAsync } from "@/features/home/helpers/videoPicker";
 import {
   getWidget,
   type LinkWidgetImage,
@@ -47,6 +48,7 @@ import WidgetToolbar, {
   LINK_TOOLBAR_WIDTH,
   TEXT_TOOLBAR_WIDTH,
   TOOLBAR_HEIGHT,
+  VIDEO_TOOLBAR_WIDTH,
 } from "./WidgetToolbar";
 
 const BOTTOM_CONTROLS_CLEARANCE = 120;
@@ -67,6 +69,8 @@ export default function HomeGrid() {
     widgets,
     updateWidgetText,
     updateWidgetLink,
+    updateWidgetVideo,
+    updateWidgetYoutube,
     trimTextEnds,
     removeWidget,
   } = useHomeWidgets();
@@ -147,7 +151,11 @@ export default function HomeGrid() {
     ? getCardRect(activePlacement, metrics)
     : null;
   const toolbarWidth =
-    activeWidget?.type === "link" ? LINK_TOOLBAR_WIDTH : TEXT_TOOLBAR_WIDTH;
+    activeWidget?.type === "link"
+      ? LINK_TOOLBAR_WIDTH
+      : activeWidget?.type === "video"
+        ? VIDEO_TOOLBAR_WIDTH
+        : TEXT_TOOLBAR_WIDTH;
   const centeredToolbarX = activeRect
     ? activeRect.x + activeRect.width / 2 - toolbarWidth / 2
     : 0;
@@ -217,6 +225,23 @@ export default function HomeGrid() {
     setImageEditorCardId(cardId);
   }, []);
 
+  const handlePickVideo = useCallback(
+    async (cardId: string) => {
+      setActiveCardId(cardId);
+
+      try {
+        const video = await pickVideoAsync();
+
+        if (video) {
+          updateWidgetVideo(cardId, { type: "video", uri: video.uri });
+        }
+      } catch {
+        // Keep the empty state when the picker cannot open.
+      }
+    },
+    [updateWidgetVideo],
+  );
+
   const handleApplyImage = useCallback(
     (image?: LinkWidgetImage) => {
       if (!imageEditorCardId) {
@@ -271,6 +296,10 @@ export default function HomeGrid() {
       if (type === "link") {
         updateWidgetLink(cardId, { type: "link", url: "", label: "" });
         setFocusUrlRequest({ cardId, token: 1 });
+      } else if (type === "video") {
+        updateWidgetVideo(cardId, { type: "video", uri: "" });
+      } else if (type === "youtube") {
+        updateWidgetYoutube(cardId, { type: "youtube", url: "" });
       } else {
         updateWidgetText(cardId, "");
       }
@@ -280,7 +309,15 @@ export default function HomeGrid() {
       setActiveCardId(cardId);
       revealCard(cardRect);
     },
-    [addCard, addSlotRect, revealCard, updateWidgetLink, updateWidgetText],
+    [
+      addCard,
+      addSlotRect,
+      revealCard,
+      updateWidgetLink,
+      updateWidgetText,
+      updateWidgetVideo,
+      updateWidgetYoutube,
+    ],
   );
 
   const handleConfirmDelete = useCallback(() => {
@@ -391,6 +428,12 @@ export default function HomeGrid() {
                   onPressImage={handlePressImage}
                   onChangeWidgetText={(text) => updateWidgetText(card.id, text)}
                   onChangeWidgetLink={(link) => updateWidgetLink(card.id, link)}
+                  onChangeWidgetVideo={(video) =>
+                    updateWidgetVideo(card.id, video)
+                  }
+                  onChangeWidgetYoutube={(youtube) =>
+                    updateWidgetYoutube(card.id, youtube)
+                  }
                   onWidgetFitted={(fontSize) =>
                     handleWidgetFitted(card.id, fontSize)
                   }
@@ -419,6 +462,7 @@ export default function HomeGrid() {
                 onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
                 onPressImage={() => handlePressImage(activeCard.id)}
                 onPressLink={handlePressLink}
+                onPickVideo={() => handlePickVideo(activeCard.id)}
                 onPressDelete={() => setDeleteCardId(activeCard.id)}
                 onResize={(size) => setCardSize(activeCard.id, size)}
               />

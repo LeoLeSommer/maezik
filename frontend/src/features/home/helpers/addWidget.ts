@@ -19,4 +19,14 @@ export const ADD_WIDGET_OPTIONS: readonly AddWidgetOption[] = [
     labelKey: "home.addWidgetLink",
     hintKey: "home.addWidgetLinkHint",
   },
+  {
+    type: "video",
+    labelKey: "home.addWidgetVideo",
+    hintKey: "home.addWidgetVideoHint",
+  },
+  {
+    type: "youtube",
+    labelKey: "home.addWidgetYoutube",
+    hintKey: "home.addWidgetYoutubeHint",
+  },
 ];

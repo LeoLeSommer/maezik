@@ -1,10 +1,12 @@
 import { ADD_WIDGET_OPTIONS } from "@/features/home/helpers/addWidget";
 
 describe("ADD_WIDGET_OPTIONS", () => {
-  it("offers text and link widgets", () => {
+  it("offers text, link, video and YouTube widgets", () => {
     expect(ADD_WIDGET_OPTIONS.map((option) => option.type)).toEqual([
       "text",
       "link",
+      "video",
+      "youtube",
     ]);
   });
 

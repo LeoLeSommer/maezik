@@ -8,6 +8,7 @@ import { Palette } from "@/constants/theme";
 import {
   LINK_CARD_SIZES,
   TEXT_CARD_SIZES,
+  VIDEO_CARD_SIZES,
   type CardSize,
   type GridCard as GridCardModel,
 } from "@/features/home/helpers/gridLayout";
@@ -18,6 +19,7 @@ import type {
 
 export const TEXT_TOOLBAR_WIDTH = 244;
 export const LINK_TOOLBAR_WIDTH = 336;
+export const VIDEO_TOOLBAR_WIDTH = 268;
 export const TOOLBAR_HEIGHT = 48;
 
 export type WidgetToolbarProps = {
@@ -30,6 +32,7 @@ export type WidgetToolbarProps = {
   onChangeLink: (link: LinkWidgetData) => void;
   onPressLink: () => void;
   onPressImage: () => void;
+  onPickVideo: () => void;
   onPressDelete: () => void;
 };
 
@@ -43,11 +46,17 @@ export default function WidgetToolbar({
   onChangeLink,
   onPressLink,
   onPressImage,
+  onPickVideo,
   onPressDelete,
 }: WidgetToolbarProps) {
   const { t } = useTranslation();
   const [isEditingLink, setIsEditingLink] = useState(false);
-  const cardSizes = widget.type === "link" ? LINK_CARD_SIZES : TEXT_CARD_SIZES;
+  const cardSizes =
+    widget.type === "link"
+      ? LINK_CARD_SIZES
+      : widget.type === "video" || widget.type === "youtube"
+        ? VIDEO_CARD_SIZES
+        : TEXT_CARD_SIZES;
   const isLinkWidget = widget.type === "link";
   const isIconOnlyLink = isLinkWidget && card.size === "1x1";
   const deleteButton = (
@@ -225,6 +234,45 @@ export default function WidgetToolbar({
                         d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
                         stroke={Palette.foreground}
                         strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </Svg>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+
+            {widget.type === "video" ? (
+              <>
+                <View className="mx-2 h-6 w-px bg-border" />
+
+                <View className="flex-1 flex-row items-center justify-end gap-1">
+                  <Pressable
+                    accessibilityLabel={
+                      widget.uri === ""
+                        ? t("home.videoWidgetPick")
+                        : t("home.videoWidgetReplace")
+                    }
+                    accessibilityRole="button"
+                    hitSlop={2}
+                    onPress={onPickVideo}
+                    className="h-9 w-9 items-center justify-center rounded-lg active:bg-muted"
+                  >
+                    <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
+                      <Rect
+                        height={10}
+                        rx={2}
+                        stroke={Palette.foreground}
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        width={12}
+                        x={2}
+                        y={7}
+                      />
+                      <Path
+                        d="m22 8-6 4 6 4V8Z"
+                        stroke={Palette.foreground}
                         strokeLinejoin="round"
                         strokeWidth={2}
                       />

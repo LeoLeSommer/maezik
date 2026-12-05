@@ -18,7 +18,18 @@ export type LinkWidgetData = {
   image?: LinkWidgetImage;
 };
 
-export type HomeWidget = TextWidgetData | LinkWidgetData;
+export type VideoWidgetData = {
+  type: "video";
+  uri: string;
+};
+
+export type YoutubeWidgetData = {
+  type: "youtube";
+  url: string;
+};
+
+export type HomeWidget =
+  TextWidgetData | LinkWidgetData | VideoWidgetData | YoutubeWidgetData;
 
 export type WidgetMap = Record<string, HomeWidget>;
 
@@ -83,6 +94,34 @@ export function setLinkWidget(
   return { ...widgets, [cardId]: link };
 }
 
+export function setVideoWidget(
+  widgets: WidgetMap,
+  cardId: string,
+  video: VideoWidgetData,
+): WidgetMap {
+  const current = widgets[cardId];
+
+  if (current?.type === "video" && current.uri === video.uri) {
+    return widgets;
+  }
+
+  return { ...widgets, [cardId]: video };
+}
+
+export function setYoutubeWidget(
+  widgets: WidgetMap,
+  cardId: string,
+  youtube: YoutubeWidgetData,
+): WidgetMap {
+  const current = widgets[cardId];
+
+  if (current?.type === "youtube" && current.url === youtube.url) {
+    return widgets;
+  }
+
+  return { ...widgets, [cardId]: youtube };
+}
+
 function isSameLinkImage(
   first?: LinkWidgetImage,
   second?: LinkWidgetImage,
@@ -112,6 +151,22 @@ export function trimWidgetTextEnds(widgets: WidgetMap): WidgetMap {
       }
 
       next[cardId] = { ...widget, text };
+      continue;
+    }
+
+    if (widget.type === "video") {
+      next[cardId] = widget;
+      continue;
+    }
+
+    if (widget.type === "youtube") {
+      const url = widget.url.trim();
+
+      if (url !== widget.url) {
+        changed = true;
+      }
+
+      next[cardId] = { ...widget, url };
       continue;
     }
 

@@ -100,6 +100,8 @@ describe("home storage", () => {
           offsetY: 4,
         },
       },
+      "card-3": { type: "video", uri: "file://clip.mp4" },
+      "card-4": { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
     };
 
     saveWidgets(widgets);
@@ -115,6 +117,22 @@ describe("home storage", () => {
       JSON.stringify({ "card-1": { type: "link", url: "https://expo.dev" } }),
     );
 
+    expect(loadWidgets()).toBeNull();
+  });
+
+  it("ignores malformed video and YouTube widgets", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({ "card-1": { type: "video" } }),
+    );
+    expect(loadWidgets()).toBeNull();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({ "card-1": { type: "youtube", url: 42 } }),
+    );
     expect(loadWidgets()).toBeNull();
   });
 });
