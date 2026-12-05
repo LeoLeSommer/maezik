@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { INITIAL_WIDGETS } from "@/features/home/helpers/homeSeed";
 import { loadWidgets, saveWidgets } from "@/features/home/helpers/homeStorage";
 import {
+  removeWidget as removeWidgetFromMap,
   setLinkWidget,
   setWidgetText,
   trimWidgetTextEnds,
@@ -34,5 +35,15 @@ export default function useHomeWidgets() {
     setWidgets((current) => trimWidgetTextEnds(current));
   }, []);
 
-  return { widgets, updateWidgetText, updateWidgetLink, trimTextEnds };
+  const removeWidget = useCallback((cardId: string) => {
+    setWidgets((current) => removeWidgetFromMap(current, cardId));
+  }, []);
+
+  return {
+    widgets,
+    updateWidgetText,
+    updateWidgetLink,
+    trimTextEnds,
+    removeWidget,
+  };
 }

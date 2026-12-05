@@ -16,8 +16,8 @@ import type {
   LinkWidgetData,
 } from "@/features/home/helpers/widgets";
 
-export const TEXT_TOOLBAR_WIDTH = 188;
-export const LINK_TOOLBAR_WIDTH = 280;
+export const TEXT_TOOLBAR_WIDTH = 244;
+export const LINK_TOOLBAR_WIDTH = 336;
 export const TOOLBAR_HEIGHT = 48;
 
 export type WidgetToolbarProps = {
@@ -30,6 +30,7 @@ export type WidgetToolbarProps = {
   onChangeLink: (link: LinkWidgetData) => void;
   onPressLink: () => void;
   onPressImage: () => void;
+  onPressDelete: () => void;
 };
 
 export default function WidgetToolbar({
@@ -42,12 +43,32 @@ export default function WidgetToolbar({
   onChangeLink,
   onPressLink,
   onPressImage,
+  onPressDelete,
 }: WidgetToolbarProps) {
   const { t } = useTranslation();
   const [isEditingLink, setIsEditingLink] = useState(false);
   const cardSizes = widget.type === "link" ? LINK_CARD_SIZES : TEXT_CARD_SIZES;
   const isLinkWidget = widget.type === "link";
   const isIconOnlyLink = isLinkWidget && card.size === "1x1";
+  const deleteButton = (
+    <Pressable
+      accessibilityLabel={t("home.deleteWidget")}
+      accessibilityRole="button"
+      hitSlop={2}
+      onPress={onPressDelete}
+      className="h-9 w-9 items-center justify-center rounded-lg active:bg-destructive/10"
+    >
+      <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
+        <Path
+          d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-6 5v6m4-6v6"
+          stroke={Palette.destructive}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+        />
+      </Svg>
+    </Pressable>
+  );
 
   return (
     <Animated.View
@@ -212,6 +233,9 @@ export default function WidgetToolbar({
                 </View>
               </>
             ) : null}
+
+            <View className="mx-2 h-6 w-px bg-border" />
+            {deleteButton}
           </>
         )}
       </View>

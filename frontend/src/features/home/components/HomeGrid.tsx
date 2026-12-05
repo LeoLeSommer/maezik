@@ -39,6 +39,7 @@ import PastelBackdrop from "@/shared/components/PastelBackdrop";
 
 import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
+import DeleteWidgetDialog from "./DeleteWidgetDialog";
 import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
 import LinkImageEditor from "./widgets/LinkImageEditor";
@@ -53,12 +54,25 @@ const TOOLBAR_GAP = 8;
 
 export default function HomeGrid() {
   const { t } = useTranslation();
-  const { cards, metrics, layout, addCard, setCardSize, commitCards } =
-    useCardGrid();
-  const { widgets, updateWidgetText, updateWidgetLink, trimTextEnds } =
-    useHomeWidgets();
+  const {
+    cards,
+    metrics,
+    layout,
+    addCard,
+    setCardSize,
+    commitCards,
+    removeCard,
+  } = useCardGrid();
+  const {
+    widgets,
+    updateWidgetText,
+    updateWidgetLink,
+    trimTextEnds,
+    removeWidget,
+  } = useHomeWidgets();
   const [isEditing, setIsEditing] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+  const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [focusUrlRequest, setFocusUrlRequest] = useState<{
     cardId: string;
@@ -269,6 +283,18 @@ export default function HomeGrid() {
     [addCard, addSlotRect, revealCard, updateWidgetLink, updateWidgetText],
   );
 
+  const handleConfirmDelete = useCallback(() => {
+    if (!deleteCardId) {
+      return;
+    }
+
+    removeCard(deleteCardId);
+    removeWidget(deleteCardId);
+    setDeleteCardId(null);
+    setActiveCardId(null);
+    setFocusUrlRequest(null);
+  }, [deleteCardId, removeCard, removeWidget]);
+
   const editLabel = t(isEditing ? "home.exitEditMode" : "home.enterEditMode");
 
   const autoScroll = useGridAutoScroll({
@@ -393,6 +419,7 @@ export default function HomeGrid() {
                 onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
                 onPressImage={() => handlePressImage(activeCard.id)}
                 onPressLink={handlePressLink}
+                onPressDelete={() => setDeleteCardId(activeCard.id)}
                 onResize={(size) => setCardSize(activeCard.id, size)}
               />
             ) : null}
@@ -451,6 +478,12 @@ export default function HomeGrid() {
         visible={isCompact && isAddMenuOpen}
         onClose={() => setIsAddMenuOpen(false)}
         onSelect={handleSelectWidget}
+      />
+
+      <DeleteWidgetDialog
+        visible={deleteCardId !== null}
+        onCancel={() => setDeleteCardId(null)}
+        onConfirm={handleConfirmDelete}
       />
 
       {imageEditorCard && imageEditorWidget?.type === "link" ? (

@@ -64,6 +64,10 @@ export default function useCardGrid() {
     setCards(nextCards);
   }, []);
 
+  const removeCard = useCallback((cardId: string) => {
+    setCards((current) => current.filter((card) => card.id !== cardId));
+  }, []);
+
   return {
     cards,
     metrics,
@@ -71,6 +75,7 @@ export default function useCardGrid() {
     addCard,
     setCardSize,
     commitCards,
+    removeCard,
   };
 }
 

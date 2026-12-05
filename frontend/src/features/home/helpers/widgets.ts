@@ -52,6 +52,18 @@ export function setWidgetText(
   return { ...widgets, [cardId]: { type: "text", text } };
 }
 
+export function removeWidget(widgets: WidgetMap, cardId: string): WidgetMap {
+  if (!(cardId in widgets)) {
+    return widgets;
+  }
+
+  const next = { ...widgets };
+
+  delete next[cardId];
+
+  return next;
+}
+
 export function setLinkWidget(
   widgets: WidgetMap,
   cardId: string,

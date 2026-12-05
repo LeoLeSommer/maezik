@@ -2,6 +2,7 @@ import {
   createInitialWidgets,
   EMPTY_TEXT_WIDGET,
   getWidget,
+  removeWidget,
   setLinkWidget,
   setWidgetText,
   trimWidgetTextEnds,
@@ -221,5 +222,24 @@ describe("trimWidgetTextEnds", () => {
     };
 
     expect(trimWidgetTextEnds(widgets)).toBe(widgets);
+  });
+});
+
+describe("removeWidget", () => {
+  it("removes the widget without mutating the previous map", () => {
+    const initial = createInitialWidgets({ a: "Hello", b: "World" });
+    const next = removeWidget(initial, "a");
+
+    expect(next).toEqual({ b: { type: "text", text: "World" } });
+    expect(initial).toEqual({
+      a: { type: "text", text: "Hello" },
+      b: { type: "text", text: "World" },
+    });
+  });
+
+  it("returns the same map when the widget is missing", () => {
+    const initial = createInitialWidgets({ a: "Hello" });
+
+    expect(removeWidget(initial, "missing")).toBe(initial);
   });
 });
