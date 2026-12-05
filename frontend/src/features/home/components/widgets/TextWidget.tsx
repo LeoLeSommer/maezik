@@ -170,6 +170,7 @@ export default function TextWidget({
       {editing ? (
         <AnimatedTextInput
           accessibilityLabel={accessibilityLabel}
+          className="outline-none"
           cursorColor={Palette.primary}
           multiline
           onChangeText={handleChangeText}
