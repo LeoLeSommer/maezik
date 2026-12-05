@@ -1,9 +1,11 @@
+/* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutable. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ScrollView,
 } from "react-native";
@@ -14,13 +16,17 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Palette } from "@/constants/theme";
+import type { AddWidgetType } from "@/features/home/helpers/addWidget";
 import {
   findFirstFreeCell,
   getCardRect,
   getGridHeight,
+  GRID_BREAKPOINT,
   type GridLayout,
+  type Rect,
 } from "@/features/home/helpers/gridLayout";
 import { getLinkLabel } from "@/features/home/helpers/linkWidget";
+import { getScrollOffsetToReveal } from "@/features/home/helpers/scrollIntoView";
 import {
   getWidget,
   type LinkWidgetImage,
@@ -31,7 +37,7 @@ import useGridDrag from "@/features/home/hooks/useGridDrag";
 import useHomeWidgets from "@/features/home/hooks/useHomeWidgets";
 import PastelBackdrop from "@/shared/components/PastelBackdrop";
 
-import AddWidgetMenu, { type AddWidgetType } from "./AddWidgetMenu";
+import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
 import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
@@ -69,6 +75,8 @@ export default function HomeGrid() {
   const scrollY = useSharedValue(0);
 
   const contentWidth = metrics.contentWidth;
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompact = windowWidth < GRID_BREAKPOINT;
   const gridHeight = getGridHeight(layout, metrics);
   const viewportHeight = useSharedValue(0);
   const contentHeightForScroll = useSharedValue(0);
@@ -226,8 +234,24 @@ export default function HomeGrid() {
     setActiveCardId(cards[0]?.id ?? null);
   }, [cards, isEditing, trimTextEnds]);
 
+  const revealCard = useCallback(
+    (rect: Rect) => {
+      const targetOffset = getScrollOffsetToReveal(
+        rect,
+        viewportHeight.value,
+        scrollY.value,
+      );
+
+      requestAnimationFrame(() => {
+        scrollRef.current?.scrollTo({ y: targetOffset, animated: true });
+      });
+    },
+    [scrollRef, scrollY, viewportHeight],
+  );
+
   const handleSelectWidget = useCallback(
     (type: AddWidgetType) => {
+      const cardRect = addSlotRect;
       const cardId = addCard();
 
       if (type === "link") {
@@ -240,8 +264,9 @@ export default function HomeGrid() {
       setIsAddMenuOpen(false);
       setIsEditing(true);
       setActiveCardId(cardId);
+      revealCard(cardRect);
     },
-    [addCard, updateWidgetLink, updateWidgetText],
+    [addCard, addSlotRect, revealCard, updateWidgetLink, updateWidgetText],
   );
 
   const editLabel = t(isEditing ? "home.exitEditMode" : "home.enterEditMode");
@@ -308,8 +333,10 @@ export default function HomeGrid() {
 
             {showAddSlot ? (
               <AddWidgetSlot
+                compact={isCompact}
                 rect={addSlotRect}
-                onPress={() => setIsAddMenuOpen(true)}
+                onPressAdd={() => setIsAddMenuOpen(true)}
+                onSelect={handleSelectWidget}
               />
             ) : null}
 
@@ -421,7 +448,7 @@ export default function HomeGrid() {
       </Animated.View>
 
       <AddWidgetMenu
-        visible={isAddMenuOpen}
+        visible={isCompact && isAddMenuOpen}
         onClose={() => setIsAddMenuOpen(false)}
         onSelect={handleSelectWidget}
       />

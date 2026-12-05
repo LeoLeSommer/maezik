@@ -1,63 +1,13 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Path, Svg } from "react-native-svg";
 
-import { Palette } from "@/constants/theme";
-import type { HomeWidget } from "@/features/home/helpers/widgets";
-
-export type AddWidgetType = HomeWidget["type"];
-
-type AddWidgetOption = {
-  type: AddWidgetType;
-  labelKey: string;
-  hintKey: string;
-  icon: ReactNode;
-};
-
-const OPTIONS: AddWidgetOption[] = [
-  {
-    type: "text",
-    labelKey: "home.addWidgetText",
-    hintKey: "home.addWidgetTextHint",
-    icon: (
-      <Svg fill="none" height={20} viewBox="0 0 24 24" width={20}>
-        <Path
-          d="M4 7V4h16v3M9 20h6M12 4v16"
-          stroke={Palette.surfaceForeground}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.8}
-        />
-      </Svg>
-    ),
-  },
-  {
-    type: "link",
-    labelKey: "home.addWidgetLink",
-    hintKey: "home.addWidgetLinkHint",
-    icon: (
-      <Svg fill="none" height={20} viewBox="0 0 24 24" width={20}>
-        <Path
-          d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
-          stroke={Palette.surfaceForeground}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.8}
-        />
-        <Path
-          d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
-          stroke={Palette.surfaceForeground}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.8}
-        />
-      </Svg>
-    ),
-  },
-];
+import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
+import {
+  ADD_WIDGET_OPTIONS,
+  type AddWidgetType,
+} from "@/features/home/helpers/addWidget";
 
 export type AddWidgetMenuProps = {
   visible: boolean;
@@ -99,7 +49,7 @@ export default function AddWidgetMenu({
           </Text>
 
           <View className="mt-5 flex-row gap-3">
-            {OPTIONS.map((option) => (
+            {ADD_WIDGET_OPTIONS.map((option) => (
               <Pressable
                 key={option.type}
                 accessibilityLabel={t(option.labelKey)}
@@ -108,7 +58,7 @@ export default function AddWidgetMenu({
                 className="flex-1 gap-3 rounded-2xl border border-border bg-background p-4 active:scale-[0.98] active:bg-muted"
               >
                 <View className="h-11 w-11 items-center justify-center rounded-xl bg-surface">
-                  {option.icon}
+                  <WidgetTypeIcon type={option.type} />
                 </View>
 
                 <View className="gap-0.5">
