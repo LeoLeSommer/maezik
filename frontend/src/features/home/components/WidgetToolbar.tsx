@@ -1,0 +1,228 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { Circle, Path, Rect, Svg } from "react-native-svg";
+
+import { Palette } from "@/constants/theme";
+import {
+  LINK_CARD_SIZES,
+  TEXT_CARD_SIZES,
+  type CardSize,
+  type GridCard as GridCardModel,
+} from "@/features/home/helpers/gridLayout";
+import type {
+  HomeWidget,
+  LinkWidgetData,
+} from "@/features/home/helpers/widgets";
+
+export const TEXT_TOOLBAR_WIDTH = 188;
+export const LINK_TOOLBAR_WIDTH = 280;
+export const TOOLBAR_HEIGHT = 48;
+
+export type WidgetToolbarProps = {
+  card: GridCardModel;
+  widget: HomeWidget;
+  x: number;
+  y: number;
+  width: number;
+  onResize: (size: CardSize) => void;
+  onChangeLink: (link: LinkWidgetData) => void;
+  onPressLink: () => void;
+  onPressImage: () => void;
+};
+
+export default function WidgetToolbar({
+  card,
+  widget,
+  x,
+  y,
+  width,
+  onResize,
+  onChangeLink,
+  onPressLink,
+  onPressImage,
+}: WidgetToolbarProps) {
+  const { t } = useTranslation();
+  const [isEditingLink, setIsEditingLink] = useState(false);
+  const cardSizes = widget.type === "link" ? LINK_CARD_SIZES : TEXT_CARD_SIZES;
+  const isLinkWidget = widget.type === "link";
+  const isIconOnlyLink = isLinkWidget && card.size === "1x1";
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(120)}
+      style={{
+        position: "absolute",
+        left: x,
+        top: y,
+        width,
+        zIndex: 50,
+        elevation: 8,
+      }}
+    >
+      <View className="h-12 flex-row items-center rounded-2xl border border-border bg-card px-2 shadow-lg">
+        {isEditingLink && isIconOnlyLink && widget.type === "link" ? (
+          <View className="flex-1 flex-row items-center gap-2">
+            <TextInput
+              accessibilityLabel={t("home.linkWidgetUrlLabel")}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoFocus
+              className="flex-1 p-0 text-xs font-medium text-muted-foreground outline-none"
+              cursorColor={Palette.primary}
+              keyboardType="url"
+              onChangeText={(url) => onChangeLink({ ...widget, url })}
+              onSubmitEditing={() => setIsEditingLink(false)}
+              placeholder={t("home.linkWidgetUrlPlaceholder")}
+              placeholderTextColor={Palette.mutedForeground}
+              returnKeyType="done"
+              selectionColor={Palette.primary}
+              style={styles.input}
+              underlineColorAndroid="transparent"
+              value={widget.url}
+            />
+
+            <Pressable
+              accessibilityLabel={t("home.linkWidgetEditDone")}
+              accessibilityRole="button"
+              hitSlop={2}
+              onPress={() => setIsEditingLink(false)}
+              className="h-9 w-9 items-center justify-center rounded-lg bg-primary active:opacity-60"
+            >
+              <Text className="text-sm font-semibold text-primary-foreground">
+                ✓
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            <View className="flex-row items-center gap-1">
+              {cardSizes.map((size) => {
+                const selected = card.size === size;
+                const sizeLabel = size.replace("x", " × ");
+
+                return (
+                  <Pressable
+                    key={size}
+                    accessibilityLabel={t("home.setWidgetSize", {
+                      size: sizeLabel,
+                    })}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    hitSlop={2}
+                    onPress={() => onResize(size)}
+                    className={`h-9 w-10 items-center justify-center rounded-lg ${
+                      selected ? "bg-primary" : "active:bg-muted"
+                    }`}
+                  >
+                    <Text
+                      className={`text-xs font-semibold ${
+                        selected ? "text-primary-foreground" : "text-foreground"
+                      }`}
+                    >
+                      {size.replace("x", "×")}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {isLinkWidget ? (
+              <>
+                <View className="mx-2 h-6 w-px bg-border" />
+
+                <View className="flex-1 flex-row items-center justify-end gap-1">
+                  <Pressable
+                    accessibilityLabel={t("home.editLink")}
+                    accessibilityRole="button"
+                    hitSlop={2}
+                    onPress={() => {
+                      if (isIconOnlyLink) {
+                        setIsEditingLink(true);
+                        return;
+                      }
+
+                      onPressLink();
+                    }}
+                    className="h-9 w-9 items-center justify-center rounded-lg active:bg-muted"
+                  >
+                    <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
+                      <Path
+                        d="M9 17H7A5 5 0 0 1 7 7h2"
+                        stroke={Palette.foreground}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                      <Path
+                        d="M15 7h2a5 5 0 1 1 0 10h-2"
+                        stroke={Palette.foreground}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                      <Path
+                        d="M8 12h8"
+                        stroke={Palette.foreground}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </Svg>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityLabel={t("home.editLinkImage")}
+                    accessibilityRole="button"
+                    hitSlop={2}
+                    onPress={onPressImage}
+                    className="h-9 w-9 items-center justify-center rounded-lg active:bg-muted"
+                  >
+                    <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
+                      <Rect
+                        height={18}
+                        rx={2}
+                        stroke={Palette.foreground}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        width={18}
+                        x={3}
+                        y={3}
+                      />
+                      <Circle
+                        cx={9}
+                        cy={9}
+                        r={2}
+                        stroke={Palette.foreground}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                      <Path
+                        d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
+                        stroke={Palette.foreground}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                    </Svg>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+          </>
+        )}
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: {
+    padding: 0,
+    margin: 0,
+    backgroundColor: "transparent",
+  },
+});

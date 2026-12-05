@@ -2,6 +2,7 @@ import {
   createInitialWidgets,
   EMPTY_TEXT_WIDGET,
   getWidget,
+  setLinkWidget,
   setWidgetText,
   trimWidgetTextEnds,
 } from "@/features/home/helpers/widgets";
@@ -54,6 +55,139 @@ describe("setWidgetText", () => {
   });
 });
 
+describe("setLinkWidget", () => {
+  it("adds a link widget for a new card", () => {
+    expect(
+      setLinkWidget({}, "card-1", {
+        type: "link",
+        url: "https://expo.dev",
+        label: "Expo",
+      }),
+    ).toEqual({
+      "card-1": { type: "link", url: "https://expo.dev", label: "Expo" },
+    });
+  });
+
+  it("replaces the link without mutating the previous map", () => {
+    const initial = setLinkWidget({}, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+    });
+    const next = setLinkWidget(initial, "a", {
+      type: "link",
+      url: "https://docs.expo.dev",
+      label: "Docs",
+    });
+
+    expect(next).not.toBe(initial);
+    expect(next.a).toEqual({
+      type: "link",
+      url: "https://docs.expo.dev",
+      label: "Docs",
+    });
+    expect(initial.a).toEqual({
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+    });
+  });
+
+  it("returns the same map when the link is unchanged", () => {
+    const initial = setLinkWidget({}, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+    });
+
+    expect(
+      setLinkWidget(initial, "a", {
+        type: "link",
+        url: "https://expo.dev",
+        label: "Expo",
+      }),
+    ).toBe(initial);
+  });
+
+  it("updates the image without changing the link", () => {
+    const initial = setLinkWidget({}, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+    });
+    const image = {
+      uri: "https://example.com/cover.png",
+      scale: 1.5,
+      offsetX: 0.1,
+      offsetY: -0.2,
+    };
+    const next = setLinkWidget(initial, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+      image,
+    });
+
+    expect(next).not.toBe(initial);
+    expect(next.a).toEqual({
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+      image,
+    });
+  });
+
+  it("keeps the same map when the image values are equal", () => {
+    const image = {
+      uri: "https://example.com/cover.png",
+      scale: 1.5,
+      offsetX: 0.1,
+      offsetY: -0.2,
+    };
+    const initial = setLinkWidget({}, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+      image,
+    });
+
+    expect(
+      setLinkWidget(initial, "a", {
+        type: "link",
+        url: "https://expo.dev",
+        label: "Expo",
+        image: { ...image },
+      }),
+    ).toBe(initial);
+  });
+
+  it("clears the image when it is omitted", () => {
+    const initial = setLinkWidget({}, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+      image: {
+        uri: "https://example.com/cover.png",
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+      },
+    });
+    const next = setLinkWidget(initial, "a", {
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+    });
+
+    expect(next).not.toBe(initial);
+    expect(next.a).toEqual({
+      type: "link",
+      url: "https://expo.dev",
+      label: "Expo",
+    });
+  });
+});
+
 describe("trimWidgetTextEnds", () => {
   it("removes trailing whitespace and newlines from every widget", () => {
     const widgets = createInitialWidgets({ a: "Hello\n\n", b: "World " });
@@ -64,8 +198,27 @@ describe("trimWidgetTextEnds", () => {
     });
   });
 
+  it("trims link urls and labels", () => {
+    const widgets = setLinkWidget({}, "a", {
+      type: "link",
+      url: " https://expo.dev ",
+      label: " Docs ",
+    });
+
+    expect(trimWidgetTextEnds(widgets)).toEqual({
+      a: { type: "link", url: "https://expo.dev", label: "Docs" },
+    });
+  });
+
   it("returns the same map when nothing needs trimming", () => {
-    const widgets = createInitialWidgets({ a: "Hello", b: "" });
+    const widgets = {
+      ...createInitialWidgets({ a: "Hello", b: "" }),
+      ...setLinkWidget({}, "c", {
+        type: "link",
+        url: "https://expo.dev",
+        label: "Expo",
+      }),
+    };
 
     expect(trimWidgetTextEnds(widgets)).toBe(widgets);
   });

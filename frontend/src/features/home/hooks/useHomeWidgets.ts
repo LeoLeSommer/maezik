@@ -1,26 +1,38 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { INITIAL_WIDGET_TEXTS } from "@/features/home/helpers/homeSeed";
+import { INITIAL_WIDGETS } from "@/features/home/helpers/homeSeed";
+import { loadWidgets, saveWidgets } from "@/features/home/helpers/homeStorage";
 import {
-  createInitialWidgets,
+  setLinkWidget,
   setWidgetText,
   trimWidgetTextEnds,
+  type LinkWidgetData,
   type WidgetMap,
 } from "@/features/home/helpers/widgets";
 
 export default function useHomeWidgets() {
-  const [widgets, setWidgets] = useState<WidgetMap>(() =>
-    createInitialWidgets(INITIAL_WIDGET_TEXTS),
+  const [widgets, setWidgets] = useState<WidgetMap>(
+    () => loadWidgets() ?? INITIAL_WIDGETS,
   );
 
-  // In-memory for now; this is the swap point for local persistence or server sync.
+  useEffect(() => {
+    saveWidgets(widgets);
+  }, [widgets]);
+
   const updateWidgetText = useCallback((cardId: string, text: string) => {
     setWidgets((current) => setWidgetText(current, cardId, text));
   }, []);
+
+  const updateWidgetLink = useCallback(
+    (cardId: string, link: LinkWidgetData) => {
+      setWidgets((current) => setLinkWidget(current, cardId, link));
+    },
+    [],
+  );
 
   const trimTextEnds = useCallback(() => {
     setWidgets((current) => trimWidgetTextEnds(current));
   }, []);
 
-  return { widgets, updateWidgetText, trimTextEnds };
+  return { widgets, updateWidgetText, updateWidgetLink, trimTextEnds };
 }

@@ -2,9 +2,23 @@ export const GRID_BREAKPOINT = 768;
 export const GRID_GAP = 12;
 export const GRID_PADDING = 16;
 
-export const CARD_SIZES = ["1x1", "1x2", "2x1", "2x2"] as const;
+export const CARD_SIZES = ["1x1", "2x2", "2x4", "4x2", "4x4"] as const;
 
 export type CardSize = (typeof CARD_SIZES)[number];
+
+export const LINK_CARD_SIZES: readonly CardSize[] = [
+  "1x1",
+  "2x2",
+  "2x4",
+  "4x2",
+];
+
+export const TEXT_CARD_SIZES: readonly CardSize[] = [
+  "2x2",
+  "2x4",
+  "4x2",
+  "4x4",
+];
 
 export type GridCard = {
   id: string;
@@ -59,13 +73,14 @@ export type Point = {
 
 const SIZE_SPANS: Record<CardSize, { width: number; height: number }> = {
   "1x1": { width: 1, height: 1 },
-  "1x2": { width: 1, height: 2 },
-  "2x1": { width: 2, height: 1 },
   "2x2": { width: 2, height: 2 },
+  "2x4": { width: 2, height: 4 },
+  "4x2": { width: 4, height: 2 },
+  "4x4": { width: 4, height: 4 },
 };
 
 export function getColumnCount(windowWidth: number): number {
-  return windowWidth >= GRID_BREAKPOINT ? 4 : 2;
+  return windowWidth >= GRID_BREAKPOINT ? 8 : 4;
 }
 
 export function getGridMetrics(
@@ -75,9 +90,14 @@ export function getGridMetrics(
   const safeWidth = Math.max(0, windowWidth);
   const columns = getColumnCount(safeWidth);
   const contentWidth = Math.min(safeWidth, Math.max(0, maxContentWidth));
+  const visualColumns = columns / 2;
   const availableWidth =
-    contentWidth - GRID_PADDING * 2 - GRID_GAP * (columns - 1);
-  const cellSize = Math.max(0, Math.floor(availableWidth / columns));
+    contentWidth - GRID_PADDING * 2 - GRID_GAP * (visualColumns - 1);
+  const visualCellSize = Math.max(
+    0,
+    Math.floor(availableWidth / visualColumns),
+  );
+  const cellSize = Math.max(0, (visualCellSize - GRID_GAP) / 2);
 
   return {
     columns,
@@ -98,12 +118,6 @@ export function getSpan(
     width: Math.min(span.width, columns),
     height: span.height,
   };
-}
-
-export function cycleCardSize(size: CardSize): CardSize {
-  const index = CARD_SIZES.indexOf(size);
-
-  return CARD_SIZES[(index + 1) % CARD_SIZES.length];
 }
 
 export function createInitialCards(
@@ -218,12 +232,11 @@ export function resizeCards(
   return applyLayout(resized, columns, cardId);
 }
 
-export function addCardToGrid(
-  cards: readonly GridCard[],
-  columns: number,
-  id: string,
-): GridCard[] {
-  const layout = resolveLayout(cards, columns);
+export function findFirstFreeCell(
+  layout: GridLayout,
+  width: number,
+  height: number,
+): Cell {
   const occupied = new Set<string>();
 
   for (const placement of layout.placements) {
@@ -236,8 +249,17 @@ export function addCardToGrid(
     );
   }
 
-  const cell = findFreeCell(occupied, layout.columns, 1, 1);
-  const next = [...cards, { id, size: "1x1" as const, x: cell.x, y: cell.y }];
+  return findFreeCell(occupied, layout.columns, width, height);
+}
+
+export function addCardToGrid(
+  cards: readonly GridCard[],
+  columns: number,
+  id: string,
+): GridCard[] {
+  const layout = resolveLayout(cards, columns);
+  const cell = findFirstFreeCell(layout, 2, 2);
+  const next = [...cards, { id, size: "2x2" as const, x: cell.x, y: cell.y }];
 
   return normalizeCards(next, columns);
 }

@@ -2,17 +2,19 @@ import {
   addCardToGrid,
   CARD_SIZES,
   createInitialCards,
-  cycleCardSize,
+  findFirstFreeCell,
   getCardRect,
   getColumnCount,
   getGridHeight,
   getGridMetrics,
   getSpan,
+  LINK_CARD_SIZES,
   moveCards,
   normalizeCards,
   resizeCards,
   resolveLayout,
   resolveTargetCell,
+  TEXT_CARD_SIZES,
   type CardSize,
   type GridCard,
   type GridLayout,
@@ -70,41 +72,45 @@ function expectValidLayout(layout: GridLayout, cards: GridCard[]) {
 }
 
 describe("grid metrics", () => {
-  it("uses two columns below the breakpoint", () => {
-    expect(getColumnCount(767)).toBe(2);
-    expect(getColumnCount(390)).toBe(2);
+  it("uses four columns below the breakpoint", () => {
+    expect(getColumnCount(767)).toBe(4);
+    expect(getColumnCount(390)).toBe(4);
   });
 
-  it("uses four columns at and above the breakpoint", () => {
-    expect(getColumnCount(768)).toBe(4);
-    expect(getColumnCount(1440)).toBe(4);
+  it("uses eight columns at and above the breakpoint", () => {
+    expect(getColumnCount(768)).toBe(8);
+    expect(getColumnCount(1440)).toBe(8);
   });
 
   it("computes square cells that account for padding and gaps", () => {
     const metrics = getGridMetrics(390);
 
-    expect(metrics.columns).toBe(2);
-    expect(metrics.cellSize).toBe(173);
+    expect(metrics.columns).toBe(4);
+    expect(metrics.cellSize).toBe(80.5);
     expect(metrics.contentWidth).toBe(390);
   });
 
   it("caps content width without changing the column count", () => {
     const metrics = getGridMetrics(1440, 800);
 
-    expect(metrics.columns).toBe(4);
+    expect(metrics.columns).toBe(8);
     expect(metrics.contentWidth).toBe(800);
-    expect(metrics.cellSize).toBe(183);
+    expect(metrics.cellSize).toBe(85.5);
   });
 });
 
 describe("card sizes", () => {
-  it("cycles through all four sizes", () => {
-    expect(CARD_SIZES.map(cycleCardSize)).toEqual(["1x2", "2x1", "2x2", "1x1"]);
+  it("clamps widths to the available columns", () => {
+    expect(getSpan("4x4", 2)).toEqual({ width: 2, height: 4 });
+    expect(getSpan("2x2", 1)).toEqual({ width: 1, height: 2 });
   });
 
-  it("clamps widths to the available columns", () => {
-    expect(getSpan("2x2", 2)).toEqual({ width: 2, height: 2 });
-    expect(getSpan("2x1", 1)).toEqual({ width: 1, height: 1 });
+  it("restricts link widgets to their allowed sizes", () => {
+    expect(LINK_CARD_SIZES).toEqual(["1x1", "2x2", "2x4", "4x2"]);
+  });
+
+  it("restricts text widgets to their allowed sizes", () => {
+    expect(TEXT_CARD_SIZES).toEqual(["2x2", "2x4", "4x2", "4x4"]);
   });
 });
 
@@ -128,9 +134,9 @@ describe("createInitialCards", () => {
 
   it("is deterministic", () => {
     const specs = [
-      { id: "a", size: "2x2" as const },
-      { id: "b", size: "1x2" as const },
-      { id: "c", size: "2x1" as const },
+      { id: "a", size: "4x4" as const },
+      { id: "b", size: "2x4" as const },
+      { id: "c", size: "4x2" as const },
       { id: "d", size: "1x1" as const },
     ];
 
@@ -164,13 +170,13 @@ describe("resolveLayout", () => {
   });
 
   it("leaves a hole when a wide card is blocked", () => {
-    const cards = [card("a", "1x1", 0, 0), card("b", "2x1", 0, 1)];
+    const cards = [card("a", "1x1", 0, 0), card("b", "2x2", 0, 1)];
     const layout = resolveLayout(cards, 2);
     const placements = placementMap(layout);
 
     expect(placements.get("a")).toMatchObject({ x: 0, y: 0 });
     expect(placements.get("b")).toMatchObject({ x: 0, y: 1 });
-    expect(layout.rowCount).toBe(2);
+    expect(layout.rowCount).toBe(3);
   });
 
   it("stops a card right below its blocker", () => {
@@ -199,20 +205,20 @@ describe("resolveLayout", () => {
   });
 
   it("clamps positions to the available columns", () => {
-    const cards = [card("a", "2x1", 3, 0), card("b", "1x1", 9, 0)];
+    const cards = [card("a", "4x2", 3, 0), card("b", "1x1", 9, 0)];
     const layout = resolveLayout(cards, 4);
 
     expectValidLayout(layout, cards);
-    expect(placementMap(layout).get("a")).toMatchObject({ x: 2, y: 0 });
-    expect(placementMap(layout).get("b")).toMatchObject({ x: 3, y: 1 });
+    expect(placementMap(layout).get("a")).toMatchObject({ x: 0, y: 0 });
+    expect(placementMap(layout).get("b")).toMatchObject({ x: 3, y: 2 });
   });
 
   it("is deterministic", () => {
     const cards = [
-      card("a", "1x2", 0, 0),
-      card("b", "2x1", 1, 1),
+      card("a", "2x4", 0, 0),
+      card("b", "4x2", 1, 1),
       card("c", "1x1", 0, 2),
-      card("d", "2x2", 2, 1),
+      card("d", "4x4", 2, 1),
     ];
 
     expect(resolveLayout(cards, 4)).toEqual(resolveLayout(cards, 4));
@@ -298,7 +304,7 @@ describe("moveCards", () => {
   });
 
   it("clamps a moved card to the available columns", () => {
-    const cards = [card("a", "2x1", 0, 0)];
+    const cards = [card("a", "2x2", 0, 0)];
     const moved = moveCards(cards, "a", 3, 0, 4);
     const placements = placementMap(resolveLayout(moved, 4));
 
@@ -343,7 +349,7 @@ describe("resizeCards", () => {
 
   it("clamps a growing card to the available columns", () => {
     const cards = [card("a", "1x1", 3, 0)];
-    const resized = resizeCards(cards, "a", "2x1", 4);
+    const resized = resizeCards(cards, "a", "2x2", 4);
     const placements = placementMap(resolveLayout(resized, 4));
 
     expect(placements.get("a")).toMatchObject({ x: 2, y: 0 });
@@ -351,11 +357,11 @@ describe("resizeCards", () => {
 
   it("keeps the resized card on top when it grows into a neighbour", () => {
     const cards = [card("a", "1x1", 0, 0), card("b", "1x1", 1, 0)];
-    const resized = resizeCards(cards, "b", "2x1", 2);
+    const resized = resizeCards(cards, "b", "2x2", 2);
     const placements = placementMap(resolveLayout(resized, 2));
 
     expect(placements.get("b")).toMatchObject({ x: 0, y: 0 });
-    expect(placements.get("a")).toMatchObject({ x: 0, y: 1 });
+    expect(placements.get("a")).toMatchObject({ x: 0, y: 2 });
   });
 });
 
@@ -379,22 +385,49 @@ describe("normalizeCards", () => {
   });
 });
 
-describe("addCardToGrid", () => {
-  it("fills the first free cell", () => {
-    const cards = [card("a", "2x1", 0, 0), card("b", "1x1", 0, 1)];
-    const next = addCardToGrid(cards, 2, "new");
+describe("findFirstFreeCell", () => {
+  it("returns the origin for an empty layout", () => {
+    expect(findFirstFreeCell(resolveLayout([], 4), 2, 2)).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it("finds the first free 2x2 area below occupied rows", () => {
+    const cards = [card("a", "2x2", 0, 0), card("b", "2x2", 2, 0)];
+
+    expect(findFirstFreeCell(resolveLayout(cards, 4), 2, 2)).toEqual({
+      x: 0,
+      y: 2,
+    });
+  });
+
+  it("matches where addCardToGrid places a new 2x2 card", () => {
+    const cards = [card("a", "1x1", 0, 0), card("b", "2x4", 1, 0)];
+    const cell = findFirstFreeCell(resolveLayout(cards, 4), 2, 2);
+    const next = addCardToGrid(cards, 4, "new");
     const added = next.find((item) => item.id === "new") as GridCard;
 
-    expect(added).toMatchObject({ x: 1, y: 1 });
-    expectValidLayout(resolveLayout(next, 2), next);
+    expect(added).toMatchObject(cell);
+  });
+});
+
+describe("addCardToGrid", () => {
+  it("fills the first free cell", () => {
+    const cards = [card("a", "1x1", 0, 0), card("b", "1x1", 0, 1)];
+    const next = addCardToGrid(cards, 4, "new");
+    const added = next.find((item) => item.id === "new") as GridCard;
+
+    expect(added).toMatchObject({ x: 1, y: 0 });
+    expectValidLayout(resolveLayout(next, 4), next);
   });
 
   it("starts a new row when the grid is full", () => {
-    const cards = [card("a", "1x1", 0, 0), card("b", "1x1", 1, 0)];
-    const next = addCardToGrid(cards, 2, "new");
+    const cards = [card("a", "2x2", 0, 0), card("b", "2x2", 2, 0)];
+    const next = addCardToGrid(cards, 4, "new");
     const added = next.find((item) => item.id === "new") as GridCard;
 
-    expect(added).toMatchObject({ x: 0, y: 1 });
+    expect(added).toMatchObject({ x: 0, y: 2 });
   });
 });
 
@@ -405,11 +438,19 @@ describe("grid geometry", () => {
     expect(
       getCardRect({ id: "a", x: 1, y: 1, width: 1, height: 2 }, metrics),
     ).toEqual({
-      x: 201,
-      y: 201,
-      width: 173,
-      height: 358,
+      x: 108.5,
+      y: 108.5,
+      width: 80.5,
+      height: 173,
     });
+  });
+
+  it("gives a 2x2 card the visual size of a legacy 1x1 card", () => {
+    const metrics = getGridMetrics(390);
+
+    expect(
+      getCardRect({ id: "a", x: 0, y: 0, width: 2, height: 2 }, metrics),
+    ).toMatchObject({ width: 173, height: 173 });
   });
 
   it("computes content height for the last row", () => {
@@ -423,7 +464,7 @@ describe("grid geometry", () => {
       2,
     );
 
-    expect(getGridHeight(resolveLayout(cards, 2), metrics)).toBe(390);
+    expect(getGridHeight(resolveLayout(cards, 2), metrics)).toBe(205);
   });
 
   it("returns zero height for an empty grid", () => {

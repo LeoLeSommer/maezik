@@ -15,28 +15,52 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Palette } from "@/constants/theme";
 import {
+  findFirstFreeCell,
   getCardRect,
   getGridHeight,
   type GridLayout,
 } from "@/features/home/helpers/gridLayout";
-import { getWidget } from "@/features/home/helpers/widgets";
+import { getLinkLabel } from "@/features/home/helpers/linkWidget";
+import {
+  getWidget,
+  type LinkWidgetImage,
+} from "@/features/home/helpers/widgets";
 import useCardGrid from "@/features/home/hooks/useCardGrid";
 import useGridAutoScroll from "@/features/home/hooks/useGridAutoScroll";
 import useGridDrag from "@/features/home/hooks/useGridDrag";
 import useHomeWidgets from "@/features/home/hooks/useHomeWidgets";
 import PastelBackdrop from "@/shared/components/PastelBackdrop";
 
+import AddWidgetMenu, { type AddWidgetType } from "./AddWidgetMenu";
+import AddWidgetSlot from "./AddWidgetSlot";
 import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
+import LinkImageEditor from "./widgets/LinkImageEditor";
+import WidgetToolbar, {
+  LINK_TOOLBAR_WIDTH,
+  TEXT_TOOLBAR_WIDTH,
+  TOOLBAR_HEIGHT,
+} from "./WidgetToolbar";
 
-const FAB_CLEARANCE = 120;
+const BOTTOM_CONTROLS_CLEARANCE = 120;
+const TOOLBAR_GAP = 8;
 
 export default function HomeGrid() {
   const { t } = useTranslation();
-  const { cards, metrics, layout, addCard, resizeCard, commitCards } =
+  const { cards, metrics, layout, addCard, setCardSize, commitCards } =
     useCardGrid();
-  const { widgets, updateWidgetText, trimTextEnds } = useHomeWidgets();
+  const { widgets, updateWidgetText, updateWidgetLink, trimTextEnds } =
+    useHomeWidgets();
   const [isEditing, setIsEditing] = useState(false);
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+  const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [focusUrlRequest, setFocusUrlRequest] = useState<{
+    cardId: string;
+    token: number;
+  } | null>(null);
+  const [imageEditorCardId, setImageEditorCardId] = useState<string | null>(
+    null,
+  );
   const [fittedFontSizes, setFittedFontSizes] = useState<
     Record<string, number>
   >({});
@@ -65,6 +89,77 @@ export default function HomeGrid() {
     getGridHeight(drag.previewLayout ?? layout, metrics),
   );
 
+  const visibleLayout: GridLayout = drag.previewLayout ?? layout;
+  const showAddSlot = !isDragging;
+  const addSlotCell = findFirstFreeCell(visibleLayout, 2, 2);
+  const addSlotRect = getCardRect(
+    { id: "add-widget", ...addSlotCell, width: 2, height: 2 },
+    metrics,
+  );
+  const placements = useMemo(
+    () =>
+      new Map(
+        visibleLayout.placements.map((placement) => [placement.id, placement]),
+      ),
+    [visibleLayout],
+  );
+  const draggedId = drag.session?.activeId ?? null;
+  const draggedCard = draggedId
+    ? (cards.find((card) => card.id === draggedId) ?? null)
+    : null;
+  const draggedPlacement = draggedCard
+    ? (placements.get(draggedCard.id) ?? null)
+    : null;
+  const draggedRect = draggedPlacement
+    ? getCardRect(draggedPlacement, metrics)
+    : null;
+
+  const activeCard = activeCardId
+    ? (cards.find((card) => card.id === activeCardId) ?? null)
+    : null;
+  const activeWidget = activeCard ? getWidget(widgets, activeCard.id) : null;
+  const activePlacement = activeCardId
+    ? (placements.get(activeCardId) ?? null)
+    : null;
+  const activeRect = activePlacement
+    ? getCardRect(activePlacement, metrics)
+    : null;
+  const toolbarWidth =
+    activeWidget?.type === "link" ? LINK_TOOLBAR_WIDTH : TEXT_TOOLBAR_WIDTH;
+  const centeredToolbarX = activeRect
+    ? activeRect.x + activeRect.width / 2 - toolbarWidth / 2
+    : 0;
+  const maxToolbarX = Math.max(
+    metrics.padding,
+    metrics.contentWidth - metrics.padding - toolbarWidth,
+  );
+  const toolbarX = Math.min(
+    maxToolbarX,
+    Math.max(metrics.padding, centeredToolbarX),
+  );
+  const toolbarY = activeRect
+    ? activeRect.y + activeRect.height + TOOLBAR_GAP
+    : 0;
+  const showToolbar =
+    isEditing &&
+    !isDragging &&
+    activeCard !== null &&
+    activeWidget !== null &&
+    activeRect !== null;
+  const toolbarSpace = showToolbar ? TOOLBAR_HEIGHT + 24 : 0;
+  const addSlotBottom = showAddSlot
+    ? addSlotRect.y + addSlotRect.height + metrics.padding
+    : 0;
+  const canvasHeight =
+    Math.max(visibleGridHeight, addSlotBottom) + toolbarSpace;
+
+  const imageEditorCard = imageEditorCardId
+    ? (cards.find((card) => card.id === imageEditorCardId) ?? null)
+    : null;
+  const imageEditorWidget = imageEditorCard
+    ? getWidget(widgets, imageEditorCard.id)
+    : null;
+
   const handleTargetChange = useCallback(
     (x: number, y: number) => {
       updateTarget(x, y);
@@ -80,15 +175,74 @@ export default function HomeGrid() {
     );
   }, []);
 
+  const handleActivateCard = useCallback((cardId: string) => {
+    setActiveCardId(cardId);
+  }, []);
+
+  const handlePressLink = useCallback(() => {
+    if (!activeCardId) {
+      return;
+    }
+
+    setFocusUrlRequest((current) => ({
+      cardId: activeCardId,
+      token: (current?.cardId === activeCardId ? current.token : 0) + 1,
+    }));
+  }, [activeCardId]);
+
+  const handlePressImage = useCallback((cardId: string) => {
+    setActiveCardId(cardId);
+    setImageEditorCardId(cardId);
+  }, []);
+
+  const handleApplyImage = useCallback(
+    (image?: LinkWidgetImage) => {
+      if (!imageEditorCardId) {
+        return;
+      }
+
+      const widget = widgets[imageEditorCardId];
+
+      if (widget?.type === "link") {
+        updateWidgetLink(imageEditorCardId, { ...widget, image });
+      }
+
+      setImageEditorCardId(null);
+    },
+    [imageEditorCardId, updateWidgetLink, widgets],
+  );
+
   const toggleEditing = useCallback(() => {
     if (isEditing) {
       trimTextEnds();
       setIsEditing(false);
+      setActiveCardId(null);
+      setFocusUrlRequest(null);
+      setImageEditorCardId(null);
       return;
     }
 
     setIsEditing(true);
-  }, [isEditing, trimTextEnds]);
+    setActiveCardId(cards[0]?.id ?? null);
+  }, [cards, isEditing, trimTextEnds]);
+
+  const handleSelectWidget = useCallback(
+    (type: AddWidgetType) => {
+      const cardId = addCard();
+
+      if (type === "link") {
+        updateWidgetLink(cardId, { type: "link", url: "", label: "" });
+        setFocusUrlRequest({ cardId, token: 1 });
+      } else {
+        updateWidgetText(cardId, "");
+      }
+
+      setIsAddMenuOpen(false);
+      setIsEditing(true);
+      setActiveCardId(cardId);
+    },
+    [addCard, updateWidgetLink, updateWidgetText],
+  );
 
   const editLabel = t(isEditing ? "home.exitEditMode" : "home.enterEditMode");
 
@@ -116,25 +270,12 @@ export default function HomeGrid() {
   });
 
   useEffect(() => {
-    contentHeightForScroll.value = visibleGridHeight + FAB_CLEARANCE;
-  }, [contentHeightForScroll, visibleGridHeight]);
+    contentHeightForScroll.value = canvasHeight + BOTTOM_CONTROLS_CLEARANCE;
+  }, [canvasHeight, contentHeightForScroll]);
 
   useEffect(() => {
     cancelDrag();
   }, [metrics.columns, cancelDrag]);
-
-  const visibleLayout: GridLayout = drag.previewLayout ?? layout;
-  const placements = useMemo(
-    () =>
-      new Map(
-        visibleLayout.placements.map((placement) => [placement.id, placement]),
-      ),
-    [visibleLayout],
-  );
-  const activeId = drag.session?.activeId ?? null;
-  const activeCard = activeId
-    ? (cards.find((card) => card.id === activeId) ?? null)
-    : null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -157,12 +298,19 @@ export default function HomeGrid() {
           showsVerticalScrollIndicator={false}
           style={[styles.scrollView, { width: contentWidth }]}
           contentContainerStyle={{
-            minHeight: visibleGridHeight + FAB_CLEARANCE,
+            minHeight: canvasHeight + BOTTOM_CONTROLS_CLEARANCE,
           }}
         >
-          <View style={[styles.grid, { height: visibleGridHeight }]}>
+          <View style={[styles.grid, { height: canvasHeight }]}>
             {drag.previewRect ? (
               <GridPlaceholder rect={drag.previewRect} />
+            ) : null}
+
+            {showAddSlot ? (
+              <AddWidgetSlot
+                rect={addSlotRect}
+                onPress={() => setIsAddMenuOpen(true)}
+              />
             ) : null}
 
             {cards.map((card) => {
@@ -184,33 +332,56 @@ export default function HomeGrid() {
                   width={rect.width}
                   height={rect.height}
                   gesture={
-                    isEditing ? undefined : drag.getGesture(card.id, card.size)
+                    isEditing ? drag.getGesture(card.id, card.size) : undefined
                   }
-                  onPressSize={resizeCard}
+                  onActivate={handleActivateCard}
+                  onPressImage={handlePressImage}
                   onChangeWidgetText={(text) => updateWidgetText(card.id, text)}
+                  onChangeWidgetLink={(link) => updateWidgetLink(card.id, link)}
                   onWidgetFitted={(fontSize) =>
                     handleWidgetFitted(card.id, fontSize)
                   }
                   editing={isEditing}
+                  active={isEditing && card.id === activeCardId}
                   disabled={isDragging}
-                  hidden={card.id === activeId}
+                  hidden={card.id === draggedId}
+                  focusUrlRequest={
+                    focusUrlRequest?.cardId === card.id
+                      ? focusUrlRequest.token
+                      : undefined
+                  }
                   initialWidgetFontSize={fittedFontSizes[card.id]}
                 />
               );
             })}
+
+            {showToolbar && activeCard && activeWidget ? (
+              <WidgetToolbar
+                key={activeCard.id}
+                card={activeCard}
+                widget={activeWidget}
+                width={toolbarWidth}
+                x={toolbarX}
+                y={toolbarY}
+                onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
+                onPressImage={() => handlePressImage(activeCard.id)}
+                onPressLink={handlePressLink}
+                onResize={(size) => setCardSize(activeCard.id, size)}
+              />
+            ) : null}
           </View>
         </Animated.ScrollView>
 
-        {activeCard ? (
+        {draggedCard ? (
           <GridCard
-            card={activeCard}
-            widget={getWidget(widgets, activeCard.id)}
+            card={draggedCard}
+            widget={getWidget(widgets, draggedCard.id)}
             x={0}
             y={0}
-            width={0}
-            height={0}
+            width={draggedRect?.width ?? 0}
+            height={draggedRect?.height ?? 0}
             overlay
-            initialWidgetFontSize={fittedFontSizes[activeCard.id]}
+            initialWidgetFontSize={fittedFontSizes[draggedCard.id]}
             overlayX={drag.dragX}
             overlayY={drag.dragY}
             overlayWidth={drag.overlayWidth}
@@ -247,21 +418,24 @@ export default function HomeGrid() {
             </Text>
           </Pressable>
         </View>
-
-        <View pointerEvents="box-none" style={styles.fabContainer}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("home.addCard")}
-            disabled={isDragging}
-            onPress={addCard}
-            className="h-16 w-16 items-center justify-center rounded-full bg-primary shadow-lg active:scale-95"
-          >
-            <Text className="text-3xl font-light text-primary-foreground">
-              +
-            </Text>
-          </Pressable>
-        </View>
       </Animated.View>
+
+      <AddWidgetMenu
+        visible={isAddMenuOpen}
+        onClose={() => setIsAddMenuOpen(false)}
+        onSelect={handleSelectWidget}
+      />
+
+      {imageEditorCard && imageEditorWidget?.type === "link" ? (
+        <LinkImageEditor
+          key={imageEditorCard.id}
+          image={imageEditorWidget.image}
+          label={getLinkLabel(imageEditorWidget)}
+          onApply={handleApplyImage}
+          onCancel={() => setImageEditorCardId(null)}
+          url={imageEditorWidget.url}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -281,11 +455,6 @@ const styles = StyleSheet.create({
   grid: {
     position: "relative",
     width: "100%",
-  },
-  fabContainer: {
-    position: "absolute",
-    right: 24,
-    bottom: 24,
   },
   editContainer: {
     position: "absolute",

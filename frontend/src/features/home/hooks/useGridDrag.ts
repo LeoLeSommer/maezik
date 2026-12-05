@@ -271,7 +271,7 @@ export default function useGridDrag({
         return cached;
       }
 
-      const spanWidth = size.startsWith("2x") ? 2 : 1;
+      const spanWidth = Number.parseInt(size, 10);
 
       const gesture = Gesture.Pan()
         .activateAfterLongPress(220)

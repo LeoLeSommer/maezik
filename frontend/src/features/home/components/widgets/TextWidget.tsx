@@ -34,6 +34,7 @@ export type TextWidgetProps = {
   editing: boolean;
   onChangeText: (text: string) => void;
   onFittedFontSize?: (fontSize: number) => void;
+  onFocus?: () => void;
   initialFontSize?: number;
   accessibilityLabel: string;
   placeholder: string;
@@ -44,6 +45,7 @@ export default function TextWidget({
   editing,
   onChangeText,
   onFittedFontSize,
+  onFocus,
   initialFontSize,
   accessibilityLabel,
   placeholder,
@@ -171,6 +173,7 @@ export default function TextWidget({
           cursorColor={Palette.primary}
           multiline
           onChangeText={handleChangeText}
+          onFocus={onFocus}
           placeholder={placeholder}
           placeholderTextColor={Palette.mutedForeground}
           selectionColor={Palette.primary}

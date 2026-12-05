@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
   Gesture,
   GestureDetector,
@@ -8,22 +8,25 @@ import {
 } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
-  useSharedValue,
   withSpring,
-  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 
 import { Palette } from "@/constants/theme";
 import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayout";
-import type { HomeWidget } from "@/features/home/helpers/widgets";
+import type {
+  HomeWidget,
+  LinkWidgetData,
+} from "@/features/home/helpers/widgets";
 
 import WidgetRenderer from "./widgets/WidgetRenderer";
 
 const SPRING = { damping: 20, stiffness: 210, mass: 0.8 };
-const CHROME_FADE_MS = 150;
+const CARD_CONTENT_INSET = 34; // 1px border + 16px padding on each side.
 
 function ignoreTextChange() {}
+
+function ignoreLinkChange() {}
 
 export type GridCardProps = {
   card: GridCardModel;
@@ -33,11 +36,15 @@ export type GridCardProps = {
   width: number;
   height: number;
   gesture?: PanGesture;
-  onPressSize?: (cardId: string) => void;
   onChangeWidgetText?: (text: string) => void;
+  onChangeWidgetLink?: (link: LinkWidgetData) => void;
   onWidgetFitted?: (fontSize: number) => void;
+  onActivate?: (cardId: string) => void;
+  onPressImage?: (cardId: string) => void;
   initialWidgetFontSize?: number;
+  focusUrlRequest?: number;
   editing?: boolean;
+  active?: boolean;
   disabled?: boolean;
   hidden?: boolean;
   overlay?: boolean;
@@ -56,11 +63,15 @@ export default function GridCard({
   width,
   height,
   gesture,
-  onPressSize,
   onChangeWidgetText,
+  onChangeWidgetLink,
   onWidgetFitted,
+  onActivate,
+  onPressImage,
   initialWidgetFontSize,
+  focusUrlRequest,
   editing = false,
+  active = false,
   disabled = false,
   hidden = false,
   overlay = false,
@@ -71,16 +82,12 @@ export default function GridCard({
   overlayScale,
 }: GridCardProps) {
   const { t } = useTranslation();
-  const sizeLabel = card.size.replace("x", " × ");
   const cardNumber = card.id.replace("card-", "");
-  const chromeOpacity = useSharedValue(editing ? 1 : 0);
+  const isFullBleedIcon = widget.type === "link" && card.size === "1x1";
+  const contentInset = isFullBleedIcon ? 0 : CARD_CONTENT_INSET;
+  const contentWidth = Math.max(0, width - contentInset);
+  const contentHeight = Math.max(0, height - contentInset);
   const disabledGesture = useMemo(() => Gesture.Pan().enabled(false), []);
-
-  useEffect(() => {
-    chromeOpacity.value = withTiming(editing ? 1 : 0, {
-      duration: CHROME_FADE_MS,
-    });
-  }, [chromeOpacity, editing]);
 
   const animatedStyle = useAnimatedStyle(() => {
     if (
@@ -112,9 +119,34 @@ export default function GridCard({
     };
   }, [height, overlay, width, x, y]);
 
-  const chromeStyle = useAnimatedStyle(() => ({
-    opacity: chromeOpacity.value,
-  }));
+  const body = (
+    <View
+      className={
+        isFullBleedIcon
+          ? "flex-1 overflow-hidden rounded-3xl"
+          : "flex-1 overflow-hidden rounded-3xl border border-border p-4"
+      }
+    >
+      <WidgetRenderer
+        accessibilityLabel={t("home.textWidgetLabel", {
+          number: cardNumber,
+        })}
+        contentHeight={contentHeight}
+        contentWidth={contentWidth}
+        editing={editing}
+        focusUrlRequest={focusUrlRequest}
+        initialFontSize={initialWidgetFontSize}
+        onChangeLink={onChangeWidgetLink ?? ignoreLinkChange}
+        onChangeText={onChangeWidgetText ?? ignoreTextChange}
+        onFittedFontSize={onWidgetFitted}
+        onFocusWidget={onActivate ? () => onActivate(card.id) : undefined}
+        onPressImage={onPressImage ? () => onPressImage(card.id) : undefined}
+        placeholder={t("home.textWidgetPlaceholder")}
+        size={card.size}
+        widget={widget}
+      />
+    </View>
+  );
 
   const content = (
     <Animated.View
@@ -127,57 +159,21 @@ export default function GridCard({
         animatedStyle,
       ]}
     >
-      <View className="flex-1 overflow-hidden rounded-3xl border border-border p-4">
-        <WidgetRenderer
-          accessibilityLabel={t("home.textWidgetLabel", {
-            number: cardNumber,
-          })}
-          editing={editing}
-          initialFontSize={initialWidgetFontSize}
-          onChangeText={onChangeWidgetText ?? ignoreTextChange}
-          onFittedFontSize={onWidgetFitted}
-          placeholder={t("home.textWidgetPlaceholder")}
-          widget={widget}
-        />
+      {editing && onActivate ? (
+        <Pressable
+          accessible={false}
+          className="flex-1"
+          onPress={() => onActivate(card.id)}
+        >
+          {body}
+        </Pressable>
+      ) : (
+        body
+      )}
 
-        {!overlay ? (
-          <>
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.editRing, chromeStyle]}
-            />
-            <Animated.View
-              accessibilityElementsHidden={!editing}
-              aria-hidden={!editing}
-              importantForAccessibility={
-                editing ? "auto" : "no-hide-descendants"
-              }
-              pointerEvents={editing ? "auto" : "none"}
-              style={[styles.resizeChrome, chromeStyle]}
-            >
-              <Pressable
-                accessibilityLabel={t("home.resizeCard")}
-                accessibilityRole="button"
-                disabled={disabled}
-                hitSlop={4}
-                onPress={() => onPressSize?.(card.id)}
-                tabIndex={editing ? 0 : -1}
-                className="h-11 flex-row items-center gap-2 rounded-full border border-border bg-card px-3 shadow-sm active:scale-95"
-              >
-                <Text className="text-xs font-semibold text-foreground">
-                  {sizeLabel}
-                </Text>
-                <Text
-                  aria-hidden
-                  className="text-base font-semibold text-muted-foreground"
-                >
-                  ⤢
-                </Text>
-              </Pressable>
-            </Animated.View>
-          </>
-        ) : null}
-      </View>
+      {!overlay && editing && active ? (
+        <View pointerEvents="none" style={styles.activeRing} />
+      ) : null}
     </Animated.View>
   );
 
@@ -218,7 +214,7 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 16,
   },
-  editRing: {
+  activeRing: {
     position: "absolute",
     top: 0,
     right: 0,
@@ -227,11 +223,5 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 2,
     borderColor: Palette.primary,
-  },
-  resizeChrome: {
-    position: "absolute",
-    right: 12,
-    bottom: 12,
-    zIndex: 10,
   },
 });

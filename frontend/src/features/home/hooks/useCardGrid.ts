@@ -1,17 +1,18 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 
 import { MaxContentWidth } from "@/constants/theme";
 import {
   addCardToGrid,
   createInitialCards,
-  cycleCardSize,
   getGridMetrics,
   resizeCards,
   resolveLayout,
+  type CardSize,
   type GridCard,
 } from "@/features/home/helpers/gridLayout";
 import { INITIAL_CARDS } from "@/features/home/helpers/homeSeed";
+import { loadCards, saveCards } from "@/features/home/helpers/homeStorage";
 
 export default function useCardGrid() {
   const { width } = useWindowDimensions();
@@ -19,10 +20,16 @@ export default function useCardGrid() {
     () => getGridMetrics(width, MaxContentWidth),
     [width],
   );
-  const [cards, setCards] = useState<GridCard[]>(() =>
-    createInitialCards(INITIAL_CARDS, metrics.columns),
-  );
-  const nextId = useRef(INITIAL_CARDS.length + 1);
+  const [cards, setCards] = useState<GridCard[]>(() => {
+    const stored = loadCards(metrics.columns);
+
+    return stored ?? createInitialCards(INITIAL_CARDS, metrics.columns);
+  });
+  const nextId = useRef(getNextCardNumber(cards));
+
+  useEffect(() => {
+    saveCards(cards);
+  }, [cards]);
 
   const layout = useMemo(
     () => resolveLayout(cards, metrics.columns),
@@ -34,23 +41,20 @@ export default function useCardGrid() {
     nextId.current += 1;
 
     setCards((current) => addCardToGrid(current, metrics.columns, id));
+
+    return id;
   }, [metrics.columns]);
 
-  const resizeCard = useCallback(
-    (cardId: string) => {
+  const setCardSize = useCallback(
+    (cardId: string, size: CardSize) => {
       setCards((current) => {
         const card = current.find((item) => item.id === cardId);
 
-        if (!card) {
+        if (!card || card.size === size) {
           return current;
         }
 
-        return resizeCards(
-          current,
-          cardId,
-          cycleCardSize(card.size),
-          metrics.columns,
-        );
+        return resizeCards(current, cardId, size, metrics.columns);
       });
     },
     [metrics.columns],
@@ -65,7 +69,21 @@ export default function useCardGrid() {
     metrics,
     layout,
     addCard,
-    resizeCard,
+    setCardSize,
     commitCards,
   };
+}
+
+function getNextCardNumber(cards: readonly GridCard[]): number {
+  let next = 1;
+
+  for (const card of cards) {
+    const match = /^card-(\d+)$/.exec(card.id);
+
+    if (match) {
+      next = Math.max(next, Number.parseInt(match[1], 10) + 1);
+    }
+  }
+
+  return next;
 }
