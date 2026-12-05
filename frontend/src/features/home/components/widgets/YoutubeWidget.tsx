@@ -20,7 +20,7 @@ export default function YoutubeWidget({ widget, editing }: YoutubeWidgetProps) {
 
   if (editing) {
     return (
-      <View className="flex-1 p-4">
+      <View className="flex-1">
         {videoId === "" ? (
           <View className="flex-1 items-center justify-center rounded-xl bg-muted px-3">
             <Text className="text-center text-xs text-muted-foreground">
