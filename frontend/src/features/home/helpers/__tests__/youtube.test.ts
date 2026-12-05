@@ -49,7 +49,7 @@ describe("getYoutubeThumbnailUrl", () => {
 describe("getYoutubeEmbedUrl", () => {
   it("builds the embed URL for a video id", () => {
     expect(getYoutubeEmbedUrl("dQw4w9WgXcQ")).toBe(
-      "https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0",
+      "https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0&iv_load_policy=3&fs=0",
     );
   });
 

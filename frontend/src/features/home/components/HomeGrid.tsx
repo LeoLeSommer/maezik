@@ -153,7 +153,7 @@ export default function HomeGrid() {
   const toolbarWidth =
     activeWidget?.type === "link"
       ? LINK_TOOLBAR_WIDTH
-      : activeWidget?.type === "video"
+      : activeWidget?.type === "video" || activeWidget?.type === "youtube"
         ? VIDEO_TOOLBAR_WIDTH
         : TEXT_TOOLBAR_WIDTH;
   const centeredToolbarX = activeRect
@@ -431,9 +431,6 @@ export default function HomeGrid() {
                   onChangeWidgetVideo={(video) =>
                     updateWidgetVideo(card.id, video)
                   }
-                  onChangeWidgetYoutube={(youtube) =>
-                    updateWidgetYoutube(card.id, youtube)
-                  }
                   onWidgetFitted={(fontSize) =>
                     handleWidgetFitted(card.id, fontSize)
                   }
@@ -460,6 +457,9 @@ export default function HomeGrid() {
                 x={toolbarX}
                 y={toolbarY}
                 onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
+                onChangeYoutube={(youtube) =>
+                  updateWidgetYoutube(activeCard.id, youtube)
+                }
                 onPressImage={() => handlePressImage(activeCard.id)}
                 onPressLink={handlePressLink}
                 onPickVideo={() => handlePickVideo(activeCard.id)}

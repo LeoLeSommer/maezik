@@ -58,6 +58,7 @@
     "videoWidgetMute": "Mute",
     "videoWidgetUnmute": "Unmute",
     "videoWidgetFullscreen": "Fullscreen",
+    "videoWidgetExitFullscreen": "Exit fullscreen",
     "videoWidgetSeek": "Playback position",
     "videoWidgetSeekForward": "Seek forward",
     "videoWidgetSeekBackward": "Seek backward",

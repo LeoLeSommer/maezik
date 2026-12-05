@@ -15,6 +15,7 @@ import {
 import type {
   HomeWidget,
   LinkWidgetData,
+  YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
 
 export const TEXT_TOOLBAR_WIDTH = 244;
@@ -30,6 +31,7 @@ export type WidgetToolbarProps = {
   width: number;
   onResize: (size: CardSize) => void;
   onChangeLink: (link: LinkWidgetData) => void;
+  onChangeYoutube: (youtube: YoutubeWidgetData) => void;
   onPressLink: () => void;
   onPressImage: () => void;
   onPickVideo: () => void;
@@ -44,13 +46,16 @@ export default function WidgetToolbar({
   width,
   onResize,
   onChangeLink,
+  onChangeYoutube,
   onPressLink,
   onPressImage,
   onPickVideo,
   onPressDelete,
 }: WidgetToolbarProps) {
   const { t } = useTranslation();
-  const [isEditingLink, setIsEditingLink] = useState(false);
+  const [isEditingUrl, setIsEditingUrl] = useState(
+    widget.type === "youtube" && widget.url === "",
+  );
   const cardSizes =
     widget.type === "link"
       ? LINK_CARD_SIZES
@@ -58,7 +63,39 @@ export default function WidgetToolbar({
         ? VIDEO_CARD_SIZES
         : TEXT_CARD_SIZES;
   const isLinkWidget = widget.type === "link";
+  const isYoutubeWidget = widget.type === "youtube";
   const isIconOnlyLink = isLinkWidget && card.size === "1x1";
+  const urlWidget =
+    widget.type === "link" || widget.type === "youtube" ? widget : null;
+  const showsUrlEditor =
+    isEditingUrl &&
+    urlWidget !== null &&
+    (urlWidget.type === "youtube" || isIconOnlyLink);
+  const linkIcon = (
+    <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
+      <Path
+        d="M9 17H7A5 5 0 0 1 7 7h2"
+        stroke={Palette.foreground}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+      <Path
+        d="M15 7h2a5 5 0 1 1 0 10h-2"
+        stroke={Palette.foreground}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+      <Path
+        d="M8 12h8"
+        stroke={Palette.foreground}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+    </Svg>
+  );
   const deleteButton = (
     <Pressable
       accessibilityLabel={t("home.deleteWidget")}
@@ -92,32 +129,46 @@ export default function WidgetToolbar({
       }}
     >
       <View className="h-12 flex-row items-center rounded-2xl border border-border bg-card px-2 shadow-lg">
-        {isEditingLink && isIconOnlyLink && widget.type === "link" ? (
+        {showsUrlEditor && urlWidget ? (
           <View className="flex-1 flex-row items-center gap-2">
             <TextInput
-              accessibilityLabel={t("home.linkWidgetUrlLabel")}
+              accessibilityLabel={t(
+                urlWidget.type === "youtube"
+                  ? "home.youtubeWidgetUrlLabel"
+                  : "home.linkWidgetUrlLabel",
+              )}
               autoCapitalize="none"
               autoCorrect={false}
               autoFocus
               className="flex-1 p-0 text-xs font-medium text-muted-foreground outline-none"
               cursorColor={Palette.primary}
               keyboardType="url"
-              onChangeText={(url) => onChangeLink({ ...widget, url })}
-              onSubmitEditing={() => setIsEditingLink(false)}
-              placeholder={t("home.linkWidgetUrlPlaceholder")}
+              onChangeText={(url) => {
+                if (urlWidget.type === "link") {
+                  onChangeLink({ ...urlWidget, url });
+                } else {
+                  onChangeYoutube({ ...urlWidget, url });
+                }
+              }}
+              onSubmitEditing={() => setIsEditingUrl(false)}
+              placeholder={t(
+                urlWidget.type === "youtube"
+                  ? "home.youtubeWidgetUrlPlaceholder"
+                  : "home.linkWidgetUrlPlaceholder",
+              )}
               placeholderTextColor={Palette.mutedForeground}
               returnKeyType="done"
               selectionColor={Palette.primary}
               style={styles.input}
               underlineColorAndroid="transparent"
-              value={widget.url}
+              value={urlWidget.url}
             />
 
             <Pressable
               accessibilityLabel={t("home.linkWidgetEditDone")}
               accessibilityRole="button"
               hitSlop={2}
-              onPress={() => setIsEditingLink(false)}
+              onPress={() => setIsEditingUrl(false)}
               className="h-9 w-9 items-center justify-center rounded-lg bg-primary active:opacity-60"
             >
               <Text className="text-sm font-semibold text-primary-foreground">
@@ -169,7 +220,7 @@ export default function WidgetToolbar({
                     hitSlop={2}
                     onPress={() => {
                       if (isIconOnlyLink) {
-                        setIsEditingLink(true);
+                        setIsEditingUrl(true);
                         return;
                       }
 
@@ -177,29 +228,7 @@ export default function WidgetToolbar({
                     }}
                     className="h-9 w-9 items-center justify-center rounded-lg active:bg-muted"
                   >
-                    <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
-                      <Path
-                        d="M9 17H7A5 5 0 0 1 7 7h2"
-                        stroke={Palette.foreground}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                      />
-                      <Path
-                        d="M15 7h2a5 5 0 1 1 0 10h-2"
-                        stroke={Palette.foreground}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                      />
-                      <Path
-                        d="M8 12h8"
-                        stroke={Palette.foreground}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                      />
-                    </Svg>
+                    {linkIcon}
                   </Pressable>
 
                   <Pressable
@@ -277,6 +306,24 @@ export default function WidgetToolbar({
                         strokeWidth={2}
                       />
                     </Svg>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+
+            {isYoutubeWidget ? (
+              <>
+                <View className="mx-2 h-6 w-px bg-border" />
+
+                <View className="flex-1 flex-row items-center justify-end gap-1">
+                  <Pressable
+                    accessibilityLabel={t("home.editLink")}
+                    accessibilityRole="button"
+                    hitSlop={2}
+                    onPress={() => setIsEditingUrl(true)}
+                    className="h-9 w-9 items-center justify-center rounded-lg active:bg-muted"
+                  >
+                    {linkIcon}
                   </Pressable>
                 </View>
               </>

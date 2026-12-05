@@ -58,6 +58,7 @@
     "videoWidgetMute": "Couper le son",
     "videoWidgetUnmute": "Activer le son",
     "videoWidgetFullscreen": "Plein écran",
+    "videoWidgetExitFullscreen": "Quitter le plein écran",
     "videoWidgetSeek": "Position de lecture",
     "videoWidgetSeekForward": "Avancer",
     "videoWidgetSeekBackward": "Reculer",

@@ -66,7 +66,7 @@ export function getYoutubeEmbedUrl(videoId: string): string {
     return "";
   }
 
-  return `https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0`;
+  return `https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0&iv_load_policy=3&fs=0`;
 }
 
 function getIdFromQuery(search: string): string {

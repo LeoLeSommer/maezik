@@ -3,15 +3,12 @@ import type {
   HomeWidget,
   LinkWidgetData,
   VideoWidgetData,
-  YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
 
 import LinkWidget from "./LinkWidget";
 import TextWidget from "./TextWidget";
 import VideoWidget from "./VideoWidget";
 import YoutubeWidget from "./YoutubeWidget";
-
-function ignoreYoutubeChange() {}
 
 export type WidgetRendererProps = {
   widget: HomeWidget;
@@ -20,7 +17,6 @@ export type WidgetRendererProps = {
   onChangeText: (text: string) => void;
   onChangeLink: (link: LinkWidgetData) => void;
   onChangeVideo?: (video: VideoWidgetData) => void;
-  onChangeYoutube?: (youtube: YoutubeWidgetData) => void;
   onFocusWidget?: () => void;
   onFittedFontSize?: (fontSize: number) => void;
   onPressImage?: () => void;
@@ -39,7 +35,6 @@ export default function WidgetRenderer({
   onChangeText,
   onChangeLink,
   onChangeVideo,
-  onChangeYoutube,
   onFocusWidget,
   onFittedFontSize,
   onPressImage,
@@ -88,13 +83,6 @@ export default function WidgetRenderer({
         />
       );
     case "youtube":
-      return (
-        <YoutubeWidget
-          editing={editing}
-          onChangeYoutube={onChangeYoutube ?? ignoreYoutubeChange}
-          onFocus={onFocusWidget}
-          widget={widget}
-        />
-      );
+      return <YoutubeWidget editing={editing} widget={widget} />;
   }
 }

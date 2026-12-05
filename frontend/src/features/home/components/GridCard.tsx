@@ -18,7 +18,6 @@ import type {
   HomeWidget,
   LinkWidgetData,
   VideoWidgetData,
-  YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
 
 import WidgetRenderer from "./widgets/WidgetRenderer";
@@ -32,8 +31,6 @@ function ignoreLinkChange() {}
 
 function ignoreVideoChange() {}
 
-function ignoreYoutubeChange() {}
-
 export type GridCardProps = {
   card: GridCardModel;
   widget: HomeWidget;
@@ -45,7 +42,6 @@ export type GridCardProps = {
   onChangeWidgetText?: (text: string) => void;
   onChangeWidgetLink?: (link: LinkWidgetData) => void;
   onChangeWidgetVideo?: (video: VideoWidgetData) => void;
-  onChangeWidgetYoutube?: (youtube: YoutubeWidgetData) => void;
   onWidgetFitted?: (fontSize: number) => void;
   onActivate?: (cardId: string) => void;
   onPressImage?: (cardId: string) => void;
@@ -74,7 +70,6 @@ export default function GridCard({
   onChangeWidgetText,
   onChangeWidgetLink,
   onChangeWidgetVideo,
-  onChangeWidgetYoutube,
   onWidgetFitted,
   onActivate,
   onPressImage,
@@ -152,7 +147,6 @@ export default function GridCard({
         onChangeLink={onChangeWidgetLink ?? ignoreLinkChange}
         onChangeText={onChangeWidgetText ?? ignoreTextChange}
         onChangeVideo={onChangeWidgetVideo ?? ignoreVideoChange}
-        onChangeYoutube={onChangeWidgetYoutube ?? ignoreYoutubeChange}
         onFittedFontSize={onWidgetFitted}
         onFocusWidget={onActivate ? () => onActivate(card.id) : undefined}
         onPressImage={onPressImage ? () => onPressImage(card.id) : undefined}

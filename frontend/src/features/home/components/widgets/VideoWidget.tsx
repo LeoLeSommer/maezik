@@ -1,6 +1,6 @@
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Text, View } from "react-native";
 import { Path, Rect, Svg } from "react-native-svg";
@@ -38,6 +38,7 @@ export default function VideoWidget({
   });
   const containerRef = useRef<View>(null);
   const videoRef = useRef<VideoView>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const compact = contentWidth < COMPACT_WIDTH;
 
   useEffect(() => {
@@ -46,22 +47,55 @@ export default function VideoWidget({
     }
   }, [editing, player]);
 
-  const handleEnterFullscreen = useCallback(() => {
+  useEffect(() => {
+    if (Platform.OS !== "web") {
+      return;
+    }
+
+    const handleFullscreenChange = () => {
+      const current = document.fullscreenElement as unknown as View | null;
+
+      setIsFullscreen(current === containerRef.current);
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
     if (Platform.OS === "web") {
       const node = containerRef.current as unknown as FullscreenTarget | null;
 
-      if (node?.requestFullscreen) {
-        void node.requestFullscreen().catch(() => {});
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
         return;
       }
+
+      if (node?.requestFullscreen) {
+        void node.requestFullscreen().catch(() => {});
+      }
+
+      return;
     }
 
     const view = videoRef.current;
 
-    if (view) {
+    if (!view) {
+      return;
+    }
+
+    if (isFullscreen) {
+      void view.exitFullscreen().catch(() => {});
+    } else {
       void view.enterFullscreen().catch(() => {});
     }
-  }, []);
+  }, [isFullscreen]);
+
+  const handleFullscreenEnter = useCallback(() => setIsFullscreen(true), []);
+  const handleFullscreenExit = useCallback(() => setIsFullscreen(false), []);
 
   if (widget.uri === "") {
     return (
@@ -106,9 +140,11 @@ export default function VideoWidget({
       >
         <VideoView
           ref={videoRef}
-          contentFit="contain"
+          contentFit="cover"
           fullscreenOptions={{ enable: true }}
           nativeControls={false}
+          onFullscreenEnter={handleFullscreenEnter}
+          onFullscreenExit={handleFullscreenExit}
           player={player}
           playsInline
           style={styles.video}
@@ -118,7 +154,8 @@ export default function VideoWidget({
       {!editing && status !== "error" ? (
         <VideoControls
           compact={compact}
-          onEnterFullscreen={handleEnterFullscreen}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           player={player}
         />
       ) : null}

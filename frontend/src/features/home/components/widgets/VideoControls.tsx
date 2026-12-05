@@ -4,6 +4,7 @@ import type { VideoPlayer } from "expo-video";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View, type LayoutChangeEvent } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Path, Rect, Svg } from "react-native-svg";
 
 import { formatVideoTime } from "@/features/home/helpers/videoTime";
@@ -15,7 +16,8 @@ const END_TOLERANCE_SECONDS = 0.25;
 export type VideoControlsProps = {
   player: VideoPlayer;
   compact: boolean;
-  onEnterFullscreen: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 };
 
 function clampRatio(value: number): number {
@@ -25,7 +27,8 @@ function clampRatio(value: number): number {
 export default function VideoControls({
   player,
   compact,
-  onEnterFullscreen,
+  isFullscreen,
+  onToggleFullscreen,
 }: VideoControlsProps) {
   const { t } = useTranslation();
   const [isPlaying, setIsPlaying] = useState(player.playing);
@@ -213,22 +216,32 @@ export default function VideoControls({
       />
 
       {!isPlaying ? (
-        <Pressable
-          accessibilityLabel={t("home.videoWidgetPlay")}
-          accessibilityRole="button"
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
           className="absolute inset-0 items-center justify-center"
-          onPress={togglePlay}
         >
-          <View className="h-12 w-12 items-center justify-center rounded-full bg-black/60 active:scale-95">
-            <Svg height={22} viewBox="0 0 24 24" width={22}>
-              <Path d="M8 5v14l11-7z" fill="#FFFFFF" />
-            </Svg>
-          </View>
-        </Pressable>
+          <Pressable
+            accessibilityLabel={t("home.videoWidgetPlay")}
+            accessibilityRole="button"
+            className="absolute inset-0 items-center justify-center"
+            onPress={togglePlay}
+          >
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-black/60 active:scale-95">
+              <Svg height={22} viewBox="0 0 24 24" width={22}>
+                <Path d="M8 5v14l11-7z" fill="#FFFFFF" />
+              </Svg>
+            </View>
+          </Pressable>
+        </Animated.View>
       ) : null}
 
       {controlsVisible ? (
-        <View className="absolute bottom-0 left-0 right-0 gap-0.5 bg-black/60 px-2 pb-1.5 pt-1">
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
+          className="absolute bottom-0 left-0 right-0 gap-0.5 bg-black/60 px-2 pb-1.5 pt-1"
+        >
           <View
             accessibilityActions={[
               { name: "increment", label: t("home.videoWidgetSeekForward") },
@@ -356,14 +369,22 @@ export default function VideoControls({
             </Pressable>
 
             <Pressable
-              accessibilityLabel={t("home.videoWidgetFullscreen")}
+              accessibilityLabel={t(
+                isFullscreen
+                  ? "home.videoWidgetExitFullscreen"
+                  : "home.videoWidgetFullscreen",
+              )}
               accessibilityRole="button"
               className="h-8 w-8 items-center justify-center rounded-full active:bg-white/20"
-              onPress={onEnterFullscreen}
+              onPress={onToggleFullscreen}
             >
               <Svg fill="none" height={16} viewBox="0 0 24 24" width={16}>
                 <Path
-                  d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"
+                  d={
+                    isFullscreen
+                      ? "M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3"
+                      : "M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"
+                  }
                   stroke="#FFFFFF"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -372,7 +393,7 @@ export default function VideoControls({
               </Svg>
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
       ) : null}
     </View>
   );
