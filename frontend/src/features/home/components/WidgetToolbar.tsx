@@ -20,7 +20,7 @@ import type {
 
 export const TEXT_TOOLBAR_WIDTH = 244;
 export const LINK_TOOLBAR_WIDTH = 336;
-export const VIDEO_TOOLBAR_WIDTH = 268;
+export const VIDEO_TOOLBAR_WIDTH = 252;
 export const TOOLBAR_HEIGHT = 48;
 
 export type WidgetToolbarProps = {
