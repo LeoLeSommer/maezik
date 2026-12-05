@@ -31,7 +31,7 @@ export default function AddWidgetMenu({
       transparent
       visible={visible}
     >
-      <View className="flex-1 justify-end bg-black/40">
+      <View className="flex-1 justify-end max-w-screen bg-black/40">
         <Pressable accessible={false} className="flex-1" onPress={onClose} />
 
         <Animated.View

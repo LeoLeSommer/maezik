@@ -26,7 +26,7 @@ export default function DeleteWidgetDialog({
       transparent
       visible={visible}
     >
-      <View className="flex-1 items-center justify-center bg-black/40 p-6">
+      <View className="flex-1 items-center justify-center bg-black/40 p-6 max-w-screen">
         <Pressable
           accessible={false}
           className="absolute inset-0"
