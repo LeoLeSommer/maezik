@@ -173,7 +173,7 @@ export default function useGridDrag({
     const scrollRect = scrollRectRef.current ?? element.getBoundingClientRect();
     const offsets = offsetsRef.current;
     const cell = resolveTargetCell(
-      pointerRef.current.x - scrollRect.left,
+      pointerRef.current.x - scrollRect.left - offsets.x,
       pointerRef.current.y - scrollRect.top + element.scrollTop - offsets.y,
       grabRef.current.x,
       grabRef.current.y,
@@ -323,10 +323,13 @@ export default function useGridDrag({
         }
 
         clearLongPress();
-        longPressRef.current = setTimeout(() => {
-          longPressRef.current = null;
-          beginDrag(cardId);
-        }, LONG_PRESS_MS);
+
+        if (event.pointerType !== "mouse") {
+          longPressRef.current = setTimeout(() => {
+            longPressRef.current = null;
+            beginDrag(cardId);
+          }, LONG_PRESS_MS);
+        }
       },
       onPointerMove: (event) => {
         if (pointerIdRef.current !== event.pointerId) {
@@ -339,15 +342,24 @@ export default function useGridDrag({
           const deltaX = event.clientX - pressStartRef.current.x;
           const deltaY = event.clientY - pressStartRef.current.y;
 
-          if (Math.hypot(deltaX, deltaY) > MOVE_CANCEL_THRESHOLD) {
-            clearLongPress();
-            pointerIdRef.current = null;
+          if (Math.hypot(deltaX, deltaY) <= MOVE_CANCEL_THRESHOLD) {
+            return;
+          }
 
-            try {
-              event.currentTarget.releasePointerCapture(event.pointerId);
-            } catch {
-              // The pointer may already be released.
-            }
+          if (event.pointerType === "mouse") {
+            beginDrag(cardId);
+            event.preventDefault();
+            scheduleFrame();
+            return;
+          }
+
+          clearLongPress();
+          pointerIdRef.current = null;
+
+          try {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          } catch {
+            // The pointer may already be released.
           }
 
           return;
