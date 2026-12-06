@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutable. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Pressable,
@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import Animated, {
   useAnimatedRef,
+  useScrollViewOffset,
   useSharedValue,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,7 +24,6 @@ import {
   getGridHeight,
   GRID_BREAKPOINT,
   type GridLayout,
-  type Rect,
 } from "@/features/home/helpers/gridLayout";
 import { getLinkLabel } from "@/features/home/helpers/linkWidget";
 import { getScrollOffsetToReveal } from "@/features/home/helpers/scrollIntoView";
@@ -88,9 +88,12 @@ export default function HomeGrid() {
   const [fittedFontSizes, setFittedFontSizes] = useState<
     Record<string, number>
   >({});
+  const pendingRevealCardId = useRef<string | null>(null);
   const scrollRef = useAnimatedRef<ScrollView>();
   const rootRef = useAnimatedRef<View>();
   const scrollY = useSharedValue(0);
+  // The drag scroll value can lag behind, so reveal from the real offset.
+  const revealScrollY = useScrollViewOffset(scrollRef);
 
   const contentWidth = metrics.contentWidth;
   const { width: windowWidth } = useWindowDimensions();
@@ -197,6 +200,14 @@ export default function HomeGrid() {
     [updateTarget],
   );
 
+  const handleOpenAddMenu = useCallback(() => {
+    if (typeof document !== "undefined") {
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
+
+    setIsAddMenuOpen(true);
+  }, []);
+
   const handleWidgetFitted = useCallback((cardId: string, fontSize: number) => {
     setFittedFontSizes((current) =>
       current[cardId] === fontSize
@@ -273,25 +284,10 @@ export default function HomeGrid() {
     setActiveCardId(cards[0]?.id ?? null);
   }, [cards, isEditing, trimTextEnds]);
 
-  const revealCard = useCallback(
-    (rect: Rect) => {
-      const targetOffset = getScrollOffsetToReveal(
-        rect,
-        viewportHeight.value,
-        scrollY.value,
-      );
-
-      requestAnimationFrame(() => {
-        scrollRef.current?.scrollTo({ y: targetOffset, animated: true });
-      });
-    },
-    [scrollRef, scrollY, viewportHeight],
-  );
-
   const handleSelectWidget = useCallback(
     (type: AddWidgetType) => {
-      const cardRect = addSlotRect;
       const cardId = addCard();
+      pendingRevealCardId.current = cardId;
 
       if (type === "link") {
         updateWidgetLink(cardId, { type: "link", url: "", label: "" });
@@ -307,18 +303,49 @@ export default function HomeGrid() {
       setIsAddMenuOpen(false);
       setIsEditing(true);
       setActiveCardId(cardId);
-      revealCard(cardRect);
     },
     [
       addCard,
-      addSlotRect,
-      revealCard,
       updateWidgetLink,
       updateWidgetText,
       updateWidgetVideo,
       updateWidgetYoutube,
     ],
   );
+
+  // Wait for the layout update before measuring the new card.
+  useEffect(() => {
+    const cardId = pendingRevealCardId.current;
+
+    if (!cardId) {
+      return;
+    }
+
+    const placement = layout.placements.find((item) => item.id === cardId);
+
+    if (!placement) {
+      return;
+    }
+
+    pendingRevealCardId.current = null;
+
+    const currentOffset = revealScrollY.value;
+    const targetOffset = getScrollOffsetToReveal(
+      getCardRect(placement, metrics),
+      viewportHeight.value,
+      currentOffset,
+    );
+
+    if (targetOffset === currentOffset) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: targetOffset, animated: true });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [layout, metrics, revealScrollY, scrollRef, viewportHeight]);
 
   const handleConfirmDelete = useCallback(() => {
     if (!deleteCardId) {
@@ -398,7 +425,7 @@ export default function HomeGrid() {
               <AddWidgetSlot
                 compact={isCompact}
                 rect={addSlotRect}
-                onPressAdd={() => setIsAddMenuOpen(true)}
+                onPressAdd={handleOpenAddMenu}
                 onSelect={handleSelectWidget}
               />
             ) : null}

@@ -259,11 +259,11 @@ export function addCardToGrid(
   columns: number,
   id: string,
 ): GridCard[] {
-  const layout = resolveLayout(cards, columns);
+  const normalized = normalizeCards(cards, columns);
+  const layout = resolveLayout(normalized, columns);
   const cell = findFirstFreeCell(layout, 2, 2);
-  const next = [...cards, { id, size: "2x2" as const, x: cell.x, y: cell.y }];
 
-  return normalizeCards(next, columns);
+  return [...normalized, { id, size: "2x2" as const, x: cell.x, y: cell.y }];
 }
 
 export function getCardRect(placement: Placement, metrics: GridMetrics): Rect {

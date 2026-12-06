@@ -243,7 +243,7 @@ export default function LinkImageEditor({
 
   return (
     <Modal animationType="fade" onRequestClose={onCancel} transparent visible>
-      <View className="flex-1 items-center justify-center bg-black/60 p-4">
+      <View className="flex-1 items-center justify-center bg-black/60 p-4 max-w-screen">
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={styles.keyboard}

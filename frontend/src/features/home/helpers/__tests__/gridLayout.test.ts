@@ -429,6 +429,23 @@ describe("addCardToGrid", () => {
 
     expect(added).toMatchObject({ x: 0, y: 2 });
   });
+
+  it("keeps the new card at the add slot when the grid has holes", () => {
+    const cards = [
+      card("a", "2x2", 2, 6),
+      card("b", "4x4", 0, 12),
+      card("c", "2x2", 0, 10),
+      card("d", "2x2", 2, 16),
+    ];
+    const slot = findFirstFreeCell(resolveLayout(cards, 4), 2, 2);
+    const next = addCardToGrid(cards, 4, "new");
+    const added = next.find((item) => item.id === "new") as GridCard;
+    const placement = placementMap(resolveLayout(next, 4)).get("new");
+
+    expect(slot).toEqual({ x: 0, y: 6 });
+    expect(added).toMatchObject(slot);
+    expect(placement).toMatchObject(slot);
+  });
 });
 
 describe("grid geometry", () => {
