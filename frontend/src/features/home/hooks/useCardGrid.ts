@@ -14,11 +14,11 @@ import {
 import { INITIAL_CARDS } from "@/features/home/helpers/homeSeed";
 import { loadCards, saveCards } from "@/features/home/helpers/homeStorage";
 
-export default function useCardGrid() {
+export default function useCardGrid(maxContentWidth: number = MaxContentWidth) {
   const { width } = useWindowDimensions();
   const metrics = useMemo(
-    () => getGridMetrics(width, MaxContentWidth),
-    [width],
+    () => getGridMetrics(width, maxContentWidth),
+    [maxContentWidth, width],
   );
   const [cards, setCards] = useState<GridCard[]>(() => {
     const stored = loadCards(metrics.columns);

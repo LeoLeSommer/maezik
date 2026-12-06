@@ -4,6 +4,10 @@ import {
   type GridCard,
 } from "@/features/home/helpers/gridLayout";
 import type {
+  ProfileAvatar,
+  ProfileData,
+} from "@/features/home/helpers/profile";
+import type {
   HomeWidget,
   LinkWidgetImage,
   WidgetMap,
@@ -11,6 +15,7 @@ import type {
 
 export const HOME_CARDS_STORAGE_KEY = "moazik.home.cards";
 export const HOME_WIDGETS_STORAGE_KEY = "moazik.home.widgets";
+export const HOME_PROFILE_STORAGE_KEY = "moazik.home.profile";
 
 type LocalStorageLike = {
   getItem: (key: string) => string | null;
@@ -44,6 +49,10 @@ export function loadWidgets(): WidgetMap | null {
 
   for (const [cardId, widget] of Object.entries(value)) {
     if (!isWidget(widget)) {
+      if (isRecord(widget) && widget.type === "profile") {
+        continue;
+      }
+
       return null;
     }
 
@@ -55,6 +64,42 @@ export function loadWidgets(): WidgetMap | null {
 
 export function saveWidgets(widgets: WidgetMap): void {
   writeJson(HOME_WIDGETS_STORAGE_KEY, widgets);
+}
+
+export function loadProfile(): ProfileData | null {
+  const value = readJson(HOME_PROFILE_STORAGE_KEY);
+
+  return isProfileData(value) ? value : null;
+}
+
+export function saveProfile(profile: ProfileData): void {
+  writeJson(HOME_PROFILE_STORAGE_KEY, profile);
+}
+
+export function loadLegacyProfile(): ProfileData | null {
+  const value = readJson(HOME_WIDGETS_STORAGE_KEY);
+
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  for (const widget of Object.values(value)) {
+    if (!isRecord(widget) || widget.type !== "profile") {
+      continue;
+    }
+
+    const profile = {
+      name: widget.name,
+      description: widget.description,
+      avatar: widget.avatar,
+    };
+
+    if (isProfileData(profile)) {
+      return profile;
+    }
+  }
+
+  return null;
 }
 
 function getLocalStorage(): LocalStorageLike | null {
@@ -134,6 +179,29 @@ function isWidget(value: unknown): value is HomeWidget {
   }
 
   return false;
+}
+
+function isProfileData(value: unknown): value is ProfileData {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.description === "string" &&
+    (value.avatar === undefined || isProfileAvatar(value.avatar))
+  );
+}
+
+function isProfileAvatar(value: unknown): value is ProfileAvatar {
+  return (
+    isRecord(value) &&
+    typeof value.uri === "string" &&
+    Number.isFinite(value.scale) &&
+    Number.isFinite(value.offsetX) &&
+    Number.isFinite(value.offsetY) &&
+    (value.aspectRatio === undefined ||
+      (typeof value.aspectRatio === "number" &&
+        Number.isFinite(value.aspectRatio) &&
+        value.aspectRatio > 0))
+  );
 }
 
 function isLinkImage(value: unknown): value is LinkWidgetImage {

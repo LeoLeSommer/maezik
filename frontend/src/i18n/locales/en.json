@@ -70,6 +70,12 @@
     "youtubeWidgetPlayerLabel": "YouTube video",
     "youtubeWidgetEmpty": "Add a YouTube video",
     "youtubeWidgetEmptyHint": "Paste a YouTube link in edit mode",
-    "youtubeWidgetInvalid": "This is not a valid YouTube link"
+    "youtubeWidgetInvalid": "This is not a valid YouTube link",
+    "profileAvatarLabel": "Profile picture",
+    "profileAvatarAction": "Change profile picture",
+    "profileNameLabel": "Profile name",
+    "profileNamePlaceholder": "Your name",
+    "profileDescriptionLabel": "Profile description",
+    "profileDescriptionPlaceholder": "A few words about you"
   }
 }

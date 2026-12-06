@@ -1,12 +1,17 @@
 import type { GridCard } from "@/features/home/helpers/gridLayout";
 import {
   HOME_CARDS_STORAGE_KEY,
+  HOME_PROFILE_STORAGE_KEY,
   HOME_WIDGETS_STORAGE_KEY,
   loadCards,
+  loadLegacyProfile,
+  loadProfile,
   loadWidgets,
   saveCards,
+  saveProfile,
   saveWidgets,
 } from "@/features/home/helpers/homeStorage";
+import type { ProfileData } from "@/features/home/helpers/profile";
 import type { WidgetMap } from "@/features/home/helpers/widgets";
 
 function installStorage(): Map<string, string> {
@@ -44,6 +49,8 @@ describe("home storage", () => {
 
     expect(loadCards(4)).toBeNull();
     expect(loadWidgets()).toBeNull();
+    expect(loadProfile()).toBeNull();
+    expect(loadLegacyProfile()).toBeNull();
   });
 
   it("does nothing when localStorage is unavailable", () => {
@@ -51,8 +58,10 @@ describe("home storage", () => {
 
     expect(() => saveCards([card("card-1", "2x2", 0, 0)])).not.toThrow();
     expect(() => saveWidgets({})).not.toThrow();
+    expect(() => saveProfile({ name: "", description: "" })).not.toThrow();
     expect(loadCards(4)).toBeNull();
     expect(loadWidgets()).toBeNull();
+    expect(loadProfile()).toBeNull();
   });
 
   it("round-trips the card grid", () => {
@@ -134,5 +143,105 @@ describe("home storage", () => {
       JSON.stringify({ "card-1": { type: "youtube", url: 42 } }),
     );
     expect(loadWidgets()).toBeNull();
+  });
+
+  it("skips a legacy profile widget when loading widgets", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({
+        "card-1": { type: "profile", name: "Léa", description: "Hi" },
+        "card-2": { type: "text", text: "Hello" },
+      }),
+    );
+
+    expect(loadWidgets()).toEqual({
+      "card-2": { type: "text", text: "Hello" },
+    });
+  });
+
+  it("round-trips the profile", () => {
+    installStorage();
+    const profile: ProfileData = {
+      name: "Léa",
+      description: "Designer",
+      avatar: {
+        uri: "file:///documents/images/avatar.jpg",
+        scale: 1.2,
+        offsetX: 0.1,
+        offsetY: -0.2,
+        aspectRatio: 0.75,
+      },
+    };
+
+    saveProfile(profile);
+
+    expect(loadProfile()).toEqual(profile);
+  });
+
+  it("ignores a malformed profile", () => {
+    const store = installStorage();
+
+    store.set(HOME_PROFILE_STORAGE_KEY, JSON.stringify({ name: "Léa" }));
+    expect(loadProfile()).toBeNull();
+
+    store.set(
+      HOME_PROFILE_STORAGE_KEY,
+      JSON.stringify({
+        name: "Léa",
+        description: "Hi",
+        avatar: {
+          uri: "file:///avatar.jpg",
+          scale: 1,
+          offsetX: 0,
+          offsetY: 0,
+          aspectRatio: 0,
+        },
+      }),
+    );
+    expect(loadProfile()).toBeNull();
+  });
+
+  it("migrates the legacy profile widget", () => {
+    const store = installStorage();
+    const avatar = {
+      uri: "file:///avatar.jpg",
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+    };
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({
+        "card-1": { type: "text", text: "Hello" },
+        "card-2": {
+          type: "profile",
+          name: "Léa",
+          description: "Designer",
+          avatar,
+        },
+      }),
+    );
+
+    expect(loadLegacyProfile()).toEqual({
+      name: "Léa",
+      description: "Designer",
+      avatar,
+    });
+  });
+
+  it("ignores a malformed legacy profile widget", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({
+        "card-1": { type: "profile", name: 42, description: "Hi" },
+      }),
+    );
+
+    expect(loadLegacyProfile()).toBeNull();
   });
 });

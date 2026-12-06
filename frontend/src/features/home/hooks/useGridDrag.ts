@@ -43,6 +43,8 @@ type UseGridDragArgs = {
   scrollRef: AnimatedRef<ScrollView>;
   rootRef: AnimatedRef<View>;
   scrollY: SharedValue<number>;
+  gridOffsetX: SharedValue<number>;
+  gridOffsetY: SharedValue<number>;
   onCommitCards: (cards: GridCard[]) => void;
 };
 
@@ -53,6 +55,8 @@ export default function useGridDrag({
   scrollRef,
   rootRef,
   scrollY,
+  gridOffsetX,
+  gridOffsetY,
   onCommitCards,
 }: UseGridDragArgs) {
   const [session, setSession] = useState<DragSession | null>(null);
@@ -209,9 +213,14 @@ export default function useGridDrag({
 
   const settleAt = useCallback(
     (rect: Rect) => {
-      const finalX = viewportX.value - overlayOriginX.value + rect.x;
+      const finalX =
+        viewportX.value - overlayOriginX.value + gridOffsetX.value + rect.x;
       const finalY =
-        viewportY.value - overlayOriginY.value + rect.y - scrollY.value;
+        viewportY.value -
+        overlayOriginY.value +
+        gridOffsetY.value +
+        rect.y -
+        scrollY.value;
 
       dragX.value = withSpring(finalX, DROP_SPRING);
       dragY.value = withSpring(finalY, DROP_SPRING, (finished) => {
@@ -225,6 +234,8 @@ export default function useGridDrag({
       clearDrag,
       dragX,
       dragY,
+      gridOffsetX,
+      gridOffsetY,
       overlayOriginX,
       overlayOriginY,
       overlayScale,
@@ -306,8 +317,11 @@ export default function useGridDrag({
             event.absoluteY - grabOffsetY.value - overlayOriginY.value;
 
           const cell = resolveTargetCell(
-            event.absoluteX - viewportX.value,
-            event.absoluteY - viewportY.value + scrollY.value,
+            event.absoluteX - viewportX.value - gridOffsetX.value,
+            event.absoluteY -
+              viewportY.value +
+              scrollY.value -
+              gridOffsetY.value,
             grabOffsetX.value,
             grabOffsetY.value,
             cellSize.value,
@@ -355,6 +369,8 @@ export default function useGridDrag({
       gestureCache,
       grabOffsetX,
       grabOffsetY,
+      gridOffsetX,
+      gridOffsetY,
       isDragging,
       overlayOriginX,
       overlayOriginY,

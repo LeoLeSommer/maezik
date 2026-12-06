@@ -18,6 +18,8 @@ const MAX_SPEED = 900;
 type UseGridAutoScrollArgs = {
   scrollRef: AnimatedRef<ScrollView>;
   scrollY: SharedValue<number>;
+  gridOffsetX: SharedValue<number>;
+  gridOffsetY: SharedValue<number>;
   isDragging: SharedValue<boolean>;
   pointerX: SharedValue<number>;
   pointerY: SharedValue<number>;
@@ -41,6 +43,8 @@ type UseGridAutoScrollArgs = {
 export default function useGridAutoScroll({
   scrollRef,
   scrollY,
+  gridOffsetX,
+  gridOffsetY,
   isDragging,
   pointerX,
   pointerY,
@@ -107,8 +111,8 @@ export default function useGridAutoScroll({
     scrollY.value = nextOffset;
 
     const cell = resolveTargetCell(
-      pointerX.value - viewportX.value,
-      pointerY.value - viewportY.value + nextOffset,
+      pointerX.value - viewportX.value - gridOffsetX.value,
+      pointerY.value - viewportY.value + nextOffset - gridOffsetY.value,
       grabOffsetX.value,
       grabOffsetY.value,
       cellSize.value,
