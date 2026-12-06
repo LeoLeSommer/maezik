@@ -1,6 +1,6 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { BackHandler, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
@@ -8,6 +8,14 @@ import {
   ADD_WIDGET_OPTIONS,
   type AddWidgetType,
 } from "@/features/home/helpers/addWidget";
+import {
+  BottomSheet,
+  BottomSheetBackdrop,
+  BottomSheetContent,
+  BottomSheetDragIndicator,
+  BottomSheetPortal,
+  type BottomSheetRef,
+} from "@/shared/components/ui/bottomsheet";
 
 export type AddWidgetMenuProps = {
   visible: boolean;
@@ -22,28 +30,42 @@ export default function AddWidgetMenu({
 }: AddWidgetMenuProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const sheetRef = useRef<BottomSheetRef>(null);
+
+  useEffect(() => {
+    if (visible) {
+      sheetRef.current?.open();
+    } else {
+      sheetRef.current?.close();
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        onClose();
+        return true;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [visible, onClose]);
 
   return (
-    <Modal
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-      transparent
-      visible={visible}
-    >
-      <View className="flex-1 justify-end max-w-screen bg-black/40">
-        <Pressable accessible={false} className="flex-1" onPress={onClose} />
-
-        <Animated.View
-          entering={FadeInDown.duration(200)}
-          className="w-full self-center rounded-t-3xl border border-border bg-card px-5 pt-3"
-          style={{
-            maxWidth: 480,
-            paddingBottom: Math.max(insets.bottom, 20),
-          }}
+    <BottomSheet ref={sheetRef} onClose={onClose}>
+      <BottomSheetPortal
+        backdropComponent={BottomSheetBackdrop}
+        handleComponent={BottomSheetDragIndicator}
+        enablePanDownToClose
+        enableDynamicSizing
+      >
+        <BottomSheetContent
+          className="px-5 pt-1"
+          style={{ paddingBottom: Math.max(insets.bottom, 20) }}
         >
-          <View className="mb-5 h-1 w-10 self-center rounded-full bg-border" />
-
           <Text className="text-xl font-semibold text-foreground">
             {t("home.addWidget")}
           </Text>
@@ -82,8 +104,8 @@ export default function AddWidgetMenu({
               {t("home.addWidgetCancel")}
             </Text>
           </Pressable>
-        </Animated.View>
-      </View>
-    </Modal>
+        </BottomSheetContent>
+      </BottomSheetPortal>
+    </BottomSheet>
   );
 }

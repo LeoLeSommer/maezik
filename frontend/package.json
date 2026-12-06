@@ -5,6 +5,7 @@
   "dependencies": {
     "@gluestack-ui/core": "^5.0.16",
     "@gluestack-ui/utils": "^5.0.6",
+    "@gorhom/bottom-sheet": "^5.2.14",
     "expo": "~57.0.34",
     "expo-constants": "~57.0.25",
     "expo-file-system": "~57.0.7",
