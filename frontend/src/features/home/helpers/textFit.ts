@@ -1,4 +1,4 @@
-import type { TextStyle } from "react-native";
+import type { CSSProperties } from "react";
 
 export const MAX_WIDGET_FONT_SIZE = 48;
 export const MIN_WIDGET_FONT_SIZE = 10;
@@ -87,14 +87,19 @@ export function getMeasuredText(text: string, editing: boolean): string {
   return text;
 }
 
-export function getWidgetTextStyle(fontSize: number, color: string): TextStyle {
+export function getWidgetTextStyle(
+  fontSize: number,
+  color: string,
+): CSSProperties {
+  const lineHeight =
+    Math.round(fontSize * WIDGET_LINE_HEIGHT_RATIO * 100) / 100;
+
   return {
     fontSize,
-    lineHeight: fontSize * WIDGET_LINE_HEIGHT_RATIO,
+    lineHeight: `${lineHeight}px`,
     fontWeight: "600",
     color,
     padding: 0,
     margin: 0,
-    includeFontPadding: false,
   };
 }

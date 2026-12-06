@@ -1,5 +1,6 @@
+"use client";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useWindowDimensions } from "react-native";
 
 import { MaxContentWidth } from "@/constants/theme";
 import {
@@ -13,12 +14,16 @@ import {
 } from "@/features/home/helpers/gridLayout";
 import { INITIAL_CARDS } from "@/features/home/helpers/homeSeed";
 import { loadCards, saveCards } from "@/features/home/helpers/homeStorage";
+import useHydrated from "@/shared/hooks/useHydrated";
 
-export default function useCardGrid(maxContentWidth: number = MaxContentWidth) {
-  const { width } = useWindowDimensions();
+export default function useCardGrid(
+  windowWidth: number,
+  maxContentWidth: number = MaxContentWidth,
+) {
+  const hydrated = useHydrated();
   const metrics = useMemo(
-    () => getGridMetrics(width, maxContentWidth),
-    [maxContentWidth, width],
+    () => getGridMetrics(windowWidth, maxContentWidth),
+    [maxContentWidth, windowWidth],
   );
   const [cards, setCards] = useState<GridCard[]>(() => {
     const stored = loadCards(metrics.columns);
@@ -28,8 +33,10 @@ export default function useCardGrid(maxContentWidth: number = MaxContentWidth) {
   const nextId = useRef(getNextCardNumber(cards));
 
   useEffect(() => {
-    saveCards(cards);
-  }, [cards]);
+    if (hydrated) {
+      saveCards(cards);
+    }
+  }, [cards, hydrated]);
 
   const layout = useMemo(
     () => resolveLayout(cards, metrics.columns),
@@ -72,6 +79,7 @@ export default function useCardGrid(maxContentWidth: number = MaxContentWidth) {
     cards,
     metrics,
     layout,
+    isReady: hydrated,
     addCard,
     setCardSize,
     commitCards,

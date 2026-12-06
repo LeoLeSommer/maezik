@@ -1,21 +1,20 @@
-import { useEffect, useRef } from "react";
+"use client";
+
 import { useTranslation } from "react-i18next";
-import { BackHandler, Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
 import {
   ADD_WIDGET_OPTIONS,
   type AddWidgetType,
 } from "@/features/home/helpers/addWidget";
+import { Button } from "@/shared/components/ui/button";
 import {
-  BottomSheet,
-  BottomSheetBackdrop,
-  BottomSheetContent,
-  BottomSheetDragIndicator,
-  BottomSheetPortal,
-  type BottomSheetRef,
-} from "@/shared/components/ui/bottomsheet";
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
 
 export type AddWidgetMenuProps = {
   visible: boolean;
@@ -29,83 +28,55 @@ export default function AddWidgetMenu({
   onSelect,
 }: AddWidgetMenuProps) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const sheetRef = useRef<BottomSheetRef>(null);
-
-  useEffect(() => {
-    if (visible) {
-      sheetRef.current?.open();
-    } else {
-      sheetRef.current?.close();
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible) return;
-
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        onClose();
-        return true;
-      },
-    );
-
-    return () => subscription.remove();
-  }, [visible, onClose]);
 
   return (
-    <BottomSheet ref={sheetRef} onClose={onClose}>
-      <BottomSheetPortal
-        backdropComponent={BottomSheetBackdrop}
-        handleComponent={BottomSheetDragIndicator}
-        enablePanDownToClose
-        enableDynamicSizing
+    <Sheet
+      open={visible}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
+      <SheetContent
+        className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4"
+        showCloseButton={false}
+        side="bottom"
       >
-        <BottomSheetContent
-          className="px-5 pt-1"
-          style={{ paddingBottom: Math.max(insets.bottom, 20) }}
-        >
-          <Text className="text-xl font-semibold text-foreground">
-            {t("home.addWidget")}
-          </Text>
+        <SheetHeader>
+          <SheetTitle>{t("home.addWidget")}</SheetTitle>
+        </SheetHeader>
 
-          <View className="mt-5 flex-row flex-wrap justify-between gap-y-3">
-            {ADD_WIDGET_OPTIONS.map((option) => (
-              <Pressable
-                key={option.type}
-                accessibilityLabel={t(option.labelKey)}
-                accessibilityRole="button"
-                onPress={() => onSelect(option.type)}
-                className="w-[48%] gap-3 rounded-2xl border border-border bg-background p-4 active:scale-[0.98] active:bg-muted"
-              >
-                <View className="h-11 w-11 items-center justify-center rounded-xl bg-surface">
-                  <WidgetTypeIcon type={option.type} />
-                </View>
+        <div className="grid grid-cols-2 gap-3">
+          {ADD_WIDGET_OPTIONS.map((option) => (
+            <button
+              key={option.type}
+              className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 text-left transition hover:border-ring hover:bg-muted active:scale-[0.98]"
+              onClick={() => onSelect(option.type)}
+              type="button"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-surface-foreground">
+                <WidgetTypeIcon type={option.type} />
+              </span>
 
-                <View className="gap-0.5">
-                  <Text className="text-base font-semibold text-foreground">
-                    {t(option.labelKey)}
-                  </Text>
-                  <Text className="text-xs leading-4 text-muted-foreground">
-                    {t(option.hintKey)}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
+              <span className="flex flex-col gap-0.5">
+                <span className="text-base font-semibold text-foreground">
+                  {t(option.labelKey)}
+                </span>
+                <span className="text-xs leading-4 text-muted-foreground">
+                  {t(option.hintKey)}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            className="mt-3 h-12 items-center justify-center rounded-2xl bg-muted active:scale-[0.99]"
-          >
-            <Text className="text-sm font-semibold text-foreground">
-              {t("home.addWidgetCancel")}
-            </Text>
-          </Pressable>
-        </BottomSheetContent>
-      </BottomSheetPortal>
-    </BottomSheet>
+        <SheetFooter>
+          <Button onClick={onClose} type="button" variant="outline">
+            {t("home.addWidgetCancel")}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

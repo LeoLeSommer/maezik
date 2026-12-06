@@ -1,22 +1,8 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutable. */
+"use client";
+
+import { Check, Loader2, Pencil } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type ScrollView,
-  type ViewStyle,
-} from "react-native";
-import Animated, {
-  useAnimatedRef,
-  useScrollViewOffset,
-  useSharedValue,
-} from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { AddWidgetType } from "@/features/home/helpers/addWidget";
 import { pickAvatarAsync } from "@/features/home/helpers/avatarPicker";
@@ -43,7 +29,9 @@ import useProfile from "@/features/home/hooks/useProfile";
 import PastelBackdrop from "@/shared/components/PastelBackdrop";
 import ThemeButton from "@/shared/components/ThemeButton";
 import ThemeSheet from "@/shared/components/ThemeSheet";
-import useTheme from "@/shared/hooks/useTheme";
+import { Button } from "@/shared/components/ui/button";
+import useHydrated from "@/shared/hooks/useHydrated";
+import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
@@ -60,29 +48,24 @@ import WidgetToolbar, {
   VIDEO_TOOLBAR_WIDTH,
 } from "./WidgetToolbar";
 
-const BOTTOM_CONTROLS_CLEARANCE = 120;
 const TOOLBAR_GAP = 8;
-/* react-native-web supports sticky positioning, but React Native types do not. */
-const stickyProfileStyle =
-  Platform.OS === "web"
-    ? ({ position: "sticky", top: 0 } as unknown as ViewStyle)
-    : undefined;
 
 export default function HomeGrid() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useViewportWidth();
+  const hydrated = useHydrated();
   const homeLayout = useMemo(() => getHomeLayout(windowWidth), [windowWidth]);
   const isCompact = homeLayout.compact;
   const {
     cards,
     metrics,
     layout,
+    isReady,
     addCard,
     setCardSize,
     commitCards,
     removeCard,
-  } = useCardGrid(homeLayout.gridWidth);
+  } = useCardGrid(windowWidth, homeLayout.gridWidth);
   const {
     widgets,
     updateWidgetText,
@@ -116,13 +99,7 @@ export default function HomeGrid() {
     Record<string, number>
   >({});
   const pendingRevealCardId = useRef<string | null>(null);
-  const scrollRef = useAnimatedRef<ScrollView>();
-  const rootRef = useAnimatedRef<View>();
-  const scrollY = useSharedValue(0);
-  const gridOffsetX = useSharedValue(0);
-  const gridOffsetY = useSharedValue(0);
-  // The drag scroll value can lag behind, so reveal from the real offset.
-  const revealScrollY = useScrollViewOffset(scrollRef);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const contentWidth = metrics.contentWidth;
   const gridHeight = getGridHeight(layout, metrics);
@@ -131,32 +108,35 @@ export default function HomeGrid() {
     ? metrics.padding + homeLayout.profileWidth
     : 0;
   const scrollWidth = isCompact ? contentWidth : homeLayout.pageWidth;
-  const pageContentHeight = isCompact
-    ? gridOffsetYPixels + gridHeight
-    : Math.max(gridHeight, metrics.padding + homeLayout.profileWidth);
-  const viewportHeight = useSharedValue(0);
-  const contentHeightForScroll = useSharedValue(0);
 
   const drag = useGridDrag({
     cards,
     metrics,
     layout,
     scrollRef,
-    rootRef,
-    scrollY,
-    gridOffsetX,
-    gridOffsetY,
+    gridOffsetX: gridOffsetXPixels,
+    gridOffsetY: gridOffsetYPixels,
     onCommitCards: commitCards,
   });
-  const { updateTarget, cancelDrag } = drag;
-  const isDragging = drag.session !== null;
-  const visibleGridHeight = Math.max(
-    gridHeight,
-    getGridHeight(drag.previewLayout ?? layout, metrics),
-  );
+  const { cancelDrag } = drag;
+
+  useGridAutoScroll({
+    scrollRef,
+    pointerRef: drag.pointerRef,
+    enabled: drag.isDragging,
+    onTick: drag.refreshTarget,
+  });
+
+  useEffect(() => {
+    cancelDrag();
+  }, [cancelDrag, metrics.columns]);
 
   const visibleLayout: GridLayout = drag.previewLayout ?? layout;
-  const showAddSlot = !isDragging;
+  const visibleGridHeight = Math.max(
+    gridHeight,
+    getGridHeight(visibleLayout, metrics),
+  );
+  const showAddSlot = !drag.isDragging;
   const addSlotCell = findFirstFreeCell(visibleLayout, 2, 2);
   const addSlotRect = getCardRect(
     { id: "add-widget", ...addSlotCell, width: 2, height: 2 },
@@ -169,16 +149,6 @@ export default function HomeGrid() {
       ),
     [visibleLayout],
   );
-  const draggedId = drag.session?.activeId ?? null;
-  const draggedCard = draggedId
-    ? (cards.find((card) => card.id === draggedId) ?? null)
-    : null;
-  const draggedPlacement = draggedCard
-    ? (placements.get(draggedCard.id) ?? null)
-    : null;
-  const draggedRect = draggedPlacement
-    ? getCardRect(draggedPlacement, metrics)
-    : null;
 
   const activeCard = activeCardId
     ? (cards.find((card) => card.id === activeCardId) ?? null)
@@ -212,7 +182,7 @@ export default function HomeGrid() {
     : 0;
   const showToolbar =
     isEditing &&
-    !isDragging &&
+    !drag.isDragging &&
     activeCard !== null &&
     activeWidget !== null &&
     activeRect !== null;
@@ -229,18 +199,6 @@ export default function HomeGrid() {
   const imageEditorWidget = imageEditorCard
     ? getWidget(widgets, imageEditorCard.id)
     : null;
-
-  useEffect(() => {
-    gridOffsetX.value = gridOffsetXPixels;
-    gridOffsetY.value = gridOffsetYPixels;
-  }, [gridOffsetX, gridOffsetXPixels, gridOffsetY, gridOffsetYPixels]);
-
-  const handleTargetChange = useCallback(
-    (x: number, y: number) => {
-      updateTarget(x, y);
-    },
-    [updateTarget],
-  );
 
   const handleOpenAddMenu = useCallback(() => {
     if (typeof document !== "undefined") {
@@ -377,7 +335,6 @@ export default function HomeGrid() {
     ],
   );
 
-  // Wait for the layout update before measuring the new card.
   useEffect(() => {
     const cardId = pendingRevealCardId.current;
 
@@ -393,11 +350,17 @@ export default function HomeGrid() {
 
     pendingRevealCardId.current = null;
 
-    const currentOffset = revealScrollY.value;
+    const element = scrollRef.current;
+
+    if (!element) {
+      return;
+    }
+
+    const currentOffset = element.scrollTop;
     const rect = getCardRect(placement, metrics);
     const targetOffset = getScrollOffsetToReveal(
       { ...rect, y: rect.y + gridOffsetYPixels },
-      viewportHeight.value,
+      element.clientHeight,
       currentOffset,
     );
 
@@ -406,18 +369,11 @@ export default function HomeGrid() {
     }
 
     const frame = requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ y: targetOffset, animated: true });
+      element.scrollTo({ top: targetOffset, behavior: "smooth" });
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [
-    gridOffsetYPixels,
-    layout,
-    metrics,
-    revealScrollY,
-    scrollRef,
-    viewportHeight,
-  ]);
+  }, [gridOffsetYPixels, layout, metrics]);
 
   const handleConfirmDelete = useCallback(() => {
     if (!deleteCardId) {
@@ -432,40 +388,18 @@ export default function HomeGrid() {
   }, [deleteCardId, removeCard, removeWidget]);
 
   const editLabel = t(isEditing ? "home.exitEditMode" : "home.enterEditMode");
+  const canRender = hydrated && isReady;
 
-  const autoScroll = useGridAutoScroll({
-    scrollRef,
-    scrollY,
-    gridOffsetX,
-    gridOffsetY,
-    isDragging: drag.isDragging,
-    pointerX: drag.pointerX,
-    pointerY: drag.pointerY,
-    viewportX: drag.viewportX,
-    viewportY: drag.viewportY,
-    viewportHeight,
-    contentHeight: contentHeightForScroll,
-    grabOffsetX: drag.grabOffsetX,
-    grabOffsetY: drag.grabOffsetY,
-    cellSize: drag.cellSize,
-    gap: drag.gap,
-    padding: drag.padding,
-    columns: drag.columns,
-    activeSpanWidth: drag.activeSpanWidth,
-    targetX: drag.targetX,
-    targetY: drag.targetY,
-    autoScrollActive: isDragging,
-    onTargetChange: handleTargetChange,
-  });
-
-  useEffect(() => {
-    contentHeightForScroll.value =
-      pageContentHeight + BOTTOM_CONTROLS_CLEARANCE;
-  }, [contentHeightForScroll, pageContentHeight]);
-
-  useEffect(() => {
-    cancelDrag();
-  }, [metrics.columns, cancelDrag]);
+  if (!canRender) {
+    return (
+      <main className="relative h-dvh w-full overflow-hidden bg-background">
+        <PastelBackdrop />
+        <div className="flex h-full items-center justify-center">
+          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      </main>
+    );
+  }
 
   const profileCard = (
     <ProfileCard
@@ -477,15 +411,18 @@ export default function HomeGrid() {
   );
 
   const gridContent = (
-    <View style={[styles.grid, { width: contentWidth, height: canvasHeight }]}>
+    <div
+      className="relative"
+      style={{ width: contentWidth, height: canvasHeight }}
+    >
       {drag.previewRect ? <GridPlaceholder rect={drag.previewRect} /> : null}
 
       {showAddSlot ? (
         <AddWidgetSlot
           compact={isCompact}
-          rect={addSlotRect}
           onPressAdd={handleOpenAddMenu}
           onSelect={handleSelectWidget}
+          rect={addSlotRect}
         />
       ) : null}
 
@@ -501,194 +438,154 @@ export default function HomeGrid() {
         return (
           <GridCard
             key={card.id}
-            card={card}
-            widget={getWidget(widgets, card.id)}
-            x={rect.x}
-            y={rect.y}
-            width={rect.width}
-            height={rect.height}
-            gesture={
-              isEditing ? drag.getGesture(card.id, card.size) : undefined
-            }
-            onActivate={handleActivateCard}
-            onPressImage={handlePressImage}
-            onChangeWidgetText={(text) => updateWidgetText(card.id, text)}
-            onChangeWidgetLink={(link) => updateWidgetLink(card.id, link)}
-            onChangeWidgetVideo={(video) => updateWidgetVideo(card.id, video)}
-            onWidgetFitted={(fontSize) => handleWidgetFitted(card.id, fontSize)}
-            editing={isEditing}
             active={isEditing && card.id === activeCardId}
-            disabled={isDragging}
-            hidden={card.id === draggedId}
+            card={card}
+            disabled={drag.isDragging}
+            editing={isEditing}
             focusUrlRequest={
               focusUrlRequest?.cardId === card.id
                 ? focusUrlRequest.token
                 : undefined
             }
+            height={rect.height}
+            hidden={card.id === drag.session?.activeId}
             initialWidgetFontSize={fittedFontSizes[card.id]}
+            onChangeWidgetLink={(link) => updateWidgetLink(card.id, link)}
+            onChangeWidgetText={(text) => updateWidgetText(card.id, text)}
+            onClickShouldIgnore={drag.shouldIgnoreClick}
+            onActivate={handleActivateCard}
+            onPressImage={handlePressImage}
+            onWidgetFitted={(fontSize) => handleWidgetFitted(card.id, fontSize)}
+            pointerHandlers={
+              isEditing
+                ? drag.getPointerHandlers(card.id, card.size)
+                : undefined
+            }
+            widget={getWidget(widgets, card.id)}
+            width={rect.width}
+            x={rect.x}
+            y={rect.y}
           />
         );
       })}
 
-      {showToolbar && activeCard && activeWidget ? (
+      {showToolbar && activeCard && activeWidget && activeRect ? (
         <WidgetToolbar
           key={activeCard.id}
           card={activeCard}
-          widget={activeWidget}
-          width={toolbarWidth}
-          x={toolbarX}
-          y={toolbarY}
           onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
           onChangeYoutube={(youtube) =>
             updateWidgetYoutube(activeCard.id, youtube)
           }
-          onPressImage={() => handlePressImage(activeCard.id)}
-          onPressLink={handlePressLink}
           onPickVideo={() => handlePickVideo(activeCard.id)}
           onPressDelete={() => setDeleteCardId(activeCard.id)}
+          onPressImage={() => handlePressImage(activeCard.id)}
+          onPressLink={handlePressLink}
           onResize={(size) => setCardSize(activeCard.id, size)}
+          width={toolbarWidth}
+          widget={activeWidget}
+          x={toolbarX}
+          y={toolbarY}
         />
       ) : null}
-    </View>
+    </div>
   );
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: colors.background }]}
-    >
+    <main className="relative flex h-dvh w-full flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
       <PastelBackdrop />
-      <Animated.View
-        ref={rootRef}
-        collapsable={false}
-        style={styles.root}
-        onLayout={(event) => {
-          viewportHeight.value = event.nativeEvent.layout.height;
-        }}
-      >
-        <Animated.ScrollView
+
+      <div className="relative flex min-h-0 flex-1 justify-center">
+        <div
+          className="h-full overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom)+7.5rem)]"
           ref={scrollRef}
-          keyboardDismissMode="interactive"
-          keyboardShouldPersistTaps="handled"
-          onScroll={autoScroll}
-          scrollEventThrottle={16}
-          scrollEnabled={!isDragging}
-          showsVerticalScrollIndicator={false}
-          style={[styles.scrollView, { width: scrollWidth }]}
-          contentContainerStyle={{
-            minHeight: pageContentHeight + BOTTOM_CONTROLS_CLEARANCE,
-          }}
+          style={{ width: scrollWidth }}
         >
           {isCompact ? (
             <>
-              <View
+              <div
+                className="relative z-10 mx-auto"
                 style={{
                   width: homeLayout.profileWidth + metrics.padding * 2,
-                  alignSelf: "center",
-                  paddingHorizontal: metrics.padding,
                   paddingTop: metrics.padding,
-                  zIndex: 10,
+                  paddingLeft: metrics.padding,
+                  paddingRight: metrics.padding,
                 }}
               >
                 {profileCard}
-              </View>
+              </div>
               {gridContent}
             </>
           ) : (
-            <View
-              style={{
-                width: homeLayout.pageWidth,
-                flexDirection: "row",
-                alignItems: "flex-start",
-              }}
+            <div
+              className="mx-auto flex items-start"
+              style={{ width: homeLayout.pageWidth }}
             >
-              <View
-                style={[
-                  {
-                    width: homeLayout.profileWidth,
-                    paddingTop: metrics.padding,
-                    zIndex: 10,
-                  },
-                  stickyProfileStyle,
-                ]}
+              <div
+                className="sticky top-0 z-10 shrink-0 pt-4"
+                style={{ width: homeLayout.profileWidth }}
               >
                 {profileCard}
-              </View>
+              </div>
               {gridContent}
-            </View>
+            </div>
           )}
-        </Animated.ScrollView>
+        </div>
 
-        {draggedCard ? (
+        {drag.overlay ? (
           <GridCard
-            card={draggedCard}
-            widget={getWidget(widgets, draggedCard.id)}
+            card={drag.overlay.card}
+            height={drag.overlay.rect.height}
+            initialWidgetFontSize={fittedFontSizes[drag.overlay.card.id]}
+            overlay
+            overlayScale={drag.overlay.scale}
+            overlayX={drag.overlay.x}
+            overlayY={drag.overlay.y}
+            widget={getWidget(widgets, drag.overlay.card.id)}
+            width={drag.overlay.rect.width}
             x={0}
             y={0}
-            width={draggedRect?.width ?? 0}
-            height={draggedRect?.height ?? 0}
-            overlay
-            initialWidgetFontSize={fittedFontSizes[draggedCard.id]}
-            overlayX={drag.dragX}
-            overlayY={drag.dragY}
-            overlayWidth={drag.overlayWidth}
-            overlayHeight={drag.overlayHeight}
-            overlayScale={drag.overlayScale}
           />
         ) : null}
+      </div>
 
-        <View pointerEvents="box-none" style={styles.editContainer}>
-          <Pressable
-            accessibilityLabel={editLabel}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isEditing }}
-            disabled={isDragging}
-            onPress={toggleEditing}
-            className={`h-12 min-w-32 flex-row items-center justify-center gap-2 rounded-full border px-4 shadow-lg active:scale-95 ${
-              isEditing ? "border-primary bg-primary" : "border-border bg-card"
-            }`}
-          >
-            <Text
-              aria-hidden
-              className={`text-base font-semibold ${
-                isEditing ? "text-primary-foreground" : "text-foreground"
-              }`}
-            >
-              {isEditing ? "✓" : "✎"}
-            </Text>
-            <Text
-              className={`text-sm font-semibold ${
-                isEditing ? "text-primary-foreground" : "text-foreground"
-              }`}
-            >
-              {editLabel}
-            </Text>
-          </Pressable>
+      <div className="pointer-events-none absolute bottom-6 left-6 z-30 flex items-center gap-3">
+        <Button
+          aria-pressed={isEditing}
+          className="pointer-events-auto h-12 rounded-full px-4 shadow-lg"
+          disabled={drag.isDragging}
+          onClick={toggleEditing}
+          type="button"
+          variant={isEditing ? "default" : "outline"}
+        >
+          {isEditing ? <Check /> : <Pencil />}
+          <span className="text-sm font-semibold">{editLabel}</span>
+        </Button>
 
-          <ThemeButton onPress={() => setIsThemeSheetOpen(true)} />
-        </View>
-      </Animated.View>
+        <ThemeButton onPress={() => setIsThemeSheetOpen(true)} />
+      </div>
 
       <AddWidgetMenu
-        visible={isCompact && isAddMenuOpen}
         onClose={() => setIsAddMenuOpen(false)}
         onSelect={handleSelectWidget}
+        visible={isCompact && isAddMenuOpen}
       />
 
       <ThemeSheet
-        visible={isThemeSheetOpen}
         onClose={() => setIsThemeSheetOpen(false)}
+        visible={isThemeSheetOpen}
       />
 
       <DeleteWidgetDialog
-        visible={deleteCardId !== null}
         onCancel={() => setDeleteCardId(null)}
         onConfirm={handleConfirmDelete}
+        visible={deleteCardId !== null}
       />
 
       {imageEditorCard && imageEditorWidget?.type === "link" ? (
         <LinkImageEditor
-          key={imageEditorCard.id}
           image={imageEditorWidget.image}
+          key={imageEditorCard.id}
           label={getLinkLabel(imageEditorWidget)}
           onApply={handleApplyImage}
           onCancel={() => setImageEditorCardId(null)}
@@ -699,36 +596,11 @@ export default function HomeGrid() {
       {avatarEditor ? (
         <ProfileAvatarEditor
           key="profile-avatar"
-          uri={avatarEditor.uri}
           onApply={handleApplyAvatar}
           onCancel={() => setAvatarEditor(null)}
+          uri={avatarEditor.uri}
         />
       ) : null}
-    </SafeAreaView>
+    </main>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  root: {
-    flex: 1,
-    alignItems: "center",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  grid: {
-    position: "relative",
-    width: "100%",
-  },
-  editContainer: {
-    position: "absolute",
-    left: 24,
-    bottom: 24,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-});

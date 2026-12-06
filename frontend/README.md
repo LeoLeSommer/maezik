@@ -1,53 +1,48 @@
-# Moazik — mobile app
+# Moazik — web app
 
-Expo / React Native frontend. Expo Router (file-based routing), NativeWind v5 +
-gluestack-ui v5 for styling, i18next for translations.
+Next.js 16 (App Router), React 19, Tailwind CSS v4, and shadcn/ui. The app is a
+single interactive screen: a customizable grid of widgets with drag and drop,
+light/dark themes, and one tint per mode.
 
 ## Requirements
 
 - Node.js 22.13 or newer
-- Expo SDK 57 (see `package.json`)
 
 ## Get started
 
 ```bash
 npm install
-npx expo start
+npm run dev
 ```
 
-From the Expo output you can open the app on an iOS simulator, Android emulator,
-a development build, or Expo Go.
+Open http://localhost:3000.
 
 ## Commands
 
 ```bash
-npx expo start       # start the dev server
-npx expo lint        # lint
+npm run dev          # start the dev server
+npm run build        # production build
+npm run start        # serve the production build
+npm run lint         # ESLint
 npx tsc --noEmit     # typecheck
-npx expo-doctor      # diagnose dependency and config issues
-npx expo install <package>  # add SDK-compatible dependencies
-npm test             # Jest unit tests
+npm test             # Jest
 npm run test:watch   # Jest watch mode
-npm run test:coverage  # coverage report (no threshold)
 npm run format       # rewrite files with Prettier
-npm run format:check  # verify formatting
+npm run format:check # verify formatting
 ```
 
-Use `npx expo install` rather than `npm install` when adding libraries, so
-versions match the SDK.
+Add a shadcn component with `npx shadcn@latest add <component>`. Components are
+copied into `src/shared/components/ui/`; they are not a runtime package.
 
 ## Project structure
 
-`src/` is split into explicit layers:
-
-- `src/app/` — Expo Router routes and layouts only.
-- `src/features/` — product domains, each with `components/`, `hooks/`,
-  `helpers/`, `services/`, and optional schema/provider files.
-- `src/shared/` — cross-feature UI and hooks. It owns the app shell and the
-  pastel backdrop.
-- `src/lib/` — domain-agnostic technical modules.
-- `src/i18n/` — i18next setup and locale files.
-- `src/constants/` — palette, spacing, and shared constants.
+- `src/app/` — App Router layout, page, and `globals.css`.
+- `src/features/` — product domains (`home/`) with components, hooks, and
+  helpers.
+- `src/shared/` — cross-feature UI, providers, hooks, and shadcn components.
+- `src/lib/` — domain-agnostic modules (`dom/`, `storage/`).
+- `src/i18n/` — i18next setup and locales (`en`, `fr`).
+- `src/constants/` — shared constants.
 
 Layer dependencies are enforced by `eslint-plugin-boundaries`:
 
@@ -58,28 +53,33 @@ shared   → lib, i18n, constants
 lib      → i18n, constants
 ```
 
-No feature imports another feature, and no lower layer imports a higher one.
+## Theme
 
-## Styling
+Light/dark mode is handled by `next-themes` (`.dark` on `<html>`). The six
+tints are a small CSS layer selected with `data-tint` on `<html>`; each mode
+stores its own tint. Theme tokens live in `src/app/globals.css` and are
+generated from `src/shared/helpers/themeTokens.ts`. `themeCss.test.ts` keeps the
+CSS and TypeScript in sync.
 
-NativeWind v5 (Tailwind CSS v4) + gluestack-ui v5. Design tokens live in
-`src/global.css` as RGB triplets and are mapped to utilities in
-`@theme inline`. Hex values for JS-only needs live in `src/constants/theme.ts`.
-The gluestack vendor components live under `src/shared/components/ui/`.
+## Media
+
+Picked images and videos are stored in IndexedDB and referenced as
+`idb:<uuid>`; `useMediaUrl` resolves them to blob URLs. Widgets, profile, mode,
+and tints stay in localStorage under the existing `moazik.*` keys.
 
 ## Tests
 
-Jest covers deterministic frontend logic: helpers, schemas, services, and
-targeted hooks. Tests live in colocated `__tests__/` folders under `src/`; the
-shared harness is in `test/`. Component tests are exceptional: no snapshots, no
-style or localized-text assertions.
+Jest covers deterministic logic: grid layout, storage, theme tokens, pickers,
+and i18n. Tests are colocated in `__tests__/` folders under `src/lib`,
+`src/features`, `src/shared`, and `src/i18n`; shared harness code lives in
+`test/`. Component tests are exceptional.
 
-HTTP contracts belong to Hurl and device journeys to Maestro once those suites
-exist; Jest does not replace them.
+## Validation
 
-## Internationalization
-
-Translations live in `src/i18n/locales/{en,fr}.json`. English is the default;
-French is selected from the device language. Code, identifiers, comments, and
-docs are written in English only — French belongs exclusively in the locale
-files.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run format:check
+npm test
+npm run build
+```

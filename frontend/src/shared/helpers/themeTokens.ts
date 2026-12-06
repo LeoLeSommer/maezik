@@ -1,8 +1,4 @@
-import {
-  mixHex,
-  pickContrastColor,
-  toRgbTriplet,
-} from "@/shared/helpers/themeColor";
+import { mixHex, pickContrastColor } from "@/shared/helpers/themeColor";
 
 export type ThemeMode = "light" | "dark";
 
@@ -150,6 +146,15 @@ export const DEFAULT_THEME_PREFERENCE: ThemePreference = {
   tintId: "sage",
 };
 
+export const DEFAULT_TINTS: Record<ThemeMode, TintId> = {
+  light: "sage",
+  dark: "sage",
+};
+
+export function getThemeIdForMode(mode: ThemeMode): ThemeId {
+  return mode === "dark" ? "basic-dark" : "basic-light";
+}
+
 export function getTheme(themeId: ThemeId): ThemeEntry {
   return THEME_BY_ID[themeId];
 }
@@ -210,24 +215,25 @@ export function toCssVariables(
   colors: ThemeColors,
 ): Record<`--${string}`, string> {
   return {
-    "--background": toRgbTriplet(colors.background),
-    "--foreground": toRgbTriplet(colors.foreground),
-    "--card": toRgbTriplet(colors.card),
-    "--popover": toRgbTriplet(colors.popover),
-    "--popover-foreground": toRgbTriplet(colors.popoverForeground),
-    "--surface": toRgbTriplet(colors.surface),
-    "--surface-foreground": toRgbTriplet(colors.surfaceForeground),
-    "--muted": toRgbTriplet(colors.muted),
-    "--muted-foreground": toRgbTriplet(colors.mutedForeground),
-    "--primary": toRgbTriplet(colors.primary),
-    "--primary-foreground": toRgbTriplet(colors.primaryForeground),
-    "--secondary": toRgbTriplet(colors.secondary),
-    "--secondary-foreground": toRgbTriplet(colors.secondaryForeground),
-    "--accent": toRgbTriplet(colors.accent),
-    "--accent-foreground": toRgbTriplet(colors.accentForeground),
-    "--border": toRgbTriplet(colors.border),
-    "--input": toRgbTriplet(colors.input),
-    "--ring": toRgbTriplet(colors.ring),
-    "--destructive": toRgbTriplet(colors.destructive),
+    "--background": colors.background,
+    "--foreground": colors.foreground,
+    "--card": colors.card,
+    "--card-foreground": colors.foreground,
+    "--popover": colors.popover,
+    "--popover-foreground": colors.popoverForeground,
+    "--primary": colors.primary,
+    "--primary-foreground": colors.primaryForeground,
+    "--secondary": colors.secondary,
+    "--secondary-foreground": colors.secondaryForeground,
+    "--muted": colors.muted,
+    "--muted-foreground": colors.mutedForeground,
+    "--accent": colors.accent,
+    "--accent-foreground": colors.accentForeground,
+    "--destructive": colors.destructive,
+    "--border": colors.border,
+    "--input": colors.input,
+    "--ring": colors.ring,
+    "--surface": colors.surface,
+    "--surface-foreground": colors.surfaceForeground,
   };
 }

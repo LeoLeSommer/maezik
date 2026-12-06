@@ -1,179 +1,67 @@
-import { useEvent } from "expo";
-import { useVideoPlayer, VideoView } from "expo-video";
-import { useCallback, useEffect, useRef, useState } from "react";
+"use client";
+
+import { CircleAlert, Video } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Text, View } from "react-native";
-import { Path, Rect, Svg } from "react-native-svg";
 
-import VideoControls from "@/features/home/components/widgets/VideoControls";
 import type { VideoWidgetData } from "@/features/home/helpers/widgets";
-import useTheme from "@/shared/hooks/useTheme";
-
-const COMPACT_WIDTH = 260;
-
-type FullscreenTarget = {
-  requestFullscreen?: () => Promise<void>;
-};
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import useMediaUrl from "@/shared/hooks/useMediaUrl";
 
 export type VideoWidgetProps = {
   widget: VideoWidgetData;
   editing: boolean;
-  contentWidth?: number;
 };
 
-export default function VideoWidget({
-  widget,
-  editing,
-  contentWidth = 0,
-}: VideoWidgetProps) {
+export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const player = useVideoPlayer(
-    widget.uri === "" ? null : widget.uri,
-    (instance) => {
-      instance.timeUpdateEventInterval = 0.25;
-    },
-  );
-  const { status } = useEvent(player, "statusChange", {
-    status: player.status,
-  });
-  const containerRef = useRef<View>(null);
-  const videoRef = useRef<VideoView>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const compact = contentWidth < COMPACT_WIDTH;
-
-  useEffect(() => {
-    if (editing) {
-      player.pause();
-    }
-  }, [editing, player]);
-
-  useEffect(() => {
-    if (Platform.OS !== "web") {
-      return;
-    }
-
-    const handleFullscreenChange = () => {
-      const current = document.fullscreenElement as unknown as View | null;
-
-      setIsFullscreen(current === containerRef.current);
-    };
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-    };
-  }, []);
-
-  const handleToggleFullscreen = useCallback(() => {
-    if (Platform.OS === "web") {
-      const node = containerRef.current as unknown as FullscreenTarget | null;
-
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => {});
-        return;
-      }
-
-      if (node?.requestFullscreen) {
-        void node.requestFullscreen().catch(() => {});
-      }
-
-      return;
-    }
-
-    const view = videoRef.current;
-
-    if (!view) {
-      return;
-    }
-
-    if (isFullscreen) {
-      void view.exitFullscreen().catch(() => {});
-    } else {
-      void view.enterFullscreen().catch(() => {});
-    }
-  }, [isFullscreen]);
-
-  const handleFullscreenEnter = useCallback(() => setIsFullscreen(true), []);
-  const handleFullscreenExit = useCallback(() => setIsFullscreen(false), []);
+  const { url, loading } = useMediaUrl(widget.uri);
+  const [errorUrl, setErrorUrl] = useState<string | null>(null);
+  const hasError = errorUrl !== null && errorUrl === url;
 
   if (widget.uri === "") {
     return (
-      <View className="flex-1 items-center justify-center gap-2 bg-muted">
-        <Svg fill="none" height={28} viewBox="0 0 24 24" width={28}>
-          <Rect
-            height={14}
-            rx={3}
-            stroke={colors.surfaceForeground}
-            strokeWidth={1.8}
-            width={18}
-            x={3}
-            y={5}
-          />
-          <Path
-            d="m10 9 5 3-5 3V9Z"
-            fill={colors.surfaceForeground}
-            stroke={colors.surfaceForeground}
-            strokeLinejoin="round"
-            strokeWidth={1.4}
-          />
-        </Svg>
-
-        <View className="items-center gap-0.5 px-2">
-          <Text className="text-sm font-semibold text-foreground">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 bg-muted px-2">
+        <Video className="size-7 text-surface-foreground" strokeWidth={1.8} />
+        <div className="flex flex-col items-center gap-0.5">
+          <span className="text-sm font-semibold text-foreground">
             {t("home.videoWidgetEmpty")}
-          </Text>
-          <Text className="text-center text-xs text-muted-foreground">
+          </span>
+          <span className="text-center text-xs text-muted-foreground">
             {t("home.videoWidgetEmptyHint")}
-          </Text>
-        </View>
-      </View>
+          </span>
+        </div>
+      </div>
     );
   }
 
   return (
-    <View ref={containerRef} className="flex-1 bg-black">
-      <View
-        className="flex-1"
-        pointerEvents={editing ? "none" : "auto"}
-        style={styles.video}
-      >
-        <VideoView
-          ref={videoRef}
-          contentFit="cover"
-          fullscreenOptions={{ enable: true }}
-          nativeControls={false}
-          onFullscreenEnter={handleFullscreenEnter}
-          onFullscreenExit={handleFullscreenExit}
-          player={player}
-          playsInline
-          style={styles.video}
-        />
-      </View>
+    <div className="relative flex-1 overflow-hidden bg-black">
+      {loading || url === "" ? (
+        <Skeleton className="h-full w-full rounded-none" />
+      ) : (
+        <div
+          className={`h-full w-full ${editing ? "pointer-events-none" : ""}`}
+        >
+          <video
+            className="h-full w-full object-cover"
+            controls={!editing}
+            onError={() => setErrorUrl(url)}
+            playsInline
+            preload="metadata"
+            src={url}
+          />
+        </div>
+      )}
 
-      {!editing && status !== "error" ? (
-        <VideoControls
-          compact={compact}
-          isFullscreen={isFullscreen}
-          onToggleFullscreen={handleToggleFullscreen}
-          player={player}
-        />
-      ) : null}
-
-      {status === "error" ? (
-        <View className="absolute inset-0 items-center justify-center bg-black/70 px-3">
-          <Text className="text-center text-xs font-medium text-white">
+      {hasError ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 px-3 text-white">
+          <CircleAlert className="size-5" />
+          <span className="text-center text-xs font-medium">
             {t("home.videoWidgetError")}
-          </Text>
-        </View>
+          </span>
+        </div>
       ) : null}
-    </View>
+    </div>
   );
 }
-
-const styles = {
-  video: {
-    flex: 1,
-  },
-} as const;

@@ -1,7 +1,9 @@
 import { contrastRatio } from "@/shared/helpers/themeColor";
 import {
   DEFAULT_THEME_PREFERENCE,
+  DEFAULT_TINTS,
   getTheme,
+  getThemeIdForMode,
   getTint,
   isThemeId,
   isTintId,
@@ -12,7 +14,6 @@ import {
 } from "@/shared/helpers/themeTokens";
 
 const HEX_COLOR = /^#[0-9A-F]{6}$/;
-const RGB_TRIPLET = /^\d{1,3} \d{1,3} \d{1,3}$/;
 
 describe("theme tokens", () => {
   it("exposes a default preference that exists", () => {
@@ -44,11 +45,17 @@ describe("theme tokens", () => {
         const cssVariables = toCssVariables(colors);
 
         for (const value of Object.values(cssVariables)) {
-          expect(value).toMatch(RGB_TRIPLET);
+          expect(value).toMatch(HEX_COLOR);
         }
       }
     },
   );
+
+  it("defaults both modes to sage and maps modes to theme ids", () => {
+    expect(DEFAULT_TINTS).toEqual({ light: "sage", dark: "sage" });
+    expect(getThemeIdForMode("light")).toBe("basic-light");
+    expect(getThemeIdForMode("dark")).toBe("basic-dark");
+  });
 
   it("keeps the light and dark neutral bases distinct", () => {
     const light = resolveThemeColors("basic-light", "sage");

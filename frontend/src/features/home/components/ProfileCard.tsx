@@ -1,17 +1,12 @@
-import { useState } from "react";
+"use client";
+
+import { Image as ImageIcon, UserRound } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { Circle, Path, Rect, Svg } from "react-native-svg";
 
 import type { ProfileData } from "@/features/home/helpers/profile";
-import useTheme from "@/shared/hooks/useTheme";
+import { Button } from "@/shared/components/ui/button";
+import useMediaUrl from "@/shared/hooks/useMediaUrl";
 
 const DESCRIPTION_MIN_HEIGHT = 20;
 const DESCRIPTION_MAX_HEIGHT = 80;
@@ -31,14 +26,15 @@ export default function ProfileCard({
   onPickAvatar,
 }: ProfileCardProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { url: avatarUrl } = useMediaUrl(profile.avatar?.uri);
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
-  const [descriptionHeight, setDescriptionHeight] = useState(
-    DESCRIPTION_MIN_HEIGHT,
-  );
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const avatarImage = profile.avatar;
   const avatarUri = avatarImage?.uri ?? "";
-  const showAvatar = avatarImage !== undefined && failedAvatarUri !== avatarUri;
+  const showAvatar =
+    avatarImage !== undefined &&
+    avatarUrl !== "" &&
+    failedAvatarUri !== avatarUri;
   const avatarAspectRatio =
     avatarImage?.aspectRatio !== undefined && avatarImage.aspectRatio > 0
       ? avatarImage.aspectRatio
@@ -55,209 +51,136 @@ export default function ProfileCard({
   const isEmptyName = profile.name === "";
   const isEmptyDescription = profile.description === "";
 
-  const avatar = (
-    <View
-      accessible
-      accessibilityLabel={t("home.profileAvatarLabel")}
-      className="h-28 w-28 overflow-hidden rounded-full border-4 border-card bg-primary"
-      style={[styles.avatar, { shadowColor: colors.shadow }]}
-    >
-      {showAvatar ? (
-        <Image
-          onError={() => setFailedAvatarUri(avatarUri)}
-          resizeMode="cover"
-          source={{ uri: avatarUri }}
-          style={{
-            position: "absolute",
-            left: (AVATAR_CONTENT_SIZE - avatarWidth) / 2,
-            top: (AVATAR_CONTENT_SIZE - avatarHeight) / 2,
-            width: avatarWidth,
-            height: avatarHeight,
-            transform: [
-              { scale: avatarImage.scale },
-              {
-                translateX: avatarImage.offsetX * AVATAR_CONTENT_SIZE,
-              },
-              {
-                translateY: avatarImage.offsetY * AVATAR_CONTENT_SIZE,
-              },
-            ],
-          }}
-        />
-      ) : initials !== "" ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-3xl font-bold text-primary-foreground">
-            {initials}
-          </Text>
-        </View>
-      ) : (
-        <View className="flex-1 items-center justify-center">
-          <Svg fill="none" height={44} viewBox="0 0 24 24" width={44}>
-            <Circle
-              cx={12}
-              cy={8}
-              r={3.5}
-              stroke={colors.primaryForeground}
-              strokeWidth={1.8}
-            />
-            <Path
-              d="M5 21v-1.5A4.5 4.5 0 0 1 9.5 15h5a4.5 4.5 0 0 1 4.5 4.5V21"
-              stroke={colors.primaryForeground}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.8}
-            />
-          </Svg>
-        </View>
-      )}
-    </View>
-  );
+  const resizeDescription = useCallback(() => {
+    const element = descriptionRef.current;
 
-  const name = editing ? (
-    <TextInput
-      accessibilityLabel={t("home.profileNameLabel")}
-      className="w-full p-0 text-center text-xl font-bold text-foreground outline-none"
-      cursorColor={colors.primary}
-      onChangeText={(nextName) => onChange({ ...profile, name: nextName })}
-      placeholder={t("home.profileNamePlaceholder")}
-      placeholderTextColor={colors.mutedForeground}
-      returnKeyType="done"
-      selectionColor={colors.primary}
-      style={styles.input}
-      underlineColorAndroid="transparent"
-      value={profile.name}
-    />
-  ) : (
-    <Text
-      className={`w-full text-center text-xl font-bold ${
-        isEmptyName ? "text-muted-foreground" : "text-foreground"
-      }`}
-      numberOfLines={1}
-    >
-      {isEmptyName ? t("home.profileNamePlaceholder") : profile.name}
-    </Text>
-  );
+    if (!element) {
+      return;
+    }
 
-  const description = editing ? (
-    <TextInput
-      accessibilityLabel={t("home.profileDescriptionLabel")}
-      className="w-full p-0 text-center text-sm leading-5 text-muted-foreground outline-none"
-      cursorColor={colors.primary}
-      multiline
-      onChangeText={(nextDescription) =>
-        onChange({ ...profile, description: nextDescription })
-      }
-      onContentSizeChange={(event) => {
-        const nextHeight = Math.min(
-          Math.max(
-            event.nativeEvent.contentSize.height,
-            DESCRIPTION_MIN_HEIGHT,
-          ),
-          DESCRIPTION_MAX_HEIGHT,
-        );
+    element.style.height = "auto";
+    element.style.height = `${Math.min(
+      Math.max(element.scrollHeight, DESCRIPTION_MIN_HEIGHT),
+      DESCRIPTION_MAX_HEIGHT,
+    )}px`;
+  }, []);
 
-        setDescriptionHeight((current) =>
-          current === nextHeight ? current : nextHeight,
-        );
-      }}
-      placeholder={t("home.profileDescriptionPlaceholder")}
-      placeholderTextColor={colors.mutedForeground}
-      selectionColor={colors.primary}
-      style={[
-        styles.input,
-        styles.descriptionInput,
-        { height: descriptionHeight },
-      ]}
-      underlineColorAndroid="transparent"
-      value={profile.description}
-    />
-  ) : (
-    <Text
-      className="w-full text-center text-sm leading-5 text-muted-foreground"
-      numberOfLines={4}
-    >
-      {isEmptyDescription
-        ? t("home.profileDescriptionPlaceholder")
-        : profile.description}
-    </Text>
-  );
+  useEffect(() => {
+    resizeDescription();
+  }, [profile.description, resizeDescription]);
 
   return (
-    <View style={styles.container}>
-      <View
-        className="w-full"
-        style={[styles.card, { shadowColor: colors.shadow }]}
-      >
-        <View className="flex-1 overflow-hidden rounded-3xl bg-surface">
-          <View
-            className="absolute -right-14 -top-16 h-48 w-48 rounded-full bg-white/60"
-            pointerEvents="none"
-          />
-          <View
-            className="absolute -bottom-20 -left-14 h-52 w-52 rounded-full bg-primary/10"
-            pointerEvents="none"
-          />
+    <div className="relative w-full">
+      <div className="aspect-square w-full rounded-3xl bg-card shadow-md">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
+          <span className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full bg-card/60" />
+          <span className="pointer-events-none absolute -bottom-20 -left-14 h-52 w-52 rounded-full bg-primary/10" />
 
-          <View className="flex-1 items-center justify-center gap-5 px-6">
-            {avatar}
+          <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6">
+            <div
+              aria-label={t("home.profileAvatarLabel")}
+              className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary shadow-md"
+              role="img"
+            >
+              {showAvatar && avatarImage ? (
+                <img
+                  alt=""
+                  className="absolute"
+                  onError={() => setFailedAvatarUri(avatarUri)}
+                  src={avatarUrl}
+                  style={{
+                    left: (AVATAR_CONTENT_SIZE - avatarWidth) / 2,
+                    top: (AVATAR_CONTENT_SIZE - avatarHeight) / 2,
+                    width: avatarWidth,
+                    height: avatarHeight,
+                    transform: `translate(${avatarImage.offsetX * AVATAR_CONTENT_SIZE}px, ${avatarImage.offsetY * AVATAR_CONTENT_SIZE}px) scale(${avatarImage.scale})`,
+                  }}
+                />
+              ) : initials !== "" ? (
+                <span className="text-3xl font-bold text-primary-foreground">
+                  {initials}
+                </span>
+              ) : (
+                <UserRound
+                  className="size-11 text-primary-foreground"
+                  strokeWidth={1.8}
+                />
+              )}
+            </div>
 
-            <View className="w-full items-center gap-2">
-              {name}
-              <View className="h-1 w-8 rounded-full bg-primary/30" />
-              {description}
-            </View>
-          </View>
-        </View>
-      </View>
+            <div className="flex w-full flex-col items-center gap-2">
+              {editing ? (
+                <input
+                  aria-label={t("home.profileNameLabel")}
+                  className="w-full bg-transparent p-0 text-center text-xl font-bold text-foreground outline-none placeholder:text-muted-foreground"
+                  onChange={(event) =>
+                    onChange({ ...profile, name: event.target.value })
+                  }
+                  placeholder={t("home.profileNamePlaceholder")}
+                  type="text"
+                  value={profile.name}
+                />
+              ) : (
+                <p
+                  className={`w-full truncate text-center text-xl font-bold ${
+                    isEmptyName ? "text-muted-foreground" : "text-foreground"
+                  }`}
+                >
+                  {isEmptyName
+                    ? t("home.profileNamePlaceholder")
+                    : profile.name}
+                </p>
+              )}
+
+              <span className="h-1 w-8 rounded-full bg-primary/30" />
+
+              {editing ? (
+                <textarea
+                  ref={descriptionRef}
+                  aria-label={t("home.profileDescriptionLabel")}
+                  className="w-full resize-none overflow-y-auto bg-transparent p-0 text-center text-sm leading-5 text-muted-foreground outline-none placeholder:text-muted-foreground"
+                  onChange={(event) =>
+                    onChange({
+                      ...profile,
+                      description: event.target.value,
+                    })
+                  }
+                  placeholder={t("home.profileDescriptionPlaceholder")}
+                  rows={1}
+                  style={{
+                    minHeight: DESCRIPTION_MIN_HEIGHT,
+                    maxHeight: DESCRIPTION_MAX_HEIGHT,
+                  }}
+                  value={profile.description}
+                />
+              ) : (
+                <p className="line-clamp-4 w-full text-center text-sm leading-5 text-muted-foreground">
+                  {isEmptyDescription
+                    ? t("home.profileDescriptionPlaceholder")
+                    : profile.description}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {editing ? (
-        <View
-          className="absolute left-0 right-0 items-center"
-          pointerEvents="box-none"
-          style={styles.toolbarRow}
-        >
-          <View className="mt-2 h-12 flex-row items-center rounded-2xl border border-border bg-card px-2 shadow-lg">
-            <Pressable
-              accessibilityLabel={t("home.profileAvatarAction")}
-              accessibilityRole="button"
-              hitSlop={2}
-              onPress={onPickAvatar}
-              className="h-9 w-9 items-center justify-center rounded-lg active:bg-muted"
+        <div className="pointer-events-none absolute left-0 right-0 top-full z-50 mt-2 flex justify-center">
+          <div className="pointer-events-auto flex h-12 items-center rounded-2xl border border-border bg-card px-2 shadow-lg">
+            <Button
+              aria-label={t("home.profileAvatarAction")}
+              onClick={onPickAvatar}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
             >
-              <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
-                <Rect
-                  height={18}
-                  rx={2}
-                  stroke={colors.foreground}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  width={18}
-                  x={3}
-                  y={3}
-                />
-                <Circle
-                  cx={9}
-                  cy={9}
-                  r={2}
-                  stroke={colors.foreground}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-                <Path
-                  d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
-                  stroke={colors.foreground}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                />
-              </Svg>
-            </Pressable>
-          </View>
-        </View>
+              <ImageIcon />
+            </Button>
+          </div>
+        </div>
       ) : null}
-    </View>
+    </div>
   );
 }
 
@@ -277,37 +200,3 @@ function getInitials(name: string): string {
 
   return `${first}${last}`.toUpperCase();
 }
-
-const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-  },
-  card: {
-    aspectRatio: 1,
-    borderRadius: 24,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  avatar: {
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  input: {
-    padding: 0,
-    margin: 0,
-    backgroundColor: "transparent",
-  },
-  descriptionInput: {
-    paddingTop: 0,
-    paddingBottom: 0,
-  },
-  toolbarRow: {
-    top: "100%",
-    zIndex: 50,
-    elevation: 8,
-  },
-});

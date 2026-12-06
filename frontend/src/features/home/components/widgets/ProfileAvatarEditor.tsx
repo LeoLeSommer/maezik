@@ -1,29 +1,20 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutable. */
+"use client";
+
+import { Loader2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type ViewProps,
-} from "react-native";
-import {
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from "react-native-gesture-handler";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 
 import type { ProfileAvatar } from "@/features/home/helpers/profile";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import useMediaUrl from "@/shared/hooks/useMediaUrl";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -31,9 +22,6 @@ const ZOOM_STEP = 0.5;
 const CROP_MIN_SIZE = 160;
 const CROP_MAX_SIZE = 300;
 const CROP_MARGIN = 64;
-const ANIMATION_MS = 150;
-
-type PointerEvent = Parameters<NonNullable<ViewProps["onPointerDown"]>>[0];
 
 type WebDrag = {
   pointerId: number;
@@ -50,8 +38,6 @@ export type ProfileAvatarEditorProps = {
 };
 
 function clamp(value: number, min: number, max: number): number {
-  "worklet";
-
   return Math.min(max, Math.max(min, value));
 }
 
@@ -60,10 +46,22 @@ function getPanLimit(
   cropSize: number,
   scale: number,
 ): number {
-  "worklet";
+  return Math.max(0, (baseSize * scale - cropSize) / 2);
+}
 
-  // Offsets are applied before the scale, so the rendered shift is `offset * scale`.
-  return Math.max(0, (baseSize * scale - cropSize) / (2 * scale));
+function getCropSize(): number {
+  if (typeof window === "undefined") {
+    return CROP_MAX_SIZE;
+  }
+
+  return Math.max(
+    CROP_MIN_SIZE,
+    Math.min(
+      window.innerWidth - CROP_MARGIN,
+      window.innerHeight * 0.35,
+      CROP_MAX_SIZE,
+    ),
+  );
 }
 
 export default function ProfileAvatarEditor({
@@ -72,49 +70,46 @@ export default function ProfileAvatarEditor({
   onApply,
 }: ProfileAvatarEditorProps) {
   const { t } = useTranslation();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const [initialWindowHeight] = useState(windowHeight);
-  const cropSize = Math.max(
-    CROP_MIN_SIZE,
-    Math.min(
-      windowWidth - CROP_MARGIN,
-      initialWindowHeight * 0.35,
-      CROP_MAX_SIZE,
-    ),
-  );
+  const [cropSize] = useState(getCropSize);
+  const { url, loading } = useMediaUrl(uri);
   const [imageError, setImageError] = useState(false);
   const [imageSize, setImageSize] = useState<{
     width: number;
     height: number;
   } | null>(null);
-  const scale = useSharedValue(1);
-  const offsetX = useSharedValue(0);
-  const offsetY = useSharedValue(0);
-  const startScale = useSharedValue(1);
-  const startX = useSharedValue(0);
-  const startY = useSharedValue(0);
-  const webDrag = useRef<WebDrag | null>(null);
-  const zoomTarget = useSharedValue(1);
-  const imageBaseWidth = useSharedValue(cropSize);
-  const imageBaseHeight = useSharedValue(cropSize);
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<WebDrag | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!url) {
+      return;
+    }
 
-    Image.getSize(
-      uri,
-      (width, height) => {
-        if (!cancelled && width > 0 && height > 0) {
-          setImageSize({ width, height });
-        }
-      },
-      () => {},
-    );
+    let active = true;
+    const image = new Image();
+
+    image.onload = () => {
+      if (active && image.naturalWidth > 0 && image.naturalHeight > 0) {
+        setImageSize({
+          width: image.naturalWidth,
+          height: image.naturalHeight,
+        });
+      }
+    };
+    image.onerror = () => {
+      if (active) {
+        setImageError(true);
+      }
+    };
+    image.src = url;
 
     return () => {
-      cancelled = true;
+      active = false;
+      image.onload = null;
+      image.onerror = null;
     };
-  }, [uri]);
+  }, [url]);
 
   const coverScale = imageSize
     ? Math.max(cropSize / imageSize.width, cropSize / imageSize.height)
@@ -122,296 +117,193 @@ export default function ProfileAvatarEditor({
   const displayWidth = imageSize ? imageSize.width * coverScale : cropSize;
   const displayHeight = imageSize ? imageSize.height * coverScale : cropSize;
 
-  useEffect(() => {
-    imageBaseWidth.value = displayWidth;
-    imageBaseHeight.value = displayHeight;
-  }, [displayHeight, displayWidth, imageBaseHeight, imageBaseWidth]);
-
-  const animatedImageStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: scale.value },
-      { translateX: offsetX.value },
-      { translateY: offsetY.value },
-    ],
-  }));
-
-  const panGesture = Gesture.Pan()
-    .enabled(Platform.OS !== "web")
-    .onStart(() => {
-      startX.value = offsetX.value;
-      startY.value = offsetY.value;
-    })
-    .onUpdate((event) => {
-      const limitX = getPanLimit(imageBaseWidth.value, cropSize, scale.value);
-      const limitY = getPanLimit(imageBaseHeight.value, cropSize, scale.value);
-
-      offsetX.value = clamp(
-        startX.value + event.translationX / scale.value,
-        -limitX,
-        limitX,
-      );
-      offsetY.value = clamp(
-        startY.value + event.translationY / scale.value,
-        -limitY,
-        limitY,
-      );
-    });
-
-  const pinchGesture = Gesture.Pinch()
-    .onStart(() => {
-      startScale.value = scale.value;
-      startX.value = offsetX.value;
-      startY.value = offsetY.value;
-    })
-    .onUpdate((event) => {
-      const nextScale = Math.min(
-        MAX_SCALE,
-        Math.max(MIN_SCALE, startScale.value * event.scale),
-      );
-      const focalX = event.focalX - cropSize / 2;
-      const focalY = event.focalY - cropSize / 2;
-      const limitX = getPanLimit(imageBaseWidth.value, cropSize, nextScale);
-      const limitY = getPanLimit(imageBaseHeight.value, cropSize, nextScale);
-      const focusShift = 1 / nextScale - 1 / startScale.value;
-      const nextX = startX.value + focalX * focusShift;
-      const nextY = startY.value + focalY * focusShift;
-
-      scale.value = nextScale;
-      offsetX.value = clamp(nextX, -limitX, limitX);
-      offsetY.value = clamp(nextY, -limitY, limitY);
-      zoomTarget.value = nextScale;
-    });
-
-  const cropGesture = Gesture.Simultaneous(panGesture, pinchGesture);
-
   const resetCrop = () => {
-    zoomTarget.value = 1;
-    scale.value = withTiming(1, { duration: ANIMATION_MS });
-    offsetX.value = withTiming(0, { duration: ANIMATION_MS });
-    offsetY.value = withTiming(0, { duration: ANIMATION_MS });
+    setScale(1);
+    setOffset({ x: 0, y: 0 });
   };
 
   const changeZoom = (delta: number) => {
-    const nextScale = clamp(zoomTarget.value + delta, MIN_SCALE, MAX_SCALE);
-    const limitX = getPanLimit(imageBaseWidth.value, cropSize, nextScale);
-    const limitY = getPanLimit(imageBaseHeight.value, cropSize, nextScale);
+    setScale((current) => {
+      const nextScale = clamp(current + delta, MIN_SCALE, MAX_SCALE);
+      const limitX = getPanLimit(displayWidth, cropSize, nextScale);
+      const limitY = getPanLimit(displayHeight, cropSize, nextScale);
 
-    zoomTarget.value = nextScale;
-    scale.value = withTiming(nextScale, { duration: ANIMATION_MS });
-    offsetX.value = withTiming(clamp(offsetX.value, -limitX, limitX), {
-      duration: ANIMATION_MS,
-    });
-    offsetY.value = withTiming(clamp(offsetY.value, -limitY, limitY), {
-      duration: ANIMATION_MS,
+      setOffset((currentOffset) => ({
+        x: clamp(currentOffset.x, -limitX, limitX),
+        y: clamp(currentOffset.y, -limitY, limitY),
+      }));
+
+      return nextScale;
     });
   };
 
-  const handlePointerDown = (event: PointerEvent) => {
-    const { pointerId, pageX, pageY } = event.nativeEvent;
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
 
-    webDrag.current = {
-      pointerId,
-      startX: pageX,
-      startY: pageY,
-      startOffsetX: offsetX.value,
-      startOffsetY: offsetY.value,
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startOffsetX: offset.x,
+      startOffsetY: offset.y,
     };
   };
 
-  const handlePointerMove = (event: PointerEvent) => {
-    const drag = webDrag.current;
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
 
-    if (!drag || drag.pointerId !== event.nativeEvent.pointerId) {
+    if (!drag || drag.pointerId !== event.pointerId) {
       return;
     }
 
-    const limitX = getPanLimit(imageBaseWidth.value, cropSize, scale.value);
-    const limitY = getPanLimit(imageBaseHeight.value, cropSize, scale.value);
+    event.preventDefault();
 
-    offsetX.value = clamp(
-      drag.startOffsetX + (event.nativeEvent.pageX - drag.startX) / scale.value,
-      -limitX,
-      limitX,
-    );
-    offsetY.value = clamp(
-      drag.startOffsetY + (event.nativeEvent.pageY - drag.startY) / scale.value,
-      -limitY,
-      limitY,
-    );
-  };
+    const limitX = getPanLimit(displayWidth, cropSize, scale);
+    const limitY = getPanLimit(displayHeight, cropSize, scale);
 
-  const handlePointerUp = () => {
-    webDrag.current = null;
-  };
-
-  const handleApply = () => {
-    if (imageError) {
-      return;
-    }
-
-    const nextScale = clamp(zoomTarget.value, MIN_SCALE, MAX_SCALE);
-    const limitX = getPanLimit(imageBaseWidth.value, cropSize, nextScale);
-    const limitY = getPanLimit(imageBaseHeight.value, cropSize, nextScale);
-
-    onApply({
-      uri,
-      scale: nextScale,
-      offsetX: clamp(offsetX.value, -limitX, limitX) / cropSize,
-      offsetY: clamp(offsetY.value, -limitY, limitY) / cropSize,
-      aspectRatio: imageSize ? imageSize.width / imageSize.height : 1,
+    setOffset({
+      x: clamp(
+        drag.startOffsetX + (event.clientX - drag.startX),
+        -limitX,
+        limitX,
+      ),
+      y: clamp(
+        drag.startOffsetY + (event.clientY - drag.startY),
+        -limitY,
+        limitY,
+      ),
     });
   };
 
+  const handlePointerUp = () => {
+    dragRef.current = null;
+  };
+
   return (
-    <Modal animationType="fade" onRequestClose={onCancel} transparent visible>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <View className="flex-1 items-center justify-center bg-black/60 p-4 max-w-screen">
-          <View className="w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card">
-            <View className="flex-row items-center justify-between gap-4 px-4 pt-4">
-              <Text className="text-base font-semibold text-foreground">
-                {t("home.profileAvatarLabel")}
-              </Text>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onCancel();
+        }
+      }}
+    >
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-md"
+        showCloseButton={false}
+      >
+        <DialogHeader>
+          <DialogTitle>{t("home.profileAvatarLabel")}</DialogTitle>
+          <DialogDescription>{t("home.imageCropHint")}</DialogDescription>
+        </DialogHeader>
 
-              <Pressable
-                accessibilityLabel={t("home.imageClose")}
-                accessibilityRole="button"
-                hitSlop={4}
-                onPress={onCancel}
-                className="h-9 w-9 items-center justify-center rounded-full bg-muted active:scale-95"
-              >
-                <Text className="text-sm font-semibold text-foreground">✕</Text>
-              </Pressable>
-            </View>
+        <div className="flex flex-col items-center gap-3 py-2">
+          <div
+            className="relative touch-none select-none overflow-hidden rounded-full bg-muted"
+            onPointerCancel={handlePointerUp}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onWheel={(event) => changeZoom(event.deltaY > 0 ? -0.2 : 0.2)}
+            style={{ width: cropSize, height: cropSize }}
+          >
+            {loading || !url ? (
+              <div className="flex h-full w-full items-center justify-center">
+                <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <img
+                alt=""
+                className="absolute max-w-none object-cover"
+                draggable={false}
+                onError={() => setImageError(true)}
+                src={url}
+                style={{
+                  left: (cropSize - displayWidth) / 2,
+                  top: (cropSize - displayHeight) / 2,
+                  width: displayWidth,
+                  height: displayHeight,
+                  transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+                }}
+              />
+            )}
 
-            <View className="items-center gap-3 px-4 py-4">
-              <GestureDetector gesture={cropGesture}>
-                <View
-                  className="touch-none select-none overflow-hidden bg-muted"
-                  onPointerCancel={
-                    Platform.OS === "web" ? handlePointerUp : undefined
-                  }
-                  onPointerDown={
-                    Platform.OS === "web" ? handlePointerDown : undefined
-                  }
-                  onPointerMove={
-                    Platform.OS === "web" ? handlePointerMove : undefined
-                  }
-                  onPointerLeave={
-                    Platform.OS === "web" ? handlePointerUp : undefined
-                  }
-                  onPointerUp={
-                    Platform.OS === "web" ? handlePointerUp : undefined
-                  }
-                  style={{
-                    width: cropSize,
-                    height: cropSize,
-                    borderRadius: cropSize / 2,
-                  }}
-                >
-                  <Animated.Image
-                    onError={() => setImageError(true)}
-                    onLoad={() => setImageError(false)}
-                    resizeMode="cover"
-                    source={{ uri }}
-                    style={[
-                      {
-                        position: "absolute",
-                        left: (cropSize - displayWidth) / 2,
-                        top: (cropSize - displayHeight) / 2,
-                        width: displayWidth,
-                        height: displayHeight,
-                      },
-                      animatedImageStyle,
-                    ]}
-                  />
+            <span className="pointer-events-none absolute inset-0 rounded-full border-4 border-white/70" />
 
-                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                    <View className="absolute inset-0 rounded-full border-4 border-white/70" />
-                  </View>
+            {imageError ? (
+              <span className="absolute inset-0 flex items-center justify-center bg-muted px-6 text-center text-xs text-muted-foreground">
+                {t("home.imageLoadError")}
+              </span>
+            ) : null}
+          </div>
 
-                  {imageError ? (
-                    <View className="absolute inset-0 items-center justify-center bg-muted px-6">
-                      <Text className="text-center text-xs text-muted-foreground">
-                        {t("home.imageLoadError")}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              </GestureDetector>
+          <div className="flex items-center gap-1 rounded-full bg-muted px-2 py-1">
+            <Button
+              aria-label={t("home.imageReset")}
+              onClick={resetCrop}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
+            >
+              <RotateCcw />
+            </Button>
+            <Button
+              aria-label={t("home.imageZoomOut")}
+              onClick={() => changeZoom(-ZOOM_STEP)}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
+            >
+              <ZoomOut />
+            </Button>
+            <Button
+              aria-label={t("home.imageZoomIn")}
+              onClick={() => changeZoom(ZOOM_STEP)}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
+            >
+              <ZoomIn />
+            </Button>
+          </div>
 
-              <View className="flex-row items-center gap-1 rounded-full bg-muted px-2 py-1">
-                <Pressable
-                  accessibilityLabel={t("home.imageReset")}
-                  accessibilityRole="button"
-                  onPress={resetCrop}
-                  className="h-9 w-9 items-center justify-center rounded-full active:bg-card"
-                >
-                  <Text className="text-sm font-semibold text-foreground">
-                    ↺
-                  </Text>
-                </Pressable>
+          <p className="text-center text-xs text-muted-foreground">
+            {t("home.imageCropHint")}
+          </p>
+        </div>
 
-                <Pressable
-                  accessibilityLabel={t("home.imageZoomOut")}
-                  accessibilityRole="button"
-                  onPress={() => changeZoom(-ZOOM_STEP)}
-                  className="h-9 w-9 items-center justify-center rounded-full active:bg-card"
-                >
-                  <Text className="text-base font-semibold text-foreground">
-                    −
-                  </Text>
-                </Pressable>
+        <DialogFooter>
+          <Button onClick={onCancel} type="button" variant="outline">
+            {t("home.imageCancel")}
+          </Button>
+          <Button
+            disabled={imageError || !url}
+            onClick={() => {
+              if (imageError) {
+                return;
+              }
 
-                <Pressable
-                  accessibilityLabel={t("home.imageZoomIn")}
-                  accessibilityRole="button"
-                  onPress={() => changeZoom(ZOOM_STEP)}
-                  className="h-9 w-9 items-center justify-center rounded-full active:bg-card"
-                >
-                  <Text className="text-base font-semibold text-foreground">
-                    +
-                  </Text>
-                </Pressable>
-              </View>
+              const nextScale = clamp(scale, MIN_SCALE, MAX_SCALE);
+              const limitX = getPanLimit(displayWidth, cropSize, nextScale);
+              const limitY = getPanLimit(displayHeight, cropSize, nextScale);
 
-              <Text className="text-center text-xs text-muted-foreground">
-                {t("home.imageCropHint")}
-              </Text>
-            </View>
-
-            <View className="flex-row items-center justify-end gap-2 border-t border-border px-4 pb-4 pt-3">
-              <Pressable
-                accessibilityRole="button"
-                onPress={onCancel}
-                className="h-10 justify-center rounded-xl px-4 active:bg-muted"
-              >
-                <Text className="text-sm font-semibold text-foreground">
-                  {t("home.imageCancel")}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                disabled={imageError}
-                onPress={handleApply}
-                className={`h-10 justify-center rounded-xl px-4 active:scale-95 ${
-                  imageError ? "bg-muted" : "bg-primary"
-                }`}
-              >
-                <Text
-                  className={`text-sm font-semibold ${
-                    imageError
-                      ? "text-muted-foreground"
-                      : "text-primary-foreground"
-                  }`}
-                >
-                  {t("home.imageApply")}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </GestureHandlerRootView>
-    </Modal>
+              onApply({
+                uri,
+                scale: nextScale,
+                offsetX: clamp(offset.x, -limitX, limitX) / cropSize,
+                offsetY: clamp(offset.y, -limitY, limitY) / cropSize,
+                aspectRatio: imageSize ? imageSize.width / imageSize.height : 1,
+              });
+            }}
+            type="button"
+          >
+            {t("home.imageApply")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,35 +1,21 @@
-import { useMemo } from "react";
+"use client";
+
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
-import {
-  Gesture,
-  GestureDetector,
-  type PanGesture,
-} from "react-native-gesture-handler";
-import Animated, {
-  useAnimatedStyle,
-  withSpring,
-  type SharedValue,
-} from "react-native-reanimated";
 
 import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayout";
 import type {
   HomeWidget,
   LinkWidgetData,
-  VideoWidgetData,
 } from "@/features/home/helpers/widgets";
-import useTheme from "@/shared/hooks/useTheme";
+import type { GridPointerHandlers } from "@/features/home/hooks/useGridDrag";
 
 import WidgetRenderer from "./widgets/WidgetRenderer";
 
-const SPRING = { damping: 20, stiffness: 210, mass: 0.8 };
 const CARD_CONTENT_INSET = 34; // 1px border + 16px padding on each side.
 
 function ignoreTextChange() {}
 
 function ignoreLinkChange() {}
-
-function ignoreVideoChange() {}
 
 export type GridCardProps = {
   card: GridCardModel;
@@ -38,13 +24,13 @@ export type GridCardProps = {
   y: number;
   width: number;
   height: number;
-  gesture?: PanGesture;
+  pointerHandlers?: GridPointerHandlers;
   onChangeWidgetText?: (text: string) => void;
   onChangeWidgetLink?: (link: LinkWidgetData) => void;
-  onChangeWidgetVideo?: (video: VideoWidgetData) => void;
   onWidgetFitted?: (fontSize: number) => void;
   onActivate?: (cardId: string) => void;
   onPressImage?: (cardId: string) => void;
+  onClickShouldIgnore?: () => boolean;
   initialWidgetFontSize?: number;
   focusUrlRequest?: number;
   editing?: boolean;
@@ -52,11 +38,9 @@ export type GridCardProps = {
   disabled?: boolean;
   hidden?: boolean;
   overlay?: boolean;
-  overlayX?: SharedValue<number>;
-  overlayY?: SharedValue<number>;
-  overlayWidth?: SharedValue<number>;
-  overlayHeight?: SharedValue<number>;
-  overlayScale?: SharedValue<number>;
+  overlayX?: number;
+  overlayY?: number;
+  overlayScale?: number;
 };
 
 export default function GridCard({
@@ -66,13 +50,13 @@ export default function GridCard({
   y,
   width,
   height,
-  gesture,
+  pointerHandlers,
   onChangeWidgetText,
   onChangeWidgetLink,
-  onChangeWidgetVideo,
   onWidgetFitted,
   onActivate,
   onPressImage,
+  onClickShouldIgnore,
   initialWidgetFontSize,
   focusUrlRequest,
   editing = false,
@@ -80,14 +64,11 @@ export default function GridCard({
   disabled = false,
   hidden = false,
   overlay = false,
-  overlayX,
-  overlayY,
-  overlayWidth,
-  overlayHeight,
-  overlayScale,
+  overlayX = 0,
+  overlayY = 0,
+  overlayScale = 1,
 }: GridCardProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const cardNumber = card.id.replace("card-", "");
   const isFullBleed =
     (widget.type === "link" && card.size === "1x1") ||
@@ -96,44 +77,13 @@ export default function GridCard({
   const contentInset = isFullBleed ? 0 : CARD_CONTENT_INSET;
   const contentWidth = Math.max(0, width - contentInset);
   const contentHeight = Math.max(0, height - contentInset);
-  const disabledGesture = useMemo(() => Gesture.Pan().enabled(false), []);
-
-  const animatedStyle = useAnimatedStyle(() => {
-    if (
-      overlay &&
-      overlayX &&
-      overlayY &&
-      overlayWidth &&
-      overlayHeight &&
-      overlayScale
-    ) {
-      return {
-        width: overlayWidth.value,
-        height: overlayHeight.value,
-        transform: [
-          { translateX: overlayX.value },
-          { translateY: overlayY.value },
-          { scale: overlayScale.value },
-        ],
-      };
-    }
-
-    return {
-      width: withSpring(width, SPRING),
-      height: withSpring(height, SPRING),
-      transform: [
-        { translateX: withSpring(x, SPRING) },
-        { translateY: withSpring(y, SPRING) },
-      ],
-    };
-  }, [height, overlay, width, x, y]);
 
   const body = (
-    <View
+    <div
       className={
         isFullBleed
-          ? "flex-1 overflow-hidden rounded-3xl"
-          : "flex-1 overflow-hidden rounded-3xl border border-border p-4"
+          ? "flex h-full w-full overflow-hidden rounded-3xl"
+          : "flex h-full w-full overflow-hidden rounded-3xl border border-border p-4"
       }
     >
       <WidgetRenderer
@@ -147,7 +97,6 @@ export default function GridCard({
         initialFontSize={initialWidgetFontSize}
         onChangeLink={onChangeWidgetLink ?? ignoreLinkChange}
         onChangeText={onChangeWidgetText ?? ignoreTextChange}
-        onChangeVideo={onChangeWidgetVideo ?? ignoreVideoChange}
         onFittedFontSize={onWidgetFitted}
         onFocusWidget={onActivate ? () => onActivate(card.id) : undefined}
         onPressImage={onPressImage ? () => onPressImage(card.id) : undefined}
@@ -155,83 +104,58 @@ export default function GridCard({
         size={card.size}
         widget={widget}
       />
-    </View>
+    </div>
   );
-
-  const content = (
-    <Animated.View
-      collapsable={false}
-      pointerEvents={overlay ? "none" : "auto"}
-      style={[
-        styles.card,
-        { backgroundColor: colors.card, shadowColor: colors.shadow },
-        overlay ? styles.overlay : styles.placed,
-        hidden && styles.hidden,
-        animatedStyle,
-      ]}
-    >
-      {editing && onActivate ? (
-        <Pressable
-          accessible={false}
-          className="flex-1"
-          onPress={() => onActivate(card.id)}
-        >
-          {body}
-        </Pressable>
-      ) : (
-        body
-      )}
-
-      {!overlay && editing && active ? (
-        <View
-          pointerEvents="none"
-          style={[styles.activeRing, { borderColor: colors.primary }]}
-        />
-      ) : null}
-    </Animated.View>
-  );
-
-  if (overlay) {
-    return content;
-  }
 
   return (
-    <GestureDetector gesture={gesture ?? disabledGesture}>
-      {content}
-    </GestureDetector>
+    <div
+      className={`absolute left-0 top-0 rounded-3xl bg-card ${
+        overlay ? "pointer-events-none fixed z-50 shadow-2xl" : "shadow-sm"
+      } ${hidden ? "opacity-0" : ""} ${disabled ? "pointer-events-none" : ""}`}
+      onClick={editing && onActivate ? () => onActivate(card.id) : undefined}
+      onClickCapture={(event) => {
+        if (onClickShouldIgnore?.()) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+      onFocusCapture={
+        editing && onActivate ? () => onActivate(card.id) : undefined
+      }
+      onLostPointerCapture={pointerHandlers?.onLostPointerCapture}
+      onPointerCancel={pointerHandlers?.onPointerCancel}
+      onPointerDown={pointerHandlers?.onPointerDown}
+      onPointerMove={pointerHandlers?.onPointerMove}
+      onPointerUp={pointerHandlers?.onPointerUp}
+      style={
+        overlay
+          ? {
+              left: overlayX,
+              top: overlayY,
+              width,
+              height,
+              transform: `scale(${overlayScale})`,
+              transformOrigin: "top left",
+              transition: "transform 120ms ease-out",
+            }
+          : {
+              width,
+              height,
+              transform: `translate(${x}px, ${y}px)`,
+              transition:
+                "transform 200ms ease-out, width 200ms ease-out, height 200ms ease-out",
+              touchAction: editing ? "none" : "auto",
+            }
+      }
+    >
+      {body}
+
+      {!overlay && editing && active ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-3xl border-2 border-primary"
+        />
+      ) : null}
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    borderRadius: 24,
-  },
-  hidden: {
-    opacity: 0,
-  },
-  placed: {
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  overlay: {
-    zIndex: 100,
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.22,
-    shadowRadius: 24,
-    elevation: 16,
-  },
-  activeRing: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 24,
-    borderWidth: 2,
-  },
-});

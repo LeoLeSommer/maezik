@@ -1,104 +1,46 @@
-import * as ImagePicker from "expo-image-picker";
-
-import { persistVideo } from "@/features/home/helpers/persistVideo";
 import { pickVideoAsync } from "@/features/home/helpers/videoPicker";
+import { pickFile } from "@/lib/dom/pickFile";
+import { saveMedia } from "@/lib/storage/mediaStore";
 
-jest.mock("expo-image-picker", () => ({
-  PermissionStatus: {
-    DENIED: "denied",
-    GRANTED: "granted",
-    UNDETERMINED: "undetermined",
-  },
-  launchImageLibraryAsync: jest.fn(),
-  requestMediaLibraryPermissionsAsync: jest.fn(),
+jest.mock("@/lib/dom/pickFile", () => ({
+  pickFile: jest.fn(),
 }));
 
-jest.mock("@/features/home/helpers/persistVideo", () => ({
-  persistVideo: jest.fn(),
+jest.mock("@/lib/storage/mediaStore", () => ({
+  saveMedia: jest.fn(),
 }));
 
-const requestPermission = jest.mocked(
-  ImagePicker.requestMediaLibraryPermissionsAsync,
-);
-const launchLibrary = jest.mocked(ImagePicker.launchImageLibraryAsync);
-const persist = jest.mocked(persistVideo);
-
-function permission(
-  granted: boolean,
-): ImagePicker.MediaLibraryPermissionResponse {
-  return {
-    canAskAgain: true,
-    expires: "never",
-    granted,
-    status: granted
-      ? ImagePicker.PermissionStatus.GRANTED
-      : ImagePicker.PermissionStatus.DENIED,
-  };
-}
-
-function videoResult(
-  fileName: string | null,
-): ImagePicker.ImagePickerSuccessResult {
-  return {
-    assets: [
-      {
-        duration: 12_000,
-        fileName,
-        height: 1080,
-        type: "video",
-        uri: "file:///cache/clip.mp4",
-        width: 1920,
-      },
-    ],
-    canceled: false,
-  };
-}
+const pick = jest.mocked(pickFile);
+const save = jest.mocked(saveMedia);
 
 describe("pickVideoAsync", () => {
-  it("returns null when the permission is denied", async () => {
-    requestPermission.mockResolvedValue(permission(false));
+  beforeEach(() => {
+    pick.mockReset();
+    save.mockReset();
+  });
+
+  it("returns null when no file is picked", async () => {
+    pick.mockResolvedValue(null);
 
     await expect(pickVideoAsync()).resolves.toBeNull();
-    expect(launchLibrary).not.toHaveBeenCalled();
+    expect(pick).toHaveBeenCalledWith("video/*");
+    expect(save).not.toHaveBeenCalled();
   });
 
-  it("returns null when the picker is canceled", async () => {
-    requestPermission.mockResolvedValue(permission(true));
-    launchLibrary.mockResolvedValue({ assets: null, canceled: true });
+  it("stores the picked video and returns its reference", async () => {
+    const file = { name: "clip.mp4", type: "video/mp4" } as File;
+
+    pick.mockResolvedValue(file);
+    save.mockResolvedValue("idb:clip");
+
+    await expect(pickVideoAsync()).resolves.toEqual({ uri: "idb:clip" });
+    expect(save).toHaveBeenCalledWith(file);
+  });
+
+  it("returns null when the media cannot be stored", async () => {
+    pick.mockResolvedValue({ name: "clip.mp4" } as File);
+    save.mockResolvedValue("");
 
     await expect(pickVideoAsync()).resolves.toBeNull();
-    expect(persist).not.toHaveBeenCalled();
-  });
-
-  it("returns null when no asset is selected", async () => {
-    requestPermission.mockResolvedValue(permission(true));
-    launchLibrary.mockResolvedValue({ assets: [], canceled: false });
-
-    await expect(pickVideoAsync()).resolves.toBeNull();
-  });
-
-  it("persists the picked video and returns its uri", async () => {
-    requestPermission.mockResolvedValue(permission(true));
-    launchLibrary.mockResolvedValue(videoResult("clip.mp4"));
-    persist.mockResolvedValue("file:///documents/videos/clip.mp4");
-
-    await expect(pickVideoAsync()).resolves.toEqual({
-      uri: "file:///documents/videos/clip.mp4",
-    });
-    expect(launchLibrary).toHaveBeenCalledWith({
-      mediaTypes: ["videos"],
-      quality: 1,
-    });
-    expect(persist).toHaveBeenCalledWith("file:///cache/clip.mp4", "clip.mp4");
-  });
-
-  it("falls back to a default file name", async () => {
-    requestPermission.mockResolvedValue(permission(true));
-    launchLibrary.mockResolvedValue(videoResult(null));
-    persist.mockResolvedValue("file:///documents/videos/video.mp4");
-
-    await pickVideoAsync();
-
-    expect(persist).toHaveBeenCalledWith("file:///cache/clip.mp4", "video.mp4");
   });
 });

@@ -2,6 +2,9 @@
   "name": "moazik",
   "private": true,
   "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "start:frontend": "npm --prefix frontend run start",
     "test:frontend": "npm --prefix frontend run test",
     "lint:frontend": "npm --prefix frontend run lint",
     "typecheck:frontend": "npm --prefix frontend run typecheck",

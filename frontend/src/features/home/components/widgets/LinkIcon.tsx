@@ -1,5 +1,6 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { Image, Text, View } from "react-native";
 
 import {
   getFaviconUrl,
@@ -36,6 +37,7 @@ export default function LinkIcon({
 
     return () => clearTimeout(timer);
   }, [widget.url]);
+
   const sources = [customUri, faviconUri, siteIconUri].filter(
     (uri, index, all) => uri !== "" && all.indexOf(uri) === index,
   );
@@ -52,97 +54,87 @@ export default function LinkIcon({
 
   if (isEmpty) {
     return (
-      <View
-        accessible={false}
+      <span
         aria-hidden
-        className="items-center justify-center border border-dashed border-border bg-muted"
+        className="flex items-center justify-center border border-dashed border-border bg-muted text-muted-foreground"
         style={{ width: size, height: size, borderRadius }}
       >
-        <Text
-          className="font-semibold text-muted-foreground"
-          style={{ fontSize: size * 0.36 }}
-        >
+        <span className="font-semibold" style={{ fontSize: size * 0.36 }}>
           ↗
-        </Text>
-      </View>
+        </span>
+      </span>
     );
   }
 
   if (source === null) {
     return (
-      <View
-        accessible={false}
+      <span
         aria-hidden
-        className="items-center justify-center bg-secondary"
+        className="flex items-center justify-center bg-secondary text-secondary-foreground"
         style={{ width: size, height: size, borderRadius }}
       >
-        <Text
-          className="font-bold text-secondary-foreground"
-          style={{ fontSize: size * 0.36 }}
-        >
+        <span className="font-bold" style={{ fontSize: size * 0.36 }}>
           {getLinkMonogram(widget)}
-        </Text>
-      </View>
+        </span>
+      </span>
     );
   }
 
   if (isCustom && widget.image) {
     return (
-      <View
-        accessible={false}
+      <span
         aria-hidden
         className="overflow-hidden bg-muted"
         style={{ width: size, height: size, borderRadius }}
       >
-        <Image
+        <img
+          alt=""
+          className="object-cover"
+          draggable={false}
           onError={() => handleError(source)}
-          resizeMode="cover"
-          source={{ uri: source }}
+          src={source}
           style={{
             width: size,
             height: size,
-            transform: [
-              { scale: widget.image.scale },
-              { translateX: widget.image.offsetX * size },
-              { translateY: widget.image.offsetY * size },
-            ],
+            transform: `scale(${widget.image.scale}) translate(${widget.image.offsetX * size}px, ${widget.image.offsetY * size}px)`,
           }}
         />
-      </View>
+      </span>
     );
   }
 
   if (fill) {
     return (
-      <View
-        accessible={false}
+      <span
         aria-hidden
         className="overflow-hidden bg-muted"
         style={{ width: size, height: size, borderRadius }}
       >
-        <Image
+        <img
+          alt=""
+          className="h-full w-full object-cover"
+          draggable={false}
           onError={() => handleError(source)}
-          resizeMode="cover"
-          source={{ uri: source }}
-          style={{ width: size, height: size }}
+          src={source}
         />
-      </View>
+      </span>
     );
   }
 
   return (
-    <View
-      accessible={false}
+    <span
       aria-hidden
-      className="items-center justify-center border border-border bg-muted"
+      className="flex items-center justify-center border border-border bg-muted"
       style={{ width: size, height: size, borderRadius }}
     >
-      <Image
+      <img
+        alt=""
+        className="object-contain"
+        draggable={false}
         onError={() => handleError(source)}
-        resizeMode="contain"
-        source={{ uri: source }}
+        src={source}
         style={{ width: size * 0.9, height: size * 0.9 }}
       />
-    </View>
+    </span>
   );
 }

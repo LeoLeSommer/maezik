@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useEffect, useState } from "react";
 
 import { INITIAL_WIDGETS } from "@/features/home/helpers/homeSeed";
@@ -14,15 +16,19 @@ import {
   type WidgetMap,
   type YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
+import useHydrated from "@/shared/hooks/useHydrated";
 
 export default function useHomeWidgets() {
+  const hydrated = useHydrated();
   const [widgets, setWidgets] = useState<WidgetMap>(
     () => loadWidgets() ?? INITIAL_WIDGETS,
   );
 
   useEffect(() => {
-    saveWidgets(widgets);
-  }, [widgets]);
+    if (hydrated) {
+      saveWidgets(widgets);
+    }
+  }, [hydrated, widgets]);
 
   const updateWidgetText = useCallback((cardId: string, text: string) => {
     setWidgets((current) => setWidgetText(current, cardId, text));

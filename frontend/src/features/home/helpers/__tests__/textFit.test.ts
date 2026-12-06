@@ -10,7 +10,6 @@ import {
   resolveFitSize,
   shrinkFitSize,
   stepFit,
-  WIDGET_LINE_HEIGHT_RATIO,
 } from "@/features/home/helpers/textFit";
 
 describe("clampFontSize", () => {
@@ -132,7 +131,7 @@ describe("getWidgetTextStyle", () => {
     const style = getWidgetTextStyle(24, color);
 
     expect(style.fontSize).toBe(24);
-    expect(style.lineHeight).toBe(24 * WIDGET_LINE_HEIGHT_RATIO);
+    expect(style.lineHeight).toBe("28.8px");
     expect(style.color).toBe(color);
   });
 

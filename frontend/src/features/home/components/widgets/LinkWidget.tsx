@@ -1,13 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
 
 import LinkIcon from "@/features/home/components/widgets/LinkIcon";
 import type { CardSize } from "@/features/home/helpers/gridLayout";
@@ -17,7 +11,6 @@ import {
   normalizeLinkUrl,
 } from "@/features/home/helpers/linkWidget";
 import type { LinkWidgetData } from "@/features/home/helpers/widgets";
-import useTheme from "@/shared/hooks/useTheme";
 
 const FALLBACK_ICON_SIZE = 44;
 const SQUARE_ICON_RATIO = 0.5;
@@ -48,8 +41,8 @@ export default function LinkWidget({
   contentHeight = 0,
 }: LinkWidgetProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const urlRef = useRef<TextInput>(null);
+  const urlRef = useRef<HTMLInputElement>(null);
+  const labelRef = useRef<HTMLTextAreaElement>(null);
   const url = normalizeLinkUrl(widget.url);
   const host = getLinkHost(widget.url);
   const label = getLinkLabel(widget);
@@ -60,11 +53,6 @@ export default function LinkWidget({
   const isSquare = size === "2x2";
   const isIconOnly = size === "1x1";
   const allowsMultilineLabel = isWide || isTall;
-  const [labelContentHeight, setLabelContentHeight] = useState(0);
-  const labelHeight = Math.min(
-    Math.max(labelContentHeight, LABEL_LINE_HEIGHT),
-    LABEL_LINE_HEIGHT * LABEL_MAX_LINES,
-  );
   const iconSize =
     shortSide > 0
       ? isSquare
@@ -80,12 +68,30 @@ export default function LinkWidget({
     urlRef.current?.focus();
   }, [focusUrlRequest]);
 
+  const resizeLabel = useCallback(() => {
+    const element = labelRef.current;
+
+    if (!element) {
+      return;
+    }
+
+    element.style.height = "auto";
+    element.style.height = `${Math.min(
+      element.scrollHeight,
+      LABEL_LINE_HEIGHT * LABEL_MAX_LINES,
+    )}px`;
+  }, []);
+
+  useEffect(() => {
+    resizeLabel();
+  }, [resizeLabel, widget.label]);
+
   const handleOpen = useCallback(() => {
     if (url === "") {
       return;
     }
 
-    void Linking.openURL(url).catch(() => {});
+    window.open(url, "_blank", "noopener,noreferrer");
   }, [url]);
 
   const icon = (
@@ -93,136 +99,121 @@ export default function LinkWidget({
   );
   const iconElement =
     editing && onPressImage && size !== "1x1" ? (
-      <Pressable
-        accessibilityLabel={t("home.linkWidgetImageLabel")}
-        accessibilityRole="button"
-        className="active:opacity-60"
-        onPress={onPressImage}
+      <button
+        aria-label={t("home.linkWidgetImageLabel")}
+        className="transition active:opacity-60"
+        onClick={onPressImage}
+        type="button"
       >
         {icon}
-      </Pressable>
+      </button>
     ) : (
       icon
     );
 
   const arrow = !isEmpty ? (
-    <Text aria-hidden className="text-lg font-semibold text-muted-foreground">
+    <span aria-hidden className="text-lg font-semibold text-muted-foreground">
       ↗
-    </Text>
+    </span>
   ) : null;
 
   const textBlock = editing ? (
-    <View className="gap-1">
+    <div className="flex flex-col gap-1">
       {allowsMultilineLabel ? (
-        <Text
-          accessibilityElementsHidden
-          aria-hidden
-          className="text-base font-semibold"
-          importantForAccessibility="no-hide-descendants"
-          onLayout={(event) => {
-            const nextHeight = event.nativeEvent.layout.height;
-
-            setLabelContentHeight((current) =>
-              current === nextHeight ? current : nextHeight,
-            );
+        <textarea
+          ref={labelRef}
+          aria-label={t("home.linkWidgetTitleLabel")}
+          className="w-full resize-none overflow-y-auto bg-transparent p-0 text-base font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          onChange={(event) =>
+            onChangeLink({ ...widget, label: event.target.value })
+          }
+          onFocus={onFocus}
+          placeholder={t("home.linkWidgetTitlePlaceholder")}
+          rows={1}
+          value={widget.label}
+        />
+      ) : (
+        <input
+          aria-label={t("home.linkWidgetTitleLabel")}
+          className="w-full bg-transparent p-0 text-base font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          onChange={(event) =>
+            onChangeLink({ ...widget, label: event.target.value })
+          }
+          onFocus={onFocus}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              urlRef.current?.focus();
+            }
           }}
-          pointerEvents="none"
-          style={styles.labelMeasure}
-        >
-          {widget.label === ""
-            ? t("home.linkWidgetTitlePlaceholder")
-            : widget.label}
-        </Text>
-      ) : null}
+          placeholder={t("home.linkWidgetTitlePlaceholder")}
+          type="text"
+          value={widget.label}
+        />
+      )}
 
-      <TextInput
-        accessibilityLabel={t("home.linkWidgetTitleLabel")}
-        className="p-0 text-base font-semibold text-foreground outline-none"
-        cursorColor={colors.primary}
-        multiline={allowsMultilineLabel}
-        onChangeText={(nextLabel) =>
-          onChangeLink({ ...widget, label: nextLabel })
+      <input
+        ref={urlRef}
+        aria-label={t("home.linkWidgetUrlLabel")}
+        autoCapitalize="off"
+        autoCorrect="off"
+        className="w-full bg-transparent p-0 text-xs font-medium text-muted-foreground outline-none placeholder:text-muted-foreground"
+        onChange={(event) =>
+          onChangeLink({ ...widget, url: event.target.value })
         }
         onFocus={onFocus}
-        onSubmitEditing={() => urlRef.current?.focus()}
-        placeholder={t("home.linkWidgetTitlePlaceholder")}
-        placeholderTextColor={colors.mutedForeground}
-        returnKeyType="next"
-        selectionColor={colors.primary}
-        style={[styles.input, allowsMultilineLabel && { height: labelHeight }]}
-        value={widget.label}
-      />
-
-      <TextInput
-        ref={urlRef}
-        accessibilityLabel={t("home.linkWidgetUrlLabel")}
-        autoCapitalize="none"
-        autoCorrect={false}
-        className="p-0 text-xs font-medium text-muted-foreground outline-none"
-        cursorColor={colors.primary}
-        keyboardType="url"
-        onChangeText={(nextUrl) => onChangeLink({ ...widget, url: nextUrl })}
-        onFocus={onFocus}
         placeholder={t("home.linkWidgetUrlPlaceholder")}
-        placeholderTextColor={colors.mutedForeground}
-        returnKeyType="done"
-        selectionColor={colors.primary}
-        style={styles.input}
-        underlineColorAndroid="transparent"
+        spellCheck={false}
+        type="url"
         value={widget.url}
       />
-    </View>
+    </div>
   ) : isEmpty ? (
-    <View className="gap-1">
-      <Text className="text-sm font-semibold text-muted-foreground">
+    <div className="flex flex-col gap-1">
+      <span className="text-sm font-semibold text-muted-foreground">
         {t("home.linkWidgetEmpty")}
-      </Text>
-      <Text className="text-xs text-muted-foreground">
+      </span>
+      <span className="text-xs text-muted-foreground">
         {t("home.linkWidgetEmptyHint")}
-      </Text>
-    </View>
+      </span>
+    </div>
   ) : (
-    <View className="gap-1">
-      <Text
-        className="text-base font-semibold text-foreground"
-        numberOfLines={allowsMultilineLabel ? LABEL_MAX_LINES : 1}
+    <div className="flex flex-col gap-1">
+      <span
+        className={`text-base font-semibold text-foreground ${
+          allowsMultilineLabel ? "line-clamp-3" : "truncate"
+        }`}
       >
         {label}
-      </Text>
+      </span>
       {host !== "" && host !== label ? (
-        <Text
-          className="text-xs font-medium text-muted-foreground"
-          numberOfLines={1}
-        >
+        <span className="truncate text-xs font-medium text-muted-foreground">
           {host}
-        </Text>
+        </span>
       ) : null}
-    </View>
+    </div>
   );
 
   const body = isIconOnly ? (
-    <View className="flex-1 items-center justify-center">{iconElement}</View>
+    <div className="flex flex-1 items-center justify-center">{iconElement}</div>
   ) : isWide ? (
-    <View className="flex-1 flex-row items-stretch gap-3">
+    <div className="flex flex-1 items-stretch gap-3">
       {iconElement}
-
-      <View className="flex-1 justify-center">{textBlock}</View>
-    </View>
+      <div className="flex flex-1 flex-col justify-center">{textBlock}</div>
+    </div>
   ) : isTall ? (
-    <View className="flex-1 justify-between">
+    <div className="flex flex-1 flex-col justify-between gap-2">
       {iconElement}
-
       {textBlock}
-    </View>
+    </div>
   ) : (
-    <View className="flex-1 justify-between">
-      <View className="flex-row items-start justify-between">
+    <div className="flex flex-1 flex-col justify-between gap-2">
+      <div className="flex items-start justify-between">
         {iconElement}
         {arrow}
-      </View>
-
+      </div>
       {textBlock}
-    </View>
+    </div>
   );
 
   if (editing || isEmpty) {
@@ -230,28 +221,13 @@ export default function LinkWidget({
   }
 
   return (
-    <Pressable
-      accessibilityLabel={t("home.linkWidgetOpen", { name: label })}
-      accessibilityRole="link"
-      className="flex-1 active:opacity-60"
-      onPress={handleOpen}
+    <button
+      aria-label={t("home.linkWidgetOpen", { name: label })}
+      className="flex h-full w-full flex-1 text-left transition active:opacity-60"
+      onClick={handleOpen}
+      type="button"
     >
       {body}
-    </Pressable>
+    </button>
   );
 }
-
-const styles = StyleSheet.create({
-  input: {
-    padding: 0,
-    margin: 0,
-    backgroundColor: "transparent",
-  },
-  labelMeasure: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    opacity: 0,
-  },
-});

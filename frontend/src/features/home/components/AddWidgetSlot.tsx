@@ -1,13 +1,8 @@
-import { useEffect } from "react";
+"use client";
+
+import { Plus } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
-import { Path, Svg } from "react-native-svg";
 
 import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
 import {
@@ -15,12 +10,14 @@ import {
   type AddWidgetType,
 } from "@/features/home/helpers/addWidget";
 import type { Rect } from "@/features/home/helpers/gridLayout";
-import { Menu, MenuItem, MenuItemLabel } from "@/shared/components/ui/menu";
-import useTheme from "@/shared/hooks/useTheme";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 
-const SPRING = { damping: 20, stiffness: 220, mass: 0.8 };
 const SLOT_CLASSNAME =
-  "flex-1 items-center justify-center rounded-3xl border-2 border-dashed border-primary/25 bg-primary/5 active:scale-[0.98] active:bg-primary/10 web:cursor-pointer web:hover:border-primary/40 web:hover:bg-primary/10";
+  "flex h-full w-full cursor-pointer items-center justify-center rounded-3xl border-2 border-dashed border-primary/25 bg-primary/5 transition hover:border-primary/40 hover:bg-primary/10 active:scale-[0.98]";
 
 export type AddWidgetSlotProps = {
   rect: Rect;
@@ -36,100 +33,72 @@ export default function AddWidgetSlot({
   onSelect,
 }: AddWidgetSlotProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const x = useSharedValue(rect.x);
-  const y = useSharedValue(rect.y);
-  const width = useSharedValue(rect.width);
-  const height = useSharedValue(rect.height);
-
-  useEffect(() => {
-    x.value = withSpring(rect.x, SPRING);
-    y.value = withSpring(rect.y, SPRING);
-    width.value = withSpring(rect.width, SPRING);
-    height.value = withSpring(rect.height, SPRING);
-  }, [height, rect.height, rect.width, rect.x, rect.y, width, x, y]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    width: width.value,
-    height: height.value,
-    transform: [{ translateX: x.value }, { translateY: y.value }],
-  }));
-
+  const [open, setOpen] = useState(false);
   const slotFace = (
-    <View className="h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-      <Svg fill="none" height={32} viewBox="0 0 24 24" width={32}>
-        <Path
-          d="M12 5v14M5 12h14"
-          stroke={colors.primary}
-          strokeLinecap="round"
-          strokeWidth={1.5}
-        />
-      </Svg>
-    </View>
+    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <Plus className="size-8" strokeWidth={1.5} />
+    </span>
   );
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(160)}
-      style={[styles.slot, animatedStyle]}
+    <div
+      className="absolute left-0 top-0 transition-[width,height,transform] duration-200 ease-out"
+      style={{
+        width: rect.width,
+        height: rect.height,
+        transform: `translate(${rect.x}px, ${rect.y}px)`,
+      }}
     >
       {compact ? (
-        <Pressable
-          accessibilityLabel={t("home.addWidget")}
-          accessibilityRole="button"
+        <button
+          aria-label={t("home.addWidget")}
           className={SLOT_CLASSNAME}
-          onPress={onPressAdd}
+          onClick={onPressAdd}
+          type="button"
         >
           {slotFace}
-        </Pressable>
+        </button>
       ) : (
-        <Menu
-          offset={8}
-          placement="bottom left"
-          trigger={(triggerProps, state) => (
-            <Pressable
-              {...triggerProps}
-              accessibilityLabel={t("home.addWidget")}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: state.open }}
-              className={`${SLOT_CLASSNAME} ${
-                state.open ? "bg-primary/10" : ""
-              }`}
-            >
-              {slotFace}
-            </Pressable>
-          )}
-        >
-          {ADD_WIDGET_OPTIONS.map((option) => (
-            <MenuItem
-              key={option.type}
-              textValue={t(option.labelKey)}
-              onPress={() => onSelect(option.type)}
-            >
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface">
-                <WidgetTypeIcon type={option.type} />
-              </View>
-
-              <View className="flex-1">
-                <MenuItemLabel className="text-sm font-semibold">
-                  {t(option.labelKey)}
-                </MenuItemLabel>
-                <Text className="text-xs text-muted-foreground">
-                  {t(option.hintKey)}
-                </Text>
-              </View>
-            </MenuItem>
-          ))}
-        </Menu>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            render={
+              <button
+                aria-expanded={open}
+                aria-label={t("home.addWidget")}
+                className={SLOT_CLASSNAME}
+                type="button"
+              >
+                {slotFace}
+              </button>
+            }
+          />
+          <PopoverContent align="start" className="w-80 p-2">
+            {ADD_WIDGET_OPTIONS.map((option) => (
+              <button
+                key={option.type}
+                className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent"
+                onClick={() => {
+                  setOpen(false);
+                  onSelect(option.type);
+                }}
+                type="button"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-surface-foreground">
+                  <WidgetTypeIcon type={option.type} />
+                </span>
+                <span className="flex flex-1 flex-col">
+                  <span className="text-sm font-semibold text-foreground">
+                    {t(option.labelKey)}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {t(option.hintKey)}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
       )}
-    </Animated.View>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  slot: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-  },
-});

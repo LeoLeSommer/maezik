@@ -1,5 +1,7 @@
+"use client";
+
+import { SquarePlay } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, Text, View } from "react-native";
 
 import type { YoutubeWidgetData } from "@/features/home/helpers/widgets";
 import {
@@ -19,52 +21,50 @@ export default function YoutubeWidget({ widget, editing }: YoutubeWidgetProps) {
   const videoId = getYoutubeVideoId(widget.url);
 
   if (editing) {
+    if (videoId === "") {
+      return (
+        <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl bg-muted px-3 text-center">
+          <SquarePlay
+            className="size-6 text-muted-foreground"
+            strokeWidth={1.8}
+          />
+          <span className="text-xs text-muted-foreground">
+            {widget.url === ""
+              ? t("home.youtubeWidgetEmptyHint")
+              : t("home.youtubeWidgetInvalid")}
+          </span>
+        </div>
+      );
+    }
+
     return (
-      <View className="flex-1">
-        {videoId === "" ? (
-          <View className="flex-1 items-center justify-center rounded-xl bg-muted px-3">
-            <Text className="text-center text-xs text-muted-foreground">
-              {widget.url === ""
-                ? t("home.youtubeWidgetEmptyHint")
-                : t("home.youtubeWidgetInvalid")}
-            </Text>
-          </View>
-        ) : (
-          <View className="flex-1 overflow-hidden rounded-xl bg-black">
-            <Image
-              accessibilityLabel={t("home.youtubeWidgetPreviewLabel")}
-              resizeMode="cover"
-              source={{ uri: getYoutubeThumbnailUrl(videoId) }}
-              style={styles.thumbnail}
-            />
-          </View>
-        )}
-      </View>
+      <div className="flex-1 overflow-hidden rounded-xl bg-black">
+        <img
+          alt={t("home.youtubeWidgetPreviewLabel")}
+          className="h-full w-full object-cover"
+          draggable={false}
+          src={getYoutubeThumbnailUrl(videoId)}
+        />
+      </div>
     );
   }
 
   if (videoId === "") {
     return (
-      <View className="flex-1 items-center justify-center gap-1 bg-muted px-2">
-        <Text className="text-sm font-semibold text-muted-foreground">
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 bg-muted px-2 text-center">
+        <span className="text-sm font-semibold text-muted-foreground">
           {t("home.youtubeWidgetEmpty")}
-        </Text>
-        <Text className="text-center text-xs text-muted-foreground">
+        </span>
+        <span className="text-xs text-muted-foreground">
           {t("home.youtubeWidgetEmptyHint")}
-        </Text>
-      </View>
+        </span>
+      </div>
     );
   }
 
   return (
-    <View className="flex-1 bg-black">
+    <div className="flex-1 bg-black">
       <YoutubeEmbed key={videoId} videoId={videoId} />
-    </View>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  thumbnail: {
-    flex: 1,
-  },
-});

@@ -1,34 +1,18 @@
-import * as ImagePicker from "expo-image-picker";
-
-import { persistVideo } from "@/features/home/helpers/persistVideo";
+import { pickFile } from "@/lib/dom/pickFile";
+import { saveMedia } from "@/lib/storage/mediaStore";
 
 export type PickedVideo = {
   uri: string;
 };
 
 export async function pickVideoAsync(): Promise<PickedVideo | null> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const file = await pickFile("video/*");
 
-  if (!permission.granted) {
+  if (!file) {
     return null;
   }
 
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["videos"],
-    quality: 1,
-  });
+  const uri = await saveMedia(file);
 
-  if (result.canceled) {
-    return null;
-  }
-
-  const [asset] = result.assets;
-
-  if (!asset) {
-    return null;
-  }
-
-  const uri = await persistVideo(asset.uri, asset.fileName ?? "video.mp4");
-
-  return { uri };
+  return uri === "" ? null : { uri };
 }

@@ -1,6 +1,6 @@
-// https://docs.expo.dev/guides/using-eslint/
-const { defineConfig } = require("eslint/config");
-const expoConfig = require("eslint-config-expo/flat");
+const { defineConfig, globalIgnores } = require("eslint/config");
+const nextVitals = require("eslint-config-next/core-web-vitals");
+const nextTypescript = require("eslint-config-next/typescript");
 const boundaries = require("eslint-plugin-boundaries");
 const checkFile = require("eslint-plugin-check-file");
 const react = require("eslint-plugin-react");
@@ -62,9 +62,21 @@ const BOUNDARIES_POLICIES = [
 ];
 
 module.exports = defineConfig([
-  expoConfig,
+  ...nextVitals,
+  ...nextTypescript,
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "dist/**",
+    "coverage/**",
+    "next-env.d.ts",
+  ]),
   {
-    ignores: ["dist/*"],
+    files: ["*.config.js", "eslint.config.js", "jest.config.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
   },
   {
     files: ["src/**/*.tsx"],
@@ -108,6 +120,12 @@ module.exports = defineConfig([
         "error",
         { default: "disallow", policies: BOUNDARIES_POLICIES },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "@next/next/no-img-element": "off",
     },
   },
 ]);

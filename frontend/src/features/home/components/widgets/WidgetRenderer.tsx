@@ -1,8 +1,9 @@
+"use client";
+
 import type { CardSize } from "@/features/home/helpers/gridLayout";
 import type {
   HomeWidget,
   LinkWidgetData,
-  VideoWidgetData,
 } from "@/features/home/helpers/widgets";
 
 import LinkWidget from "./LinkWidget";
@@ -16,7 +17,6 @@ export type WidgetRendererProps = {
   editing: boolean;
   onChangeText: (text: string) => void;
   onChangeLink: (link: LinkWidgetData) => void;
-  onChangeVideo?: (video: VideoWidgetData) => void;
   onFocusWidget?: () => void;
   onFittedFontSize?: (fontSize: number) => void;
   onPressImage?: () => void;
@@ -34,7 +34,6 @@ export default function WidgetRenderer({
   editing,
   onChangeText,
   onChangeLink,
-  onChangeVideo,
   onFocusWidget,
   onFittedFontSize,
   onPressImage,
@@ -74,14 +73,7 @@ export default function WidgetRenderer({
         />
       );
     case "video":
-      return (
-        <VideoWidget
-          key={widget.uri}
-          contentWidth={contentWidth}
-          editing={editing}
-          widget={widget}
-        />
-      );
+      return <VideoWidget key={widget.uri} editing={editing} widget={widget} />;
     case "youtube":
       return <YoutubeWidget editing={editing} widget={widget} />;
   }

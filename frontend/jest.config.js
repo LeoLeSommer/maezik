@@ -1,17 +1,17 @@
-module.exports = {
-  preset: "jest-expo",
+const nextJest = require("next/jest");
+
+const createJestConfig = nextJest({ dir: "./" });
+
+const customJestConfig = {
   setupFilesAfterEnv: ["<rootDir>/test/setup.ts"],
   testMatch: [
     "<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}",
     "<rootDir>/__tests__/**/*.test.{ts,tsx}",
   ],
+  testEnvironment: "node",
   moduleNameMapper: {
-    "^@/assets/(.*)$": "<rootDir>/assets/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
   },
-  transformIgnorePatterns: [
-    "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|native-base|react-native-svg|@gluestack-ui/.*|nativewind|react-native-css))",
-  ],
   collectCoverageFrom: [
     "src/lib/**/*.ts",
     "src/features/**/helpers/**/*.ts",
@@ -25,3 +25,5 @@ module.exports = {
   clearMocks: true,
   restoreMocks: true,
 };
+
+module.exports = createJestConfig(customJestConfig);

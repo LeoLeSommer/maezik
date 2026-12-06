@@ -1,6 +1,6 @@
+"use client";
+
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
-import { WebView } from "react-native-webview";
 
 import { getYoutubeEmbedUrl } from "@/features/home/helpers/youtube";
 
@@ -12,22 +12,12 @@ export default function YoutubeEmbed({ videoId }: YoutubeEmbedProps) {
   const { t } = useTranslation();
 
   return (
-    <WebView
-      accessibilityLabel={t("home.youtubeWidgetPlayerLabel")}
-      allowsFullscreenVideo
-      allowsInlineMediaPlayback
-      javaScriptEnabled
-      mediaPlaybackRequiresUserAction
-      originWhitelist={["*"]}
-      source={{ uri: getYoutubeEmbedUrl(videoId) }}
-      style={styles.webview}
+    <iframe
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+      className="h-full w-full border-0"
+      src={getYoutubeEmbedUrl(videoId)}
+      title={t("home.youtubeWidgetPlayerLabel")}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  webview: {
-    flex: 1,
-    backgroundColor: "#000000",
-  },
-});

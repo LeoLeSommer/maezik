@@ -1,5 +1,6 @@
+"use client";
+
 import { useTranslation } from "react-i18next";
-import { Pressable, Text, View } from "react-native";
 
 import { pickContrastColor } from "@/shared/helpers/themeColor";
 import { getTint, type TintId } from "@/shared/helpers/themeTokens";
@@ -22,33 +23,25 @@ export default function TintSwatch({
   const color = tint[mode];
 
   return (
-    <Pressable
-      accessibilityLabel={t(tint.labelKey)}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded-full active:scale-90"
+    <button
+      aria-label={t(tint.labelKey)}
+      aria-pressed={selected}
+      className="flex h-11 w-11 items-center justify-center rounded-full transition active:scale-90"
+      onClick={onPress}
+      type="button"
     >
-      <View
-        className={`h-11 w-11 items-center justify-center rounded-full border-2 ${
-          selected ? "border-primary" : "border-transparent"
+      <span
+        className={`flex h-11 w-11 items-center justify-center rounded-full border-2 ${
+          selected ? "border-ring" : "border-transparent"
         }`}
       >
-        <View
-          style={{ backgroundColor: color }}
-          className="h-8 w-8 items-center justify-center rounded-full"
+        <span
+          className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+          style={{ backgroundColor: color, color: pickContrastColor(color) }}
         >
-          {selected ? (
-            <Text
-              aria-hidden
-              style={{ color: pickContrastColor(color) }}
-              className="text-sm font-bold"
-            >
-              ✓
-            </Text>
-          ) : null}
-        </View>
-      </View>
-    </Pressable>
+          {selected ? "✓" : null}
+        </span>
+      </span>
+    </button>
   );
 }

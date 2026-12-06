@@ -12,8 +12,8 @@
   names only.
 - Do not add a dependency, bump a version, or rewrite a lockfile without asking
   first.
-- Do not edit generated artifacts (`frontend/ios/`, `frontend/android/`,
-  lockfiles) unless the task is about them.
+- Do not edit generated artifacts (`frontend/.next/`, lockfiles) unless the
+  task is about them.
 - Do not create summary, report, or notes files unless asked; answer in chat.
 
 ## Change discipline
@@ -70,16 +70,19 @@
 
 ## Layout
 
-- `frontend/` — Expo / React Native app. See `frontend/AGENTS.md`.
+- `frontend/` — Next.js web app (App Router, shadcn/ui, Tailwind v4). See
+  `frontend/AGENTS.md`.
 - `tests/` — not scaffolded yet. Cross-cutting E2E suites will live here
-  (Maestro mobile/web, Hurl API) once a device journey or backend exists.
+  (Maestro web, Hurl API) once a user journey or backend exists.
 
 ## Test commands
 
 Run these from the repository root:
 
-- `npm run test:frontend` — frontend Jest unit tests (fast, no device)
-- `npm run lint:frontend` — ESLint via `expo lint`
+- `npm run dev:frontend` — start the Next.js dev server
+- `npm run build:frontend` — production build
+- `npm run test:frontend` — frontend Jest unit tests
+- `npm run lint:frontend` — ESLint
 - `npm run typecheck:frontend` — TypeScript via `tsc --noEmit`
 - `npm run format:frontend` — rewrite files with Prettier
 - `npm run format:frontend:check` — verify formatting without writing
@@ -90,19 +93,19 @@ root commands.
 
 ## Validation before finishing
 
-- Frontend change: from `frontend/`, run `npx expo lint`, `npx tsc --noEmit`,
-  `npm run format:check`, and `npm test`. From the root, run
+- Frontend change: from `frontend/`, run `npm run lint`, `npx tsc --noEmit`,
+  `npm run format:check`, `npm test`, and `npm run build`. From the root, run
   `npm run test:frontend` and `npm run format:frontend:check`.
 - When the E2E harness exists, run the affected flow before the full suite.
 
 ## Test placement
 
 - Jest unit tests stay colocated in `__tests__/` folders under
-  `frontend/src/lib`, `frontend/src/features`, and `frontend/src/shared`. Never
-  under `frontend/src/app`.
+  `frontend/src/lib`, `frontend/src/features`, `frontend/src/shared`, and
+  `frontend/src/i18n`. Never under `frontend/src/app`.
 - Shared harness code lives in `frontend/test/`.
 - Test files use `*.test.ts` / `*.test.tsx`; test text is English.
-- Maestro flows (when added) stay French because they assert localized UI
+- Maestro web flows (when added) stay French because they assert localized UI
   labels.
 
 ## Plan files

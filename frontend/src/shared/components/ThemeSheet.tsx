@@ -1,18 +1,18 @@
-import { useEffect, useRef } from "react";
+"use client";
+
 import { useTranslation } from "react-i18next";
-import { BackHandler, Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import ThemeModeCard from "@/shared/components/ThemeModeCard";
 import TintSwatch from "@/shared/components/TintSwatch";
+import { Button } from "@/shared/components/ui/button";
 import {
-  BottomSheet,
-  BottomSheetBackdrop,
-  BottomSheetContent,
-  BottomSheetDragIndicator,
-  BottomSheetPortal,
-  type BottomSheetRef,
-} from "@/shared/components/ui/bottomsheet";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
 import { THEMES, TINTS } from "@/shared/helpers/themeTokens";
 import useTheme from "@/shared/hooks/useTheme";
 
@@ -23,91 +23,65 @@ export type ThemeSheetProps = {
 
 export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const { themeId, tintId, setTheme, setTint } = useTheme();
-  const sheetRef = useRef<BottomSheetRef>(null);
-
-  useEffect(() => {
-    if (visible) {
-      sheetRef.current?.open();
-    } else {
-      sheetRef.current?.close();
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible) return;
-
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        onClose();
-        return true;
-      },
-    );
-
-    return () => subscription.remove();
-  }, [visible, onClose]);
+  const { mode, tintId, tints, setMode, setTint } = useTheme();
 
   return (
-    <BottomSheet ref={sheetRef} onClose={onClose}>
-      <BottomSheetPortal
-        backdropComponent={BottomSheetBackdrop}
-        handleComponent={BottomSheetDragIndicator}
-        enablePanDownToClose
-        enableDynamicSizing
+    <Sheet
+      open={visible}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
+      <SheetContent
+        className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4"
+        showCloseButton={false}
+        side="bottom"
       >
-        <BottomSheetContent
-          className="px-5 pt-1"
-          style={{ paddingBottom: Math.max(insets.bottom, 20) }}
-        >
-          <View className="w-full max-w-[520px] self-center">
-            <Text className="text-xl font-semibold text-foreground">
-              {t("theme.title")}
-            </Text>
-            <Text className="mt-1 text-xs leading-4 text-muted-foreground">
-              {t("theme.subtitle")}
-            </Text>
+        <SheetHeader>
+          <SheetTitle>{t("theme.title")}</SheetTitle>
+          <SheetDescription>{t("theme.subtitle")}</SheetDescription>
+        </SheetHeader>
 
-            <View className="mt-5 flex-row flex-wrap justify-between gap-y-3">
-              {THEMES.map((theme) => (
-                <ThemeModeCard
-                  key={theme.id}
-                  selected={theme.id === themeId}
-                  themeId={theme.id}
-                  tintId={tintId}
-                  onPress={() => setTheme(theme.id)}
-                />
-              ))}
-            </View>
+        <div className="grid grid-cols-2 gap-3">
+          {THEMES.map((theme) => (
+            <ThemeModeCard
+              key={theme.id}
+              mode={theme.mode}
+              onPress={() => setMode(theme.mode)}
+              selected={mode === theme.mode}
+              tintId={tints[theme.mode]}
+            />
+          ))}
+        </div>
 
-            <Text className="mt-6 text-sm font-semibold text-foreground">
-              {t("theme.tintLabel")}
-            </Text>
+        <div>
+          <p className="text-sm font-semibold text-foreground">
+            {t("theme.tintLabel")}{" "}
+            <span className="font-normal text-muted-foreground">
+              — {t(mode === "dark" ? "theme.modeDark" : "theme.modeLight")}
+            </span>
+          </p>
 
-            <View className="mt-3 flex-row flex-wrap justify-between gap-y-3">
-              {TINTS.map((tint) => (
-                <TintSwatch
-                  key={tint.id}
-                  selected={tint.id === tintId}
-                  tintId={tint.id}
-                  onPress={() => setTint(tint.id)}
-                />
-              ))}
-            </View>
+          <div className="mt-3 flex flex-wrap justify-between gap-y-3">
+            {TINTS.map((tint) => (
+              <TintSwatch
+                key={tint.id}
+                onPress={() => setTint(tint.id)}
+                selected={tint.id === tintId}
+                tintId={tint.id}
+              />
+            ))}
+          </div>
+        </div>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={onClose}
-              className="mt-6 h-12 items-center justify-center rounded-2xl bg-muted active:scale-[0.99]"
-            >
-              <Text className="text-sm font-semibold text-foreground">
-                {t("theme.close")}
-              </Text>
-            </Pressable>
-          </View>
-        </BottomSheetContent>
-      </BottomSheetPortal>
-    </BottomSheet>
+        <SheetFooter>
+          <Button onClick={onClose} type="button" variant="outline">
+            {t("theme.close")}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

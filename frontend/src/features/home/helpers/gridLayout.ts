@@ -321,8 +321,6 @@ export function resolveTargetCell(
   columns: number,
   spanWidth: number,
 ): Cell {
-  "worklet";
-
   const step = cellSize + gap;
 
   if (step <= 0) {
