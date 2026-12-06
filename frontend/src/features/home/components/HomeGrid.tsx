@@ -2,12 +2,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
   type ScrollView,
+  type ViewStyle,
 } from "react-native";
 import Animated, {
   useAnimatedRef,
@@ -58,6 +60,11 @@ import WidgetToolbar, {
 
 const BOTTOM_CONTROLS_CLEARANCE = 120;
 const TOOLBAR_GAP = 8;
+/* react-native-web supports sticky positioning, but React Native types do not. */
+const stickyProfileStyle =
+  Platform.OS === "web"
+    ? ({ position: "sticky", top: 0 } as unknown as ViewStyle)
+    : undefined;
 
 export default function HomeGrid() {
   const { t } = useTranslation();
@@ -589,11 +596,14 @@ export default function HomeGrid() {
               }}
             >
               <View
-                style={{
-                  width: homeLayout.profileWidth,
-                  paddingTop: metrics.padding,
-                  zIndex: 10,
-                }}
+                style={[
+                  {
+                    width: homeLayout.profileWidth,
+                    paddingTop: metrics.padding,
+                    zIndex: 10,
+                  },
+                  stickyProfileStyle,
+                ]}
               >
                 {profileCard}
               </View>
