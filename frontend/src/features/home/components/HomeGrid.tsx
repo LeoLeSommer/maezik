@@ -569,6 +569,8 @@ export default function HomeGrid() {
             <>
               <View
                 style={{
+                  width: homeLayout.profileWidth + metrics.padding * 2,
+                  alignSelf: "center",
                   paddingHorizontal: metrics.padding,
                   paddingTop: metrics.padding,
                   zIndex: 10,

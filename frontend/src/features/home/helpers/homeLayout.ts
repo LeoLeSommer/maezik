@@ -1,12 +1,19 @@
 import { MaxContentWidth } from "@/constants/theme";
 import {
+  getVisualCellSize,
+  getVisualSpanSize,
   GRID_BREAKPOINT,
+  GRID_GAP,
   GRID_PADDING,
 } from "@/features/home/helpers/gridLayout";
 
 export const PAGE_MAX_WIDTH = 1200;
-export const PROFILE_MIN_WIDTH = 260;
-export const PROFILE_MAX_WIDTH = 380;
+
+const PROFILE_VISUAL_SPAN = 2;
+const GRID_VISUAL_SPAN = 4;
+const WIDE_VISUAL_SPAN = PROFILE_VISUAL_SPAN + GRID_VISUAL_SPAN;
+const WIDE_VISUAL_GAPS =
+  Math.max(0, PROFILE_VISUAL_SPAN - 1) + Math.max(0, GRID_VISUAL_SPAN - 1);
 
 export type HomeLayout = {
   compact: boolean;
@@ -20,28 +27,35 @@ export function getHomeLayout(windowWidth: number): HomeLayout {
 
   if (safeWidth < GRID_BREAKPOINT) {
     const contentWidth = Math.min(safeWidth, MaxContentWidth);
+    const visualCellSize = getVisualCellSize(contentWidth, PROFILE_VISUAL_SPAN);
 
     return {
       compact: true,
       pageWidth: contentWidth,
       gridWidth: contentWidth,
-      profileWidth: Math.max(0, contentWidth - GRID_PADDING * 2),
+      profileWidth: getVisualSpanSize(visualCellSize, PROFILE_VISUAL_SPAN),
     };
   }
 
-  const pageWidth = Math.min(
+  const pageWidthBudget = Math.min(
     Math.max(0, safeWidth - GRID_PADDING * 2),
     PAGE_MAX_WIDTH,
   );
-  const profileWidth = Math.min(
-    PROFILE_MAX_WIDTH,
-    Math.max(PROFILE_MIN_WIDTH, pageWidth * 0.3),
+  const visualCellSize = Math.max(
+    0,
+    Math.floor(
+      (pageWidthBudget - GRID_PADDING * 2 - GRID_GAP * WIDE_VISUAL_GAPS) /
+        WIDE_VISUAL_SPAN,
+    ),
   );
+  const profileWidth = getVisualSpanSize(visualCellSize, PROFILE_VISUAL_SPAN);
+  const gridWidth =
+    GRID_PADDING * 2 + getVisualSpanSize(visualCellSize, GRID_VISUAL_SPAN);
 
   return {
     compact: false,
-    pageWidth,
-    gridWidth: Math.max(0, pageWidth - profileWidth),
+    pageWidth: profileWidth + gridWidth,
+    gridWidth,
     profileWidth,
   };
 }

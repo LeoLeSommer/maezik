@@ -85,6 +85,28 @@ export function getColumnCount(windowWidth: number): number {
   return windowWidth >= GRID_BREAKPOINT ? 8 : 4;
 }
 
+export function getVisualCellSize(
+  contentWidth: number,
+  visualColumns: number,
+): number {
+  const safeColumns = Math.max(1, visualColumns);
+  const availableWidth =
+    Math.max(0, contentWidth) - GRID_PADDING * 2 - GRID_GAP * (safeColumns - 1);
+
+  return Math.max(0, Math.floor(availableWidth / safeColumns));
+}
+
+export function getVisualSpanSize(
+  visualCellSize: number,
+  visualColumns: number,
+): number {
+  if (visualColumns <= 0) {
+    return 0;
+  }
+
+  return visualColumns * visualCellSize + (visualColumns - 1) * GRID_GAP;
+}
+
 export function getGridMetrics(
   windowWidth: number,
   maxContentWidth: number = windowWidth,
@@ -93,12 +115,7 @@ export function getGridMetrics(
   const columns = getColumnCount(safeWidth);
   const contentWidth = Math.min(safeWidth, Math.max(0, maxContentWidth));
   const visualColumns = columns / 2;
-  const availableWidth =
-    contentWidth - GRID_PADDING * 2 - GRID_GAP * (visualColumns - 1);
-  const visualCellSize = Math.max(
-    0,
-    Math.floor(availableWidth / visualColumns),
-  );
+  const visualCellSize = getVisualCellSize(contentWidth, visualColumns);
   const cellSize = Math.max(0, (visualCellSize - GRID_GAP) / 2);
 
   return {
