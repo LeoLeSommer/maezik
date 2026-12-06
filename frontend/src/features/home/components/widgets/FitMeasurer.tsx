@@ -15,6 +15,7 @@ import {
   stepFit,
   type FitBounds,
 } from "@/features/home/helpers/textFit";
+import useTheme from "@/shared/hooks/useTheme";
 
 const FIT_SAFETY_MARGIN = 1;
 const WORD_PROBE_WIDTH = 1200;
@@ -49,6 +50,7 @@ export default function FitMeasurer({
   allowGrowth,
   onSettled,
 }: FitMeasurerProps) {
+  const { colors } = useTheme();
   const longestWord = getLongestWord(text);
   const measuredText = getMeasuredText(text, editing);
   const [candidate, setCandidate] = useState<number | null>(null);
@@ -230,7 +232,7 @@ export default function FitMeasurer({
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
           onLayout={handleWordLayout}
-          style={getWidgetTextStyle(MAX_WIDGET_FONT_SIZE)}
+          style={getWidgetTextStyle(MAX_WIDGET_FONT_SIZE, colors.foreground)}
         >
           {longestWord}
         </Text>
@@ -249,7 +251,11 @@ export default function FitMeasurer({
                 : handleGrowthHeightLayout
               : handleReadingHeightLayout
           }
-          style={[getWidgetTextStyle(measureSize), styles.measurer, { width }]}
+          style={[
+            getWidgetTextStyle(measureSize, colors.foreground),
+            styles.measurer,
+            { width },
+          ]}
         >
           {measuredText}
         </Text>

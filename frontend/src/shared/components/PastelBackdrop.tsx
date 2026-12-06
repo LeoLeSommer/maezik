@@ -1,8 +1,10 @@
 import { StyleSheet, View } from "react-native";
 
-import { Palette } from "@/constants/theme";
+import useTheme from "@/shared/hooks/useTheme";
 
 export default function PastelBackdrop() {
+  const { colors } = useTheme();
+
   return (
     <View
       pointerEvents="none"
@@ -15,22 +17,18 @@ export default function PastelBackdrop() {
         style={[
           styles.blob,
           styles.topLeft,
-          { backgroundColor: Palette.surface },
+          { backgroundColor: colors.surface },
         ]}
       />
       <View
         style={[
           styles.blob,
           styles.bottomRight,
-          { backgroundColor: Palette.secondary },
+          { backgroundColor: colors.secondary },
         ]}
       />
       <View
-        style={[
-          styles.small,
-          styles.middle,
-          { backgroundColor: Palette.muted },
-        ]}
+        style={[styles.small, styles.middle, { backgroundColor: colors.muted }]}
       />
     </View>
   );

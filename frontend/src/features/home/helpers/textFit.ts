@@ -1,7 +1,5 @@
 import type { TextStyle } from "react-native";
 
-import { Palette } from "@/constants/theme";
-
 export const MAX_WIDGET_FONT_SIZE = 48;
 export const MIN_WIDGET_FONT_SIZE = 10;
 export const EMPTY_WIDGET_FONT_SIZE = 16;
@@ -89,12 +87,12 @@ export function getMeasuredText(text: string, editing: boolean): string {
   return text;
 }
 
-export function getWidgetTextStyle(fontSize: number): TextStyle {
+export function getWidgetTextStyle(fontSize: number, color: string): TextStyle {
   return {
     fontSize,
     lineHeight: fontSize * WIDGET_LINE_HEIGHT_RATIO,
     fontWeight: "600",
-    color: Palette.foreground,
+    color,
     padding: 0,
     margin: 0,
     includeFontPadding: false,

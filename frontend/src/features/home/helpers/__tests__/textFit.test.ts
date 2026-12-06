@@ -126,15 +126,18 @@ describe("resolveFitSize", () => {
 });
 
 describe("getWidgetTextStyle", () => {
+  const color = "#242A2E";
+
   it("scales line height with the font size", () => {
-    const style = getWidgetTextStyle(24);
+    const style = getWidgetTextStyle(24, color);
 
     expect(style.fontSize).toBe(24);
     expect(style.lineHeight).toBe(24 * WIDGET_LINE_HEIGHT_RATIO);
+    expect(style.color).toBe(color);
   });
 
   it("keeps the shared typography consistent", () => {
-    expect(getWidgetTextStyle(48)).toMatchObject({
+    expect(getWidgetTextStyle(48, color)).toMatchObject({
       fontWeight: "600",
       padding: 0,
       margin: 0,

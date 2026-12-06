@@ -12,13 +12,13 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { Palette } from "@/constants/theme";
 import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayout";
 import type {
   HomeWidget,
   LinkWidgetData,
   VideoWidgetData,
 } from "@/features/home/helpers/widgets";
+import useTheme from "@/shared/hooks/useTheme";
 
 import WidgetRenderer from "./widgets/WidgetRenderer";
 
@@ -87,6 +87,7 @@ export default function GridCard({
   overlayScale,
 }: GridCardProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const cardNumber = card.id.replace("card-", "");
   const isFullBleed =
     (widget.type === "link" && card.size === "1x1") ||
@@ -163,6 +164,7 @@ export default function GridCard({
       pointerEvents={overlay ? "none" : "auto"}
       style={[
         styles.card,
+        { backgroundColor: colors.card, shadowColor: colors.shadow },
         overlay ? styles.overlay : styles.placed,
         hidden && styles.hidden,
         animatedStyle,
@@ -181,7 +183,10 @@ export default function GridCard({
       )}
 
       {!overlay && editing && active ? (
-        <View pointerEvents="none" style={styles.activeRing} />
+        <View
+          pointerEvents="none"
+          style={[styles.activeRing, { borderColor: colors.primary }]}
+        />
       ) : null}
     </Animated.View>
   );
@@ -202,14 +207,12 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
-    backgroundColor: "#FFFFFF",
     borderRadius: 24,
   },
   hidden: {
     opacity: 0,
   },
   placed: {
-    shadowColor: "#242A2E",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -217,7 +220,6 @@ const styles = StyleSheet.create({
   },
   overlay: {
     zIndex: 100,
-    shadowColor: "#242A2E",
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.22,
     shadowRadius: 24,
@@ -231,6 +233,5 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: Palette.primary,
   },
 });

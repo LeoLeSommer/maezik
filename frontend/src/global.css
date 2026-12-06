@@ -3,7 +3,8 @@
 @import "tailwindcss/utilities.css";
 @import "nativewind/theme";
 
-/* Theme: design tokens (light only).
+/* Theme: default design tokens (basic light).
+   These are the fallbacks; ThemeProvider overrides every token at runtime.
    Tokens use the shadcn-style "R G B" triplet convention. */
 @layer theme {
   :root {

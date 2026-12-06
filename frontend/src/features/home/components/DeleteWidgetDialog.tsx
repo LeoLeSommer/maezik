@@ -3,7 +3,7 @@ import { Modal, Pressable, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Path, Svg } from "react-native-svg";
 
-import { Palette } from "@/constants/theme";
+import useTheme from "@/shared/hooks/useTheme";
 
 export type DeleteWidgetDialogProps = {
   visible: boolean;
@@ -17,6 +17,7 @@ export default function DeleteWidgetDialog({
   onConfirm,
 }: DeleteWidgetDialogProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   return (
     <Modal
@@ -42,7 +43,7 @@ export default function DeleteWidgetDialog({
             <Svg fill="none" height={22} viewBox="0 0 24 24" width={22}>
               <Path
                 d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-6 5v6m4-6v6"
-                stroke={Palette.destructive}
+                stroke={colors.destructive}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeWidth={1.8}

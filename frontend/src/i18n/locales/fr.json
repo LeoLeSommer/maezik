@@ -77,5 +77,20 @@
     "profileNamePlaceholder": "Votre nom",
     "profileDescriptionLabel": "Description du profil",
     "profileDescriptionPlaceholder": "Quelques mots sur vous"
+  },
+  "theme": {
+    "open": "Changer de thème",
+    "title": "Thème",
+    "subtitle": "Choisissez une ambiance et sa couleur dominante",
+    "modeLight": "Clair",
+    "modeDark": "Sombre",
+    "tintLabel": "Couleur dominante",
+    "close": "Fermer",
+    "tintSage": "Sauge",
+    "tintOcean": "Océan",
+    "tintPlum": "Prune",
+    "tintTerracotta": "Terracotta",
+    "tintAmber": "Ambre",
+    "tintRose": "Rose"
   }
 }

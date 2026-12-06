@@ -18,7 +18,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Palette } from "@/constants/theme";
 import type { AddWidgetType } from "@/features/home/helpers/addWidget";
 import { pickAvatarAsync } from "@/features/home/helpers/avatarPicker";
 import {
@@ -42,6 +41,9 @@ import useGridDrag from "@/features/home/hooks/useGridDrag";
 import useHomeWidgets from "@/features/home/hooks/useHomeWidgets";
 import useProfile from "@/features/home/hooks/useProfile";
 import PastelBackdrop from "@/shared/components/PastelBackdrop";
+import ThemeButton from "@/shared/components/ThemeButton";
+import ThemeSheet from "@/shared/components/ThemeSheet";
+import useTheme from "@/shared/hooks/useTheme";
 
 import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
@@ -68,6 +70,7 @@ const stickyProfileStyle =
 
 export default function HomeGrid() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const homeLayout = useMemo(() => getHomeLayout(windowWidth), [windowWidth]);
   const isCompact = homeLayout.compact;
@@ -96,6 +99,7 @@ export default function HomeGrid() {
   } = useProfile();
   const [isEditing, setIsEditing] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+  const [isThemeSheetOpen, setIsThemeSheetOpen] = useState(false);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [focusUrlRequest, setFocusUrlRequest] = useState<{
@@ -549,7 +553,9 @@ export default function HomeGrid() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+    >
       <PastelBackdrop />
       <Animated.View
         ref={rootRef}
@@ -657,6 +663,8 @@ export default function HomeGrid() {
               {editLabel}
             </Text>
           </Pressable>
+
+          <ThemeButton onPress={() => setIsThemeSheetOpen(true)} />
         </View>
       </Animated.View>
 
@@ -664,6 +672,11 @@ export default function HomeGrid() {
         visible={isCompact && isAddMenuOpen}
         onClose={() => setIsAddMenuOpen(false)}
         onSelect={handleSelectWidget}
+      />
+
+      <ThemeSheet
+        visible={isThemeSheetOpen}
+        onClose={() => setIsThemeSheetOpen(false)}
       />
 
       <DeleteWidgetDialog
@@ -698,7 +711,6 @@ export default function HomeGrid() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Palette.background,
   },
   root: {
     flex: 1,
@@ -715,5 +727,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 24,
     bottom: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
 });

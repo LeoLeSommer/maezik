@@ -9,7 +9,6 @@ import {
   View,
 } from "react-native";
 
-import { Palette } from "@/constants/theme";
 import LinkIcon from "@/features/home/components/widgets/LinkIcon";
 import type { CardSize } from "@/features/home/helpers/gridLayout";
 import {
@@ -18,6 +17,7 @@ import {
   normalizeLinkUrl,
 } from "@/features/home/helpers/linkWidget";
 import type { LinkWidgetData } from "@/features/home/helpers/widgets";
+import useTheme from "@/shared/hooks/useTheme";
 
 const FALLBACK_ICON_SIZE = 44;
 const SQUARE_ICON_RATIO = 0.5;
@@ -48,6 +48,7 @@ export default function LinkWidget({
   contentHeight = 0,
 }: LinkWidgetProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const urlRef = useRef<TextInput>(null);
   const url = normalizeLinkUrl(widget.url);
   const host = getLinkHost(widget.url);
@@ -137,7 +138,7 @@ export default function LinkWidget({
       <TextInput
         accessibilityLabel={t("home.linkWidgetTitleLabel")}
         className="p-0 text-base font-semibold text-foreground outline-none"
-        cursorColor={Palette.primary}
+        cursorColor={colors.primary}
         multiline={allowsMultilineLabel}
         onChangeText={(nextLabel) =>
           onChangeLink({ ...widget, label: nextLabel })
@@ -145,9 +146,9 @@ export default function LinkWidget({
         onFocus={onFocus}
         onSubmitEditing={() => urlRef.current?.focus()}
         placeholder={t("home.linkWidgetTitlePlaceholder")}
-        placeholderTextColor={Palette.mutedForeground}
+        placeholderTextColor={colors.mutedForeground}
         returnKeyType="next"
-        selectionColor={Palette.primary}
+        selectionColor={colors.primary}
         style={[styles.input, allowsMultilineLabel && { height: labelHeight }]}
         value={widget.label}
       />
@@ -158,14 +159,14 @@ export default function LinkWidget({
         autoCapitalize="none"
         autoCorrect={false}
         className="p-0 text-xs font-medium text-muted-foreground outline-none"
-        cursorColor={Palette.primary}
+        cursorColor={colors.primary}
         keyboardType="url"
         onChangeText={(nextUrl) => onChangeLink({ ...widget, url: nextUrl })}
         onFocus={onFocus}
         placeholder={t("home.linkWidgetUrlPlaceholder")}
-        placeholderTextColor={Palette.mutedForeground}
+        placeholderTextColor={colors.mutedForeground}
         returnKeyType="done"
-        selectionColor={Palette.primary}
+        selectionColor={colors.primary}
         style={styles.input}
         underlineColorAndroid="transparent"
         value={widget.url}

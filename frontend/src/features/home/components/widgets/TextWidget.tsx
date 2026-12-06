@@ -12,13 +12,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { Palette } from "@/constants/theme";
 import FitMeasurer from "@/features/home/components/widgets/FitMeasurer";
 import {
   EMPTY_WIDGET_FONT_SIZE,
   getWidgetTextStyle,
   WIDGET_LINE_HEIGHT_RATIO,
 } from "@/features/home/helpers/textFit";
+import useTheme from "@/shared/hooks/useTheme";
 
 const LAYOUT_SETTLE_MS = 100;
 const FONT_SIZE_ANIMATION_MS = 140;
@@ -50,6 +50,7 @@ export default function TextWidget({
   accessibilityLabel,
   placeholder,
 }: TextWidgetProps) {
+  const { colors } = useTheme();
   const [box, setBox] = useState<Box>({ width: 0, height: 0 });
   const [fontSize, setFontSize] = useState<number | null>(
     initialFontSize ?? null,
@@ -171,16 +172,16 @@ export default function TextWidget({
         <AnimatedTextInput
           accessibilityLabel={accessibilityLabel}
           className="outline-none"
-          cursorColor={Palette.primary}
+          cursorColor={colors.primary}
           multiline
           onChangeText={handleChangeText}
           onFocus={onFocus}
           placeholder={placeholder}
-          placeholderTextColor={Palette.mutedForeground}
-          selectionColor={Palette.primary}
+          placeholderTextColor={colors.mutedForeground}
+          selectionColor={colors.primary}
           style={[
             styles.input,
-            getWidgetTextStyle(currentFitSize),
+            getWidgetTextStyle(currentFitSize, colors.foreground),
             animatedTextStyle,
           ]}
           textAlignVertical="top"
@@ -188,13 +189,21 @@ export default function TextWidget({
           value={text}
         />
       ) : isEmpty ? (
-        <Text style={[getWidgetTextStyle(EMPTY_WIDGET_FONT_SIZE), styles.hint]}>
+        <Text
+          style={[
+            getWidgetTextStyle(EMPTY_WIDGET_FONT_SIZE, colors.foreground),
+            { color: colors.mutedForeground },
+          ]}
+        >
           {placeholder}
         </Text>
       ) : textFontSize !== null ? (
         <Animated.Text
           selectable={false}
-          style={[getWidgetTextStyle(textFontSize), animatedTextStyle]}
+          style={[
+            getWidgetTextStyle(textFontSize, colors.foreground),
+            animatedTextStyle,
+          ]}
         >
           {text}
         </Animated.Text>
@@ -211,8 +220,5 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
     backgroundColor: "transparent",
-  },
-  hint: {
-    color: Palette.mutedForeground,
   },
 });

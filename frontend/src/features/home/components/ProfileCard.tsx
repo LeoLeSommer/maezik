@@ -10,8 +10,8 @@ import {
 } from "react-native";
 import { Circle, Path, Rect, Svg } from "react-native-svg";
 
-import { Palette } from "@/constants/theme";
 import type { ProfileData } from "@/features/home/helpers/profile";
+import useTheme from "@/shared/hooks/useTheme";
 
 const DESCRIPTION_MIN_HEIGHT = 20;
 const DESCRIPTION_MAX_HEIGHT = 80;
@@ -31,6 +31,7 @@ export default function ProfileCard({
   onPickAvatar,
 }: ProfileCardProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
   const [descriptionHeight, setDescriptionHeight] = useState(
     DESCRIPTION_MIN_HEIGHT,
@@ -59,7 +60,7 @@ export default function ProfileCard({
       accessible
       accessibilityLabel={t("home.profileAvatarLabel")}
       className="h-28 w-28 overflow-hidden rounded-full border-4 border-card bg-primary"
-      style={styles.avatar}
+      style={[styles.avatar, { shadowColor: colors.shadow }]}
     >
       {showAvatar ? (
         <Image
@@ -96,12 +97,12 @@ export default function ProfileCard({
               cx={12}
               cy={8}
               r={3.5}
-              stroke={Palette.primaryForeground}
+              stroke={colors.primaryForeground}
               strokeWidth={1.8}
             />
             <Path
               d="M5 21v-1.5A4.5 4.5 0 0 1 9.5 15h5a4.5 4.5 0 0 1 4.5 4.5V21"
-              stroke={Palette.primaryForeground}
+              stroke={colors.primaryForeground}
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth={1.8}
@@ -116,12 +117,12 @@ export default function ProfileCard({
     <TextInput
       accessibilityLabel={t("home.profileNameLabel")}
       className="w-full p-0 text-center text-xl font-bold text-foreground outline-none"
-      cursorColor={Palette.primary}
+      cursorColor={colors.primary}
       onChangeText={(nextName) => onChange({ ...profile, name: nextName })}
       placeholder={t("home.profileNamePlaceholder")}
-      placeholderTextColor={Palette.mutedForeground}
+      placeholderTextColor={colors.mutedForeground}
       returnKeyType="done"
-      selectionColor={Palette.primary}
+      selectionColor={colors.primary}
       style={styles.input}
       underlineColorAndroid="transparent"
       value={profile.name}
@@ -141,7 +142,7 @@ export default function ProfileCard({
     <TextInput
       accessibilityLabel={t("home.profileDescriptionLabel")}
       className="w-full p-0 text-center text-sm leading-5 text-muted-foreground outline-none"
-      cursorColor={Palette.primary}
+      cursorColor={colors.primary}
       multiline
       onChangeText={(nextDescription) =>
         onChange({ ...profile, description: nextDescription })
@@ -160,8 +161,8 @@ export default function ProfileCard({
         );
       }}
       placeholder={t("home.profileDescriptionPlaceholder")}
-      placeholderTextColor={Palette.mutedForeground}
-      selectionColor={Palette.primary}
+      placeholderTextColor={colors.mutedForeground}
+      selectionColor={colors.primary}
       style={[
         styles.input,
         styles.descriptionInput,
@@ -183,7 +184,10 @@ export default function ProfileCard({
 
   return (
     <View style={styles.container}>
-      <View className="w-full" style={styles.card}>
+      <View
+        className="w-full"
+        style={[styles.card, { shadowColor: colors.shadow }]}
+      >
         <View className="flex-1 overflow-hidden rounded-3xl bg-surface">
           <View
             className="absolute -right-14 -top-16 h-48 w-48 rounded-full bg-white/60"
@@ -224,7 +228,7 @@ export default function ProfileCard({
                 <Rect
                   height={18}
                   rx={2}
-                  stroke={Palette.foreground}
+                  stroke={colors.foreground}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
@@ -236,14 +240,14 @@ export default function ProfileCard({
                   cx={9}
                   cy={9}
                   r={2}
-                  stroke={Palette.foreground}
+                  stroke={colors.foreground}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
                 />
                 <Path
                   d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
-                  stroke={Palette.foreground}
+                  stroke={colors.foreground}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
@@ -281,14 +285,12 @@ const styles = StyleSheet.create({
   card: {
     aspectRatio: 1,
     borderRadius: 24,
-    shadowColor: "#242A2E",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 2,
   },
   avatar: {
-    shadowColor: "#242A2E",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 12,

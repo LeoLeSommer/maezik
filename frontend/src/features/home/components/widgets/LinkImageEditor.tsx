@@ -21,13 +21,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { Palette } from "@/constants/theme";
 import LinkIcon from "@/features/home/components/widgets/LinkIcon";
 import { getFaviconUrl } from "@/features/home/helpers/linkWidget";
 import type {
   LinkWidgetData,
   LinkWidgetImage,
 } from "@/features/home/helpers/widgets";
+import useTheme from "@/shared/hooks/useTheme";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -67,6 +67,7 @@ export default function LinkImageEditor({
   onApply,
 }: LinkImageEditorProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [initialWindowHeight] = useState(windowHeight);
   const cropSize = Math.max(
@@ -346,7 +347,7 @@ export default function LinkImageEditor({
                       onChangeText={setImageInput}
                       onSubmitEditing={loadCustomImage}
                       placeholder={t("home.imageUrlPlaceholder")}
-                      placeholderTextColor={Palette.mutedForeground}
+                      placeholderTextColor={colors.mutedForeground}
                       returnKeyType="go"
                       style={styles.input}
                       value={imageInput}

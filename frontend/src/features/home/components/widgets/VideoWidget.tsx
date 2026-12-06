@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Platform, Text, View } from "react-native";
 import { Path, Rect, Svg } from "react-native-svg";
 
-import { Palette } from "@/constants/theme";
 import VideoControls from "@/features/home/components/widgets/VideoControls";
 import type { VideoWidgetData } from "@/features/home/helpers/widgets";
+import useTheme from "@/shared/hooks/useTheme";
 
 const COMPACT_WIDTH = 260;
 
@@ -27,6 +27,7 @@ export default function VideoWidget({
   contentWidth = 0,
 }: VideoWidgetProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const player = useVideoPlayer(
     widget.uri === "" ? null : widget.uri,
     (instance) => {
@@ -104,7 +105,7 @@ export default function VideoWidget({
           <Rect
             height={14}
             rx={3}
-            stroke={Palette.surfaceForeground}
+            stroke={colors.surfaceForeground}
             strokeWidth={1.8}
             width={18}
             x={3}
@@ -112,8 +113,8 @@ export default function VideoWidget({
           />
           <Path
             d="m10 9 5 3-5 3V9Z"
-            fill={Palette.surfaceForeground}
-            stroke={Palette.surfaceForeground}
+            fill={colors.surfaceForeground}
+            stroke={colors.surfaceForeground}
             strokeLinejoin="round"
             strokeWidth={1.4}
           />

@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Circle, Path, Rect, Svg } from "react-native-svg";
 
-import { Palette } from "@/constants/theme";
 import {
   LINK_CARD_SIZES,
   TEXT_CARD_SIZES,
@@ -17,6 +16,7 @@ import type {
   LinkWidgetData,
   YoutubeWidgetData,
 } from "@/features/home/helpers/widgets";
+import useTheme from "@/shared/hooks/useTheme";
 
 export const TEXT_TOOLBAR_WIDTH = 244;
 export const LINK_TOOLBAR_WIDTH = 336;
@@ -53,6 +53,7 @@ export default function WidgetToolbar({
   onPressDelete,
 }: WidgetToolbarProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [isEditingUrl, setIsEditingUrl] = useState(
     widget.type === "youtube" && widget.url === "",
   );
@@ -75,21 +76,21 @@ export default function WidgetToolbar({
     <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
       <Path
         d="M9 17H7A5 5 0 0 1 7 7h2"
-        stroke={Palette.foreground}
+        stroke={colors.foreground}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2}
       />
       <Path
         d="M15 7h2a5 5 0 1 1 0 10h-2"
-        stroke={Palette.foreground}
+        stroke={colors.foreground}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2}
       />
       <Path
         d="M8 12h8"
-        stroke={Palette.foreground}
+        stroke={colors.foreground}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2}
@@ -107,7 +108,7 @@ export default function WidgetToolbar({
       <Svg fill="none" height={17} viewBox="0 0 24 24" width={17}>
         <Path
           d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-6 5v6m4-6v6"
-          stroke={Palette.destructive}
+          stroke={colors.destructive}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.8}
@@ -141,7 +142,7 @@ export default function WidgetToolbar({
               autoCorrect={false}
               autoFocus
               className="flex-1 p-0 text-xs font-medium text-muted-foreground outline-none"
-              cursorColor={Palette.primary}
+              cursorColor={colors.primary}
               keyboardType="url"
               onChangeText={(url) => {
                 if (urlWidget.type === "link") {
@@ -156,9 +157,9 @@ export default function WidgetToolbar({
                   ? "home.youtubeWidgetUrlPlaceholder"
                   : "home.linkWidgetUrlPlaceholder",
               )}
-              placeholderTextColor={Palette.mutedForeground}
+              placeholderTextColor={colors.mutedForeground}
               returnKeyType="done"
-              selectionColor={Palette.primary}
+              selectionColor={colors.primary}
               style={styles.input}
               underlineColorAndroid="transparent"
               value={urlWidget.url}
@@ -242,7 +243,7 @@ export default function WidgetToolbar({
                       <Rect
                         height={18}
                         rx={2}
-                        stroke={Palette.foreground}
+                        stroke={colors.foreground}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
@@ -254,14 +255,14 @@ export default function WidgetToolbar({
                         cx={9}
                         cy={9}
                         r={2}
-                        stroke={Palette.foreground}
+                        stroke={colors.foreground}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
                       />
                       <Path
                         d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
-                        stroke={Palette.foreground}
+                        stroke={colors.foreground}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
@@ -292,7 +293,7 @@ export default function WidgetToolbar({
                       <Rect
                         height={10}
                         rx={2}
-                        stroke={Palette.foreground}
+                        stroke={colors.foreground}
                         strokeLinejoin="round"
                         strokeWidth={2}
                         width={12}
@@ -301,7 +302,7 @@ export default function WidgetToolbar({
                       />
                       <Path
                         d="m22 8-6 4 6 4V8Z"
-                        stroke={Palette.foreground}
+                        stroke={colors.foreground}
                         strokeLinejoin="round"
                         strokeWidth={2}
                       />

@@ -9,7 +9,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { Path, Svg } from "react-native-svg";
 
-import { Palette } from "@/constants/theme";
 import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
 import {
   ADD_WIDGET_OPTIONS,
@@ -17,6 +16,7 @@ import {
 } from "@/features/home/helpers/addWidget";
 import type { Rect } from "@/features/home/helpers/gridLayout";
 import { Menu, MenuItem, MenuItemLabel } from "@/shared/components/ui/menu";
+import useTheme from "@/shared/hooks/useTheme";
 
 const SPRING = { damping: 20, stiffness: 220, mass: 0.8 };
 const SLOT_CLASSNAME =
@@ -36,6 +36,7 @@ export default function AddWidgetSlot({
   onSelect,
 }: AddWidgetSlotProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const x = useSharedValue(rect.x);
   const y = useSharedValue(rect.y);
   const width = useSharedValue(rect.width);
@@ -59,7 +60,7 @@ export default function AddWidgetSlot({
       <Svg fill="none" height={32} viewBox="0 0 24 24" width={32}>
         <Path
           d="M12 5v14M5 12h14"
-          stroke={Palette.primary}
+          stroke={colors.primary}
           strokeLinecap="round"
           strokeWidth={1.5}
         />
