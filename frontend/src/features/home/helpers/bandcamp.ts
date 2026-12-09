@@ -31,9 +31,7 @@ export type BandcampEmbedOptions = {
 };
 
 export function getBandcampBackgroundColor(mode: "light" | "dark"): string {
-  return mode === "dark"
-    ? BANDCAMP_DARK_BACKGROUND
-    : BANDCAMP_LIGHT_BACKGROUND;
+  return mode === "dark" ? BANDCAMP_DARK_BACKGROUND : BANDCAMP_LIGHT_BACKGROUND;
 }
 
 export function isBandcampHost(hostname: string): boolean {
