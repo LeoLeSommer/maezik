@@ -24,23 +24,23 @@ import {
 const LONG_PRESS_MS = 220;
 const LIFT_SCALE = 1.04;
 const MOVE_CANCEL_THRESHOLD = 6;
+const DROP_SETTLE_MS = 220;
 
 export type DragSession = {
   activeId: string;
   targetX: number;
   targetY: number;
   card: GridCard;
-  originRect: Rect;
   previewLayout: GridLayout;
   previewRect: Rect;
 };
 
 export type DragOverlay = {
   card: GridCard;
-  rect: Rect;
   x: number;
   y: number;
   scale: number;
+  settling?: boolean;
 };
 
 export type GridPointerHandlers = {
@@ -92,6 +92,7 @@ export default function useGridDrag({
   const dragStartedRef = useRef(false);
   const suppressClickRef = useRef(false);
   const frameRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRectRef = useRef<DOMRect | null>(null);
   const activeSpanRef = useRef(1);
 
@@ -110,57 +111,95 @@ export default function useGridDrag({
     }
   }, []);
 
-  const beginDrag = useCallback((cardId: string) => {
-    if (sessionRef.current) {
-      return;
+  const clearSettle = useCallback(() => {
+    if (settleTimerRef.current !== null) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
     }
 
-    const currentCards = cardsRef.current;
-    const currentMetrics = metricsRef.current;
-    const card = currentCards.find((item) => item.id === cardId);
-    const placement = layoutRef.current.placements.find(
-      (item) => item.id === cardId,
-    );
-
-    if (!card || !placement) {
-      return;
-    }
-
-    const originRect = getCardRect(placement, currentMetrics);
-    const previewLayout = resolveLayout(
-      currentCards,
-      currentMetrics.columns,
-      cardId,
-    );
-    const previewPlacement = previewLayout.placements.find(
-      (item) => item.id === cardId,
-    );
-
-    if (!previewPlacement) {
-      return;
-    }
-
-    const nextSession: DragSession = {
-      activeId: cardId,
-      targetX: card.x,
-      targetY: card.y,
-      card,
-      originRect,
-      previewLayout,
-      previewRect: getCardRect(previewPlacement, currentMetrics),
-    };
-
-    dragStartedRef.current = true;
-    sessionRef.current = nextSession;
-    setSession(nextSession);
-    setOverlay({
-      card,
-      rect: originRect,
-      x: pointerRef.current.x - grabRef.current.x,
-      y: pointerRef.current.y - grabRef.current.y,
-      scale: LIFT_SCALE,
-    });
+    setOverlay((current) => (current?.settling ? null : current));
   }, []);
+
+  const getOverlayPosition = useCallback(() => {
+    const element = scrollRef.current;
+    const scrollRect =
+      scrollRectRef.current ?? element?.getBoundingClientRect() ?? null;
+
+    if (!element || !scrollRect) {
+      return null;
+    }
+
+    return {
+      x:
+        pointerRef.current.x -
+        scrollRect.left +
+        element.scrollLeft -
+        offsetsRef.current.x -
+        grabRef.current.x,
+      y:
+        pointerRef.current.y -
+        scrollRect.top +
+        element.scrollTop -
+        offsetsRef.current.y -
+        grabRef.current.y,
+    };
+  }, [scrollRef]);
+
+  const beginDrag = useCallback(
+    (cardId: string) => {
+      if (sessionRef.current) {
+        return;
+      }
+
+      clearSettle();
+
+      const currentCards = cardsRef.current;
+      const currentMetrics = metricsRef.current;
+      const card = currentCards.find((item) => item.id === cardId);
+      const placement = layoutRef.current.placements.find(
+        (item) => item.id === cardId,
+      );
+
+      if (!card || !placement) {
+        return;
+      }
+
+      const originRect = getCardRect(placement, currentMetrics);
+      const previewLayout = resolveLayout(
+        currentCards,
+        currentMetrics.columns,
+        cardId,
+      );
+      const previewPlacement = previewLayout.placements.find(
+        (item) => item.id === cardId,
+      );
+
+      if (!previewPlacement) {
+        return;
+      }
+
+      const position = getOverlayPosition();
+      const nextSession: DragSession = {
+        activeId: cardId,
+        targetX: card.x,
+        targetY: card.y,
+        card,
+        previewLayout,
+        previewRect: getCardRect(previewPlacement, currentMetrics),
+      };
+
+      dragStartedRef.current = true;
+      sessionRef.current = nextSession;
+      setSession(nextSession);
+      setOverlay({
+        card,
+        x: position?.x ?? originRect.x,
+        y: position?.y ?? originRect.y,
+        scale: LIFT_SCALE,
+      });
+    },
+    [clearSettle, getOverlayPosition],
+  );
 
   const refreshTarget = useCallback(() => {
     const current = sessionRef.current;
@@ -168,6 +207,17 @@ export default function useGridDrag({
 
     if (!current || !element) {
       return;
+    }
+
+    const position = getOverlayPosition();
+
+    if (position) {
+      setOverlay((currentOverlay) =>
+        !currentOverlay ||
+        (currentOverlay.x === position.x && currentOverlay.y === position.y)
+          ? currentOverlay
+          : { ...currentOverlay, x: position.x, y: position.y },
+      );
     }
 
     const scrollRect = scrollRectRef.current ?? element.getBoundingClientRect();
@@ -220,19 +270,7 @@ export default function useGridDrag({
 
     sessionRef.current = nextSession;
     setSession(nextSession);
-  }, [scrollRef]);
-
-  const updateOverlay = useCallback(() => {
-    setOverlay((current) =>
-      current
-        ? {
-            ...current,
-            x: pointerRef.current.x - grabRef.current.x,
-            y: pointerRef.current.y - grabRef.current.y,
-          }
-        : current,
-    );
-  }, []);
+  }, [getOverlayPosition, scrollRef]);
 
   const scheduleFrame = useCallback(() => {
     if (frameRef.current !== null) {
@@ -241,10 +279,9 @@ export default function useGridDrag({
 
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
-      updateOverlay();
       refreshTarget();
     });
-  }, [refreshTarget, updateOverlay]);
+  }, [refreshTarget]);
 
   const finishDrag = useCallback(
     (commit: boolean) => {
@@ -255,15 +292,36 @@ export default function useGridDrag({
         frameRef.current = null;
       }
 
-      if (commit && previewCardsRef.current) {
-        commitRef.current(previewCardsRef.current);
+      if (settleTimerRef.current !== null) {
+        clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
       }
 
-      if (commit) {
+      const currentSession = sessionRef.current;
+
+      if (commit && currentSession) {
+        if (previewCardsRef.current) {
+          commitRef.current(previewCardsRef.current);
+        }
+
+        setOverlay({
+          card: currentSession.card,
+          x: currentSession.previewRect.x,
+          y: currentSession.previewRect.y,
+          scale: 1,
+          settling: true,
+        });
+        settleTimerRef.current = setTimeout(() => {
+          settleTimerRef.current = null;
+          setOverlay(null);
+        }, DROP_SETTLE_MS);
+
         suppressClickRef.current = true;
         setTimeout(() => {
           suppressClickRef.current = false;
         }, 0);
+      } else {
+        setOverlay(null);
       }
 
       pointerIdRef.current = null;
@@ -272,7 +330,6 @@ export default function useGridDrag({
       sessionRef.current = null;
       scrollRectRef.current = null;
       setSession(null);
-      setOverlay(null);
     },
     [clearLongPress],
   );
@@ -409,6 +466,10 @@ export default function useGridDrag({
     () => () => {
       clearLongPress();
 
+      if (settleTimerRef.current !== null) {
+        clearTimeout(settleTimerRef.current);
+      }
+
       if (frameRef.current !== null) {
         cancelAnimationFrame(frameRef.current);
       }
@@ -421,6 +482,7 @@ export default function useGridDrag({
     previewLayout: session?.previewLayout ?? null,
     previewRect: session?.previewRect ?? null,
     isDragging: session !== null,
+    isSettling: overlay?.settling === true,
     overlay,
     pointerRef,
     getPointerHandlers,

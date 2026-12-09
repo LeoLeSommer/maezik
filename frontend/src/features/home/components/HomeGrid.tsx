@@ -137,7 +137,7 @@ export default function HomeGrid() {
     gridHeight,
     getGridHeight(visibleLayout, metrics),
   );
-  const showAddSlot = !drag.isDragging;
+  const showAddSlot = !drag.isDragging && !drag.isSettling;
   const addSlotCell = findFirstFreeCell(visibleLayout, 2, 2);
   const addSlotRect = getCardRect(
     { id: "add-widget", ...addSlotCell, width: 2, height: 2 },
@@ -186,6 +186,7 @@ export default function HomeGrid() {
   const showToolbar =
     isEditing &&
     !drag.isDragging &&
+    !drag.isSettling &&
     activeCard !== null &&
     activeWidget !== null &&
     activeRect !== null;
@@ -444,13 +445,14 @@ export default function HomeGrid() {
         }
 
         const rect = getCardRect(placement, metrics);
+        const isDragged = drag.overlay?.card.id === card.id;
 
         return (
           <GridCard
             key={card.id}
             active={isEditing && card.id === activeCardId}
             card={card}
-            disabled={drag.isDragging}
+            disabled={drag.isDragging || drag.isSettling}
             editing={isEditing}
             focusUrlRequest={
               focusUrlRequest?.cardId === card.id
@@ -458,7 +460,6 @@ export default function HomeGrid() {
                 : undefined
             }
             height={rect.height}
-            hidden={card.id === drag.session?.activeId}
             initialWidgetFontSize={fittedFontSizes[card.id]}
             onChangeWidgetLink={(link) => updateWidgetLink(card.id, link)}
             onChangeWidgetText={(text) => updateWidgetText(card.id, text)}
@@ -466,6 +467,11 @@ export default function HomeGrid() {
             onActivate={handleActivateCard}
             onPressImage={handlePressImage}
             onWidgetFitted={(fontSize) => handleWidgetFitted(card.id, fontSize)}
+            overlay={isDragged}
+            overlayScale={drag.overlay?.scale ?? 1}
+            overlaySettling={drag.overlay?.settling ?? false}
+            overlayX={drag.overlay?.x ?? 0}
+            overlayY={drag.overlay?.y ?? 0}
             pointerHandlers={
               isEditing
                 ? drag.getPointerHandlers(card.id, card.size)
@@ -542,22 +548,6 @@ export default function HomeGrid() {
             </div>
           )}
         </div>
-
-        {drag.overlay ? (
-          <GridCard
-            card={drag.overlay.card}
-            height={drag.overlay.rect.height}
-            initialWidgetFontSize={fittedFontSizes[drag.overlay.card.id]}
-            overlay
-            overlayScale={drag.overlay.scale}
-            overlayX={drag.overlay.x}
-            overlayY={drag.overlay.y}
-            widget={getWidget(widgets, drag.overlay.card.id)}
-            width={drag.overlay.rect.width}
-            x={0}
-            y={0}
-          />
-        ) : null}
       </div>
 
       <div className="pointer-events-none absolute bottom-6 left-6 z-30 flex items-center gap-3">
@@ -566,7 +556,7 @@ export default function HomeGrid() {
           className={`theme-button pointer-events-auto h-12 rounded-full px-4 shadow-lg ${
             isEditing ? "theme-button-solid" : ""
           }`}
-          disabled={drag.isDragging}
+          disabled={drag.isDragging || drag.isSettling}
           onClick={toggleEditing}
           type="button"
           variant={isEditing ? "default" : "outline"}

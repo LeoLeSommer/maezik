@@ -36,8 +36,8 @@ export type GridCardProps = {
   editing?: boolean;
   active?: boolean;
   disabled?: boolean;
-  hidden?: boolean;
   overlay?: boolean;
+  overlaySettling?: boolean;
   overlayX?: number;
   overlayY?: number;
   overlayScale?: number;
@@ -62,8 +62,8 @@ export default function GridCard({
   editing = false,
   active = false,
   disabled = false,
-  hidden = false,
   overlay = false,
+  overlaySettling = false,
   overlayX = 0,
   overlayY = 0,
   overlayScale = 1,
@@ -113,8 +113,8 @@ export default function GridCard({
   return (
     <div
       className={`theme-card absolute left-0 top-0 rounded-3xl bg-card ${
-        overlay ? "pointer-events-none fixed z-50 shadow-2xl" : "shadow-sm"
-      } ${hidden ? "opacity-0" : ""} ${disabled ? "pointer-events-none" : ""}`}
+        overlay ? "pointer-events-none z-50 shadow-2xl" : "shadow-sm"
+      } ${disabled ? "pointer-events-none" : ""}`}
       data-accent={accentIndex}
       onClick={editing && onActivate ? () => onActivate(card.id) : undefined}
       onClickCapture={(event) => {
@@ -134,18 +134,18 @@ export default function GridCard({
       style={
         overlay
           ? {
-              left: overlayX,
-              top: overlayY,
               width,
               height,
-              transform: `scale(${overlayScale})`,
+              transform: `translate(${overlayX}px, ${overlayY}px) scale(${overlayScale})`,
               transformOrigin: "top left",
-              transition: "transform 120ms ease-out",
+              transition: overlaySettling ? "transform 200ms ease-out" : "none",
+              touchAction: "none",
             }
           : {
               width,
               height,
               transform: `translate(${x}px, ${y}px)`,
+              transformOrigin: "top left",
               transition:
                 "transform 200ms ease-out, width 200ms ease-out, height 200ms ease-out",
               touchAction: editing ? "none" : "auto",
