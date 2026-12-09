@@ -3,6 +3,7 @@ import {
   EMPTY_TEXT_WIDGET,
   getWidget,
   removeWidget,
+  setBandcampWidget,
   setLinkWidget,
   setVideoWidget,
   setWidgetText,
@@ -260,6 +261,73 @@ describe("setYoutubeWidget", () => {
   });
 });
 
+describe("setBandcampWidget", () => {
+  it("adds a Bandcamp widget for a new card", () => {
+    expect(
+      setBandcampWidget({}, "card-1", {
+        type: "bandcamp",
+        url: "https://postcanem.bandcamp.com/album/post-canem-mixtape",
+        itemId: "2267467465",
+        itemType: "album",
+      }),
+    ).toEqual({
+      "card-1": {
+        type: "bandcamp",
+        url: "https://postcanem.bandcamp.com/album/post-canem-mixtape",
+        itemId: "2267467465",
+        itemType: "album",
+      },
+    });
+  });
+
+  it("returns the same map when the widget is unchanged", () => {
+    const initial = setBandcampWidget({}, "a", {
+      type: "bandcamp",
+      url: "https://postcanem.bandcamp.com/album/post-canem-mixtape",
+      itemId: "2267467465",
+      itemType: "album",
+    });
+
+    expect(
+      setBandcampWidget(initial, "a", {
+        type: "bandcamp",
+        url: "https://postcanem.bandcamp.com/album/post-canem-mixtape",
+        itemId: "2267467465",
+        itemType: "album",
+      }),
+    ).toBe(initial);
+  });
+
+  it("replaces the resolved item without mutating the previous map", () => {
+    const initial = setBandcampWidget({}, "a", {
+      type: "bandcamp",
+      url: "https://artist.bandcamp.com/album/first",
+      itemId: "1",
+      itemType: "album",
+    });
+    const next = setBandcampWidget(initial, "a", {
+      type: "bandcamp",
+      url: "https://artist.bandcamp.com/track/second",
+      itemId: "2",
+      itemType: "track",
+    });
+
+    expect(next).not.toBe(initial);
+    expect(initial.a).toEqual({
+      type: "bandcamp",
+      url: "https://artist.bandcamp.com/album/first",
+      itemId: "1",
+      itemType: "album",
+    });
+    expect(next.a).toEqual({
+      type: "bandcamp",
+      url: "https://artist.bandcamp.com/track/second",
+      itemId: "2",
+      itemType: "track",
+    });
+  });
+});
+
 describe("trimWidgetTextEnds", () => {
   it("removes trailing whitespace and newlines from every widget", () => {
     const widgets = createInitialWidgets({ a: "Hello\n\n", b: "World " });
@@ -294,6 +362,24 @@ describe("trimWidgetTextEnds", () => {
     expect(trimWidgetTextEnds(widgets)).toEqual({
       a: { type: "video", uri: "file://clip.mp4" },
       b: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
+    });
+  });
+
+  it("trims Bandcamp urls", () => {
+    const widgets = setBandcampWidget({}, "a", {
+      type: "bandcamp",
+      url: " https://artist.bandcamp.com/album/slug ",
+      itemId: "42",
+      itemType: "album",
+    });
+
+    expect(trimWidgetTextEnds(widgets)).toEqual({
+      a: {
+        type: "bandcamp",
+        url: "https://artist.bandcamp.com/album/slug",
+        itemId: "42",
+        itemType: "album",
+      },
     });
   });
 

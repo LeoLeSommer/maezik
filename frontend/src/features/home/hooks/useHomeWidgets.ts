@@ -6,11 +6,13 @@ import { INITIAL_WIDGETS } from "@/features/home/helpers/homeSeed";
 import { loadWidgets, saveWidgets } from "@/features/home/helpers/homeStorage";
 import {
   removeWidget as removeWidgetFromMap,
+  setBandcampWidget,
   setLinkWidget,
   setVideoWidget,
   setWidgetText,
   setYoutubeWidget,
   trimWidgetTextEnds,
+  type BandcampWidgetData,
   type LinkWidgetData,
   type VideoWidgetData,
   type WidgetMap,
@@ -55,6 +57,13 @@ export default function useHomeWidgets() {
     [],
   );
 
+  const updateWidgetBandcamp = useCallback(
+    (cardId: string, bandcamp: BandcampWidgetData) => {
+      setWidgets((current) => setBandcampWidget(current, cardId, bandcamp));
+    },
+    [],
+  );
+
   const trimTextEnds = useCallback(() => {
     setWidgets((current) => trimWidgetTextEnds(current));
   }, []);
@@ -69,6 +78,7 @@ export default function useHomeWidgets() {
     updateWidgetLink,
     updateWidgetVideo,
     updateWidgetYoutube,
+    updateWidgetBandcamp,
     trimTextEnds,
     removeWidget,
   };

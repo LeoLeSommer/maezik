@@ -6,6 +6,7 @@ import type {
   LinkWidgetData,
 } from "@/features/home/helpers/widgets";
 
+import BandcampWidget from "./BandcampWidget";
 import LinkWidget from "./LinkWidget";
 import TextWidget from "./TextWidget";
 import VideoWidget from "./VideoWidget";
@@ -76,5 +77,14 @@ export default function WidgetRenderer({
       return <VideoWidget key={widget.uri} editing={editing} widget={widget} />;
     case "youtube":
       return <YoutubeWidget editing={editing} widget={widget} />;
+    case "bandcamp":
+      return (
+        <BandcampWidget
+          editing={editing}
+          key={`${widget.itemType}-${widget.itemId}`}
+          size={size}
+          widget={widget}
+        />
+      );
   }
 }

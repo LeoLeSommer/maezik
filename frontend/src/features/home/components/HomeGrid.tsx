@@ -41,6 +41,7 @@ import ProfileCard from "./ProfileCard";
 import LinkImageEditor from "./widgets/LinkImageEditor";
 import ProfileAvatarEditor from "./widgets/ProfileAvatarEditor";
 import WidgetToolbar, {
+  BANDCAMP_TOOLBAR_WIDTH,
   LINK_TOOLBAR_WIDTH,
   TEXT_TOOLBAR_WIDTH,
   TOOLBAR_HEIGHT,
@@ -71,6 +72,7 @@ export default function HomeGrid() {
     updateWidgetLink,
     updateWidgetVideo,
     updateWidgetYoutube,
+    updateWidgetBandcamp,
     trimTextEnds,
     removeWidget,
   } = useHomeWidgets();
@@ -162,9 +164,11 @@ export default function HomeGrid() {
   const toolbarWidth =
     activeWidget?.type === "link"
       ? LINK_TOOLBAR_WIDTH
-      : activeWidget?.type === "video" || activeWidget?.type === "youtube"
-        ? VIDEO_TOOLBAR_WIDTH
-        : TEXT_TOOLBAR_WIDTH;
+      : activeWidget?.type === "bandcamp"
+        ? BANDCAMP_TOOLBAR_WIDTH
+        : activeWidget?.type === "video" || activeWidget?.type === "youtube"
+          ? VIDEO_TOOLBAR_WIDTH
+          : TEXT_TOOLBAR_WIDTH;
   const centeredToolbarX = activeRect
     ? activeRect.x + activeRect.width / 2 - toolbarWidth / 2
     : 0;
@@ -317,6 +321,13 @@ export default function HomeGrid() {
         updateWidgetVideo(cardId, { type: "video", uri: "" });
       } else if (type === "youtube") {
         updateWidgetYoutube(cardId, { type: "youtube", url: "" });
+      } else if (type === "bandcamp") {
+        updateWidgetBandcamp(cardId, {
+          type: "bandcamp",
+          url: "",
+          itemId: "",
+          itemType: "album",
+        });
       } else {
         updateWidgetText(cardId, "");
       }
@@ -327,6 +338,7 @@ export default function HomeGrid() {
     },
     [
       addCard,
+      updateWidgetBandcamp,
       updateWidgetLink,
       updateWidgetText,
       updateWidgetVideo,
@@ -474,6 +486,9 @@ export default function HomeGrid() {
           onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
           onChangeYoutube={(youtube) =>
             updateWidgetYoutube(activeCard.id, youtube)
+          }
+          onChangeBandcamp={(bandcamp) =>
+            updateWidgetBandcamp(activeCard.id, bandcamp)
           }
           onPickVideo={() => handlePickVideo(activeCard.id)}
           onPressDelete={() => setDeleteCardId(activeCard.id)}

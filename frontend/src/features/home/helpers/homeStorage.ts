@@ -178,6 +178,14 @@ function isWidget(value: unknown): value is HomeWidget {
     return typeof value.url === "string";
   }
 
+  if (value.type === "bandcamp") {
+    return (
+      typeof value.url === "string" &&
+      typeof value.itemId === "string" &&
+      (value.itemType === "album" || value.itemType === "track")
+    );
+  }
+
   return false;
 }
 

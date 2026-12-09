@@ -75,7 +75,8 @@ export default function GridCard({
   const isFullBleed =
     (widget.type === "link" && card.size === "1x1") ||
     widget.type === "video" ||
-    widget.type === "youtube";
+    widget.type === "youtube" ||
+    widget.type === "bandcamp";
   const contentInset = isFullBleed ? 0 : CARD_CONTENT_INSET;
   const contentWidth = Math.max(0, width - contentInset);
   const contentHeight = Math.max(0, height - contentInset);

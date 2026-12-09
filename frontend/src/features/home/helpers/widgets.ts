@@ -28,8 +28,21 @@ export type YoutubeWidgetData = {
   url: string;
 };
 
+export type BandcampItemType = "album" | "track";
+
+export type BandcampWidgetData = {
+  type: "bandcamp";
+  url: string;
+  itemId: string;
+  itemType: BandcampItemType;
+};
+
 export type HomeWidget =
-  TextWidgetData | LinkWidgetData | VideoWidgetData | YoutubeWidgetData;
+  | TextWidgetData
+  | LinkWidgetData
+  | VideoWidgetData
+  | YoutubeWidgetData
+  | BandcampWidgetData;
 
 export type WidgetMap = Record<string, HomeWidget>;
 
@@ -122,6 +135,25 @@ export function setYoutubeWidget(
   return { ...widgets, [cardId]: youtube };
 }
 
+export function setBandcampWidget(
+  widgets: WidgetMap,
+  cardId: string,
+  bandcamp: BandcampWidgetData,
+): WidgetMap {
+  const current = widgets[cardId];
+
+  if (
+    current?.type === "bandcamp" &&
+    current.url === bandcamp.url &&
+    current.itemId === bandcamp.itemId &&
+    current.itemType === bandcamp.itemType
+  ) {
+    return widgets;
+  }
+
+  return { ...widgets, [cardId]: bandcamp };
+}
+
 function isSameLinkImage(
   first?: LinkWidgetImage,
   second?: LinkWidgetImage,
@@ -159,7 +191,7 @@ export function trimWidgetTextEnds(widgets: WidgetMap): WidgetMap {
       continue;
     }
 
-    if (widget.type === "youtube") {
+    if (widget.type === "youtube" || widget.type === "bandcamp") {
       const url = widget.url.trim();
 
       if (url !== widget.url) {

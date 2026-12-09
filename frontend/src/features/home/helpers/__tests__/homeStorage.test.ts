@@ -111,6 +111,12 @@ describe("home storage", () => {
       },
       "card-3": { type: "video", uri: "file://clip.mp4" },
       "card-4": { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
+      "card-5": {
+        type: "bandcamp",
+        url: "https://postcanem.bandcamp.com/album/post-canem-mixtape",
+        itemId: "2267467465",
+        itemType: "album",
+      },
     };
 
     saveWidgets(widgets);
@@ -141,6 +147,47 @@ describe("home storage", () => {
     store.set(
       HOME_WIDGETS_STORAGE_KEY,
       JSON.stringify({ "card-1": { type: "youtube", url: 42 } }),
+    );
+    expect(loadWidgets()).toBeNull();
+  });
+
+  it("ignores malformed Bandcamp widgets", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({
+        "card-1": {
+          type: "bandcamp",
+          url: "https://artist.bandcamp.com/album/slug",
+        },
+      }),
+    );
+    expect(loadWidgets()).toBeNull();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({
+        "card-1": {
+          type: "bandcamp",
+          url: "https://artist.bandcamp.com/album/slug",
+          itemId: 42,
+          itemType: "album",
+        },
+      }),
+    );
+    expect(loadWidgets()).toBeNull();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({
+        "card-1": {
+          type: "bandcamp",
+          url: "https://artist.bandcamp.com/album/slug",
+          itemId: "42",
+          itemType: "playlist",
+        },
+      }),
     );
     expect(loadWidgets()).toBeNull();
   });

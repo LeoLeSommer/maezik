@@ -29,4 +29,9 @@ export const ADD_WIDGET_OPTIONS: readonly AddWidgetOption[] = [
     labelKey: "home.addWidgetYoutube",
     hintKey: "home.addWidgetYoutubeHint",
   },
+  {
+    type: "bandcamp",
+    labelKey: "home.addWidgetBandcamp",
+    hintKey: "home.addWidgetBandcampHint",
+  },
 ];

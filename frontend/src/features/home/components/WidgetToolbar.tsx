@@ -1,10 +1,22 @@
 "use client";
 
-import { Check, Image as ImageIcon, Link2, Trash2, Video } from "lucide-react";
+import {
+  Check,
+  Image as ImageIcon,
+  Link2,
+  Loader2,
+  Trash2,
+  Video,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
+  parseBandcampEmbedInput,
+  resolveBandcampItem,
+} from "@/features/home/helpers/bandcamp";
+import {
+  BANDCAMP_CARD_SIZES,
   LINK_CARD_SIZES,
   TEXT_CARD_SIZES,
   VIDEO_CARD_SIZES,
@@ -12,6 +24,7 @@ import {
   type GridCard as GridCardModel,
 } from "@/features/home/helpers/gridLayout";
 import type {
+  BandcampWidgetData,
   HomeWidget,
   LinkWidgetData,
   YoutubeWidgetData,
@@ -27,6 +40,7 @@ import {
 export const TEXT_TOOLBAR_WIDTH = 244;
 export const LINK_TOOLBAR_WIDTH = 336;
 export const VIDEO_TOOLBAR_WIDTH = 252;
+export const BANDCAMP_TOOLBAR_WIDTH = 296;
 export const TOOLBAR_HEIGHT = 48;
 
 export type WidgetToolbarProps = {
@@ -38,6 +52,7 @@ export type WidgetToolbarProps = {
   onResize: (size: CardSize) => void;
   onChangeLink: (link: LinkWidgetData) => void;
   onChangeYoutube: (youtube: YoutubeWidgetData) => void;
+  onChangeBandcamp: (bandcamp: BandcampWidgetData) => void;
   onPressLink: () => void;
   onPressImage: () => void;
   onPickVideo: () => void;
@@ -53,6 +68,7 @@ export default function WidgetToolbar({
   onResize,
   onChangeLink,
   onChangeYoutube,
+  onChangeBandcamp,
   onPressLink,
   onPressImage,
   onPickVideo,
@@ -60,23 +76,86 @@ export default function WidgetToolbar({
 }: WidgetToolbarProps) {
   const { t } = useTranslation();
   const [isEditingUrl, setIsEditingUrl] = useState(
-    widget.type === "youtube" && widget.url === "",
+    (widget.type === "youtube" && widget.url === "") ||
+      (widget.type === "bandcamp" && widget.itemId === ""),
   );
+  const [bandcampDraft, setBandcampDraft] = useState(
+    widget.type === "bandcamp" ? widget.url : "",
+  );
+  const [isResolvingBandcamp, setIsResolvingBandcamp] = useState(false);
+  const [hasBandcampError, setHasBandcampError] = useState(false);
   const cardSizes =
     widget.type === "link"
       ? LINK_CARD_SIZES
-      : widget.type === "video" || widget.type === "youtube"
-        ? VIDEO_CARD_SIZES
-        : TEXT_CARD_SIZES;
+      : widget.type === "bandcamp"
+        ? BANDCAMP_CARD_SIZES
+        : widget.type === "video" || widget.type === "youtube"
+          ? VIDEO_CARD_SIZES
+          : TEXT_CARD_SIZES;
   const isLinkWidget = widget.type === "link";
   const isYoutubeWidget = widget.type === "youtube";
+  const isBandcampWidget = widget.type === "bandcamp";
   const isIconOnlyLink = isLinkWidget && card.size === "1x1";
   const urlWidget =
-    widget.type === "link" || widget.type === "youtube" ? widget : null;
+    widget.type === "link" ||
+    widget.type === "youtube" ||
+    widget.type === "bandcamp"
+      ? widget
+      : null;
   const showsUrlEditor =
     isEditingUrl &&
     urlWidget !== null &&
-    (urlWidget.type === "youtube" || isIconOnlyLink);
+    (urlWidget.type === "youtube" ||
+      urlWidget.type === "bandcamp" ||
+      isIconOnlyLink);
+
+  const openUrlEditor = () => {
+    if (widget.type === "bandcamp") {
+      setBandcampDraft(widget.url);
+      setHasBandcampError(false);
+    }
+
+    setIsEditingUrl(true);
+  };
+
+  const handleValidateBandcamp = async () => {
+    if (widget.type !== "bandcamp" || isResolvingBandcamp) {
+      return;
+    }
+
+    setHasBandcampError(false);
+
+    const input = bandcampDraft.trim();
+
+    if (input === "") {
+      setHasBandcampError(true);
+      return;
+    }
+
+    const embed = parseBandcampEmbedInput(input);
+
+    if (embed) {
+      onChangeBandcamp(embed);
+      setIsEditingUrl(false);
+      return;
+    }
+
+    setIsResolvingBandcamp(true);
+    const resolved = await resolveBandcampItem(input);
+    setIsResolvingBandcamp(false);
+
+    if (!resolved) {
+      if (widget.itemId === "") {
+        onChangeBandcamp({ ...widget, url: input, itemId: "" });
+      }
+
+      setHasBandcampError(true);
+      return;
+    }
+
+    onChangeBandcamp(resolved);
+    setIsEditingUrl(false);
+  };
 
   return (
     <div
@@ -86,44 +165,80 @@ export default function WidgetToolbar({
       {showsUrlEditor && urlWidget ? (
         <div className="flex flex-1 items-center gap-2">
           <Input
+            aria-invalid={
+              urlWidget.type === "bandcamp" && hasBandcampError
+                ? true
+                : undefined
+            }
             aria-label={t(
               urlWidget.type === "youtube"
                 ? "home.youtubeWidgetUrlLabel"
-                : "home.linkWidgetUrlLabel",
+                : urlWidget.type === "bandcamp"
+                  ? "home.bandcampWidgetUrlLabel"
+                  : "home.linkWidgetUrlLabel",
             )}
             autoCapitalize="off"
             autoCorrect="off"
             autoFocus
-            className="h-8 flex-1 border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
+            className={`h-8 flex-1 border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0 ${
+              urlWidget.type === "bandcamp" && hasBandcampError
+                ? "text-destructive"
+                : ""
+            }`}
+            disabled={urlWidget.type === "bandcamp" && isResolvingBandcamp}
             onChange={(event) => {
               if (urlWidget.type === "link") {
                 onChangeLink({ ...urlWidget, url: event.target.value });
-              } else {
+              } else if (urlWidget.type === "youtube") {
                 onChangeYoutube({ ...urlWidget, url: event.target.value });
+              } else {
+                setBandcampDraft(event.target.value);
+                setHasBandcampError(false);
               }
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
+                if (urlWidget.type === "bandcamp") {
+                  void handleValidateBandcamp();
+                  return;
+                }
+
                 setIsEditingUrl(false);
               }
             }}
             placeholder={t(
               urlWidget.type === "youtube"
                 ? "home.youtubeWidgetUrlPlaceholder"
-                : "home.linkWidgetUrlPlaceholder",
+                : urlWidget.type === "bandcamp"
+                  ? "home.bandcampWidgetUrlPlaceholder"
+                  : "home.linkWidgetUrlPlaceholder",
             )}
             spellCheck={false}
-            type="url"
-            value={urlWidget.url}
+            type={urlWidget.type === "bandcamp" ? "text" : "url"}
+            value={
+              urlWidget.type === "bandcamp" ? bandcampDraft : urlWidget.url
+            }
           />
 
           <Button
             aria-label={t("home.linkWidgetEditDone")}
-            onClick={() => setIsEditingUrl(false)}
+            disabled={urlWidget.type === "bandcamp" && isResolvingBandcamp}
+            onClick={() => {
+              if (urlWidget.type === "bandcamp") {
+                void handleValidateBandcamp();
+                return;
+              }
+
+              setIsEditingUrl(false);
+            }}
             size="icon-sm"
             type="button"
           >
-            <Check />
+            {urlWidget.type === "bandcamp" && isResolvingBandcamp ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <Check />
+            )}
           </Button>
         </div>
       ) : (
@@ -165,7 +280,7 @@ export default function WidgetToolbar({
                   aria-label={t("home.editLink")}
                   onClick={() => {
                     if (isIconOnlyLink) {
-                      setIsEditingUrl(true);
+                      openUrlEditor();
                       return;
                     }
 
@@ -212,13 +327,13 @@ export default function WidgetToolbar({
             </>
           ) : null}
 
-          {isYoutubeWidget ? (
+          {isYoutubeWidget || isBandcampWidget ? (
             <>
               <Separator className="mx-1 h-6" orientation="vertical" />
               <div className="flex flex-1 items-center justify-end gap-1">
                 <Button
                   aria-label={t("home.editLink")}
-                  onClick={() => setIsEditingUrl(true)}
+                  onClick={openUrlEditor}
                   size="icon-sm"
                   type="button"
                   variant="ghost"
