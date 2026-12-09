@@ -93,7 +93,7 @@ export default function ThemeCard({
     <button
       aria-label={t(theme.labelKey)}
       aria-pressed={selected}
-      className={`flex w-full flex-col gap-2 rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
+      className={`theme-option flex w-full flex-col gap-2 rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
         selected
           ? "border-ring bg-surface"
           : "border-border bg-background hover:bg-muted"

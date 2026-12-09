@@ -34,7 +34,7 @@ export default function ThemeButton({ onPress }: ThemeButtonProps) {
   return (
     <Button
       aria-label={t("theme.open")}
-      className="pointer-events-auto h-12 w-12 rounded-full shadow-lg"
+      className="theme-button pointer-events-auto h-12 w-12 rounded-full shadow-lg"
       onClick={onPress}
       size="icon"
       type="button"

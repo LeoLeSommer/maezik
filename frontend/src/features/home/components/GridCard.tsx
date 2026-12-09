@@ -70,6 +70,8 @@ export default function GridCard({
 }: GridCardProps) {
   const { t } = useTranslation();
   const cardNumber = card.id.replace("card-", "");
+  const accentIndex = Number(cardNumber) % 6;
+  const isActive = !overlay && editing && active;
   const isFullBleed =
     (widget.type === "link" && card.size === "1x1") ||
     widget.type === "video" ||
@@ -80,11 +82,11 @@ export default function GridCard({
 
   const body = (
     <div
-      className={
-        isFullBleed
-          ? "flex h-full w-full overflow-hidden rounded-3xl"
-          : "flex h-full w-full overflow-hidden rounded-3xl border border-border p-4"
-      }
+      className={`theme-card-body flex h-full w-full overflow-hidden rounded-3xl ${
+        isFullBleed ? "" : "border border-border p-4"
+      } ${isActive ? "theme-card-body-active" : ""} ${
+        overlay ? "theme-card-body-lifted" : ""
+      }`}
     >
       <WidgetRenderer
         accessibilityLabel={t("home.textWidgetLabel", {
@@ -109,9 +111,10 @@ export default function GridCard({
 
   return (
     <div
-      className={`absolute left-0 top-0 rounded-3xl bg-card ${
+      className={`theme-card absolute left-0 top-0 rounded-3xl bg-card ${
         overlay ? "pointer-events-none fixed z-50 shadow-2xl" : "shadow-sm"
       } ${hidden ? "opacity-0" : ""} ${disabled ? "pointer-events-none" : ""}`}
+      data-accent={accentIndex}
       onClick={editing && onActivate ? () => onActivate(card.id) : undefined}
       onClickCapture={(event) => {
         if (onClickShouldIgnore?.()) {
@@ -153,7 +156,7 @@ export default function GridCard({
       {!overlay && editing && active ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-3xl border-2 border-primary"
+          className="theme-card-active pointer-events-none absolute inset-0 rounded-3xl border-2 border-primary"
         />
       ) : null}
     </div>

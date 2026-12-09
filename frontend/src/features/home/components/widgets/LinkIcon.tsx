@@ -55,11 +55,13 @@ export default function LinkIcon({
     );
   };
 
+  const frameClassName = fill ? "" : "theme-icon";
+
   if (isEmpty) {
     return (
       <span
         aria-hidden
-        className="flex items-center justify-center border border-dashed border-border bg-muted text-muted-foreground"
+        className={`${frameClassName} flex items-center justify-center border border-dashed border-border bg-muted text-muted-foreground`}
         style={{ width: size, height: size, borderRadius }}
       >
         <span className="font-semibold" style={{ fontSize: size * 0.36 }}>
@@ -73,7 +75,7 @@ export default function LinkIcon({
     return (
       <span
         aria-hidden
-        className="flex items-center justify-center bg-secondary text-secondary-foreground"
+        className={`${frameClassName} flex items-center justify-center bg-secondary text-secondary-foreground`}
         style={{ width: size, height: size, borderRadius }}
       >
         <span className="font-bold" style={{ fontSize: size * 0.36 }}>
@@ -87,7 +89,7 @@ export default function LinkIcon({
     return (
       <span
         aria-hidden
-        className="overflow-hidden bg-muted"
+        className={`${frameClassName} overflow-hidden bg-muted`}
         style={{ width: size, height: size, borderRadius }}
       >
         <img
@@ -113,7 +115,7 @@ export default function LinkIcon({
       <span
         aria-hidden
         className={`flex items-center justify-center bg-muted text-foreground ${
-          fill ? "" : "border border-border"
+          fill ? "" : "theme-icon border border-border"
         }`}
         style={{ width: size, height: size, borderRadius }}
       >
@@ -150,7 +152,7 @@ export default function LinkIcon({
   return (
     <span
       aria-hidden
-      className="flex items-center justify-center border border-border bg-muted"
+      className={`${frameClassName} flex items-center justify-center border border-border bg-muted`}
       style={{ width: size, height: size, borderRadius }}
     >
       <img

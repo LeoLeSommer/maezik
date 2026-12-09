@@ -35,7 +35,7 @@ export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
       }}
     >
       <SheetContent
-        className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4 sm:mx-auto sm:max-w-xl"
+        className="theme-sheet max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4 sm:mx-auto sm:max-w-xl"
         showCloseButton={false}
         side="bottom"
       >

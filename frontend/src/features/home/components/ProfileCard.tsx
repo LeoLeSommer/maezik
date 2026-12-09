@@ -5,8 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProfileData } from "@/features/home/helpers/profile";
+import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
 import { Button } from "@/shared/components/ui/button";
+import { HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
+import useTheme from "@/shared/hooks/useTheme";
 
 const DESCRIPTION_MIN_HEIGHT = 20;
 const DESCRIPTION_MAX_HEIGHT = 80;
@@ -26,6 +29,8 @@ export default function ProfileCard({
   onPickAvatar,
 }: ProfileCardProps) {
   const { t } = useTranslation();
+  const { theme } = useTheme();
+  const isHippie = theme.ambience === "petals";
   const { url: avatarUrl } = useMediaUrl(profile.avatar?.uri);
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -71,12 +76,32 @@ export default function ProfileCard({
 
   return (
     <div className="relative w-full">
-      <div className="aspect-square w-full rounded-3xl bg-card shadow-md">
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
+      <div className="theme-profile aspect-square w-full rounded-3xl bg-card shadow-md">
+        <div className="theme-profile-surface relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
+          {isHippie ? (
+            <>
+              <HippieSymbolIcon
+                aria-hidden
+                className="theme-symbol-spin pointer-events-none absolute -top-6 -right-6 size-28"
+                kind="daisy"
+                palette={HIPPIE_SCHEMES.candy}
+              />
+              <HippieSymbolIcon
+                aria-hidden
+                className="pointer-events-none absolute -top-4 -left-4 size-20 -rotate-12"
+                kind="heart"
+                palette={HIPPIE_SCHEMES.cherry}
+              />
+              <span
+                aria-hidden
+                className="theme-profile-stripe pointer-events-none absolute inset-x-0 bottom-0 h-3"
+              />
+            </>
+          ) : null}
           <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6">
             <div
               aria-label={t("home.profileAvatarLabel")}
-              className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary shadow-md"
+              className="theme-avatar relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary shadow-md"
               role="img"
             >
               {showAvatar && avatarImage ? (

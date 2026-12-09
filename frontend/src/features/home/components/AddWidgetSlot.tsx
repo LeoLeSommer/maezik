@@ -17,7 +17,7 @@ import {
 } from "@/shared/components/ui/popover";
 
 const SLOT_CLASSNAME =
-  "flex h-full w-full cursor-pointer items-center justify-center rounded-3xl border-2 border-dashed border-primary/25 bg-primary/5 transition hover:border-primary/40 hover:bg-primary/10 active:scale-[0.98]";
+  "theme-slot flex h-full w-full cursor-pointer items-center justify-center rounded-3xl border-2 border-dashed border-primary/25 bg-primary/5 transition hover:border-primary/40 hover:bg-primary/10 active:scale-[0.98]";
 
 export type AddWidgetSlotProps = {
   rect: Rect;
@@ -35,7 +35,7 @@ export default function AddWidgetSlot({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const slotFace = (
-    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+    <span className="theme-slot-face flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
       <Plus className="size-8" strokeWidth={1.5} />
     </span>
   );

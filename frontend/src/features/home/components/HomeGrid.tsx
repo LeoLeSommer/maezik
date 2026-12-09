@@ -548,7 +548,9 @@ export default function HomeGrid() {
       <div className="pointer-events-none absolute bottom-6 left-6 z-30 flex items-center gap-3">
         <Button
           aria-pressed={isEditing}
-          className="pointer-events-auto h-12 rounded-full px-4 shadow-lg"
+          className={`theme-button pointer-events-auto h-12 rounded-full px-4 shadow-lg ${
+            isEditing ? "theme-button-solid" : ""
+          }`}
           disabled={drag.isDragging}
           onClick={toggleEditing}
           type="button"
