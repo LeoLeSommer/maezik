@@ -10,20 +10,26 @@ import {
 } from "react";
 
 import {
+  loadThemeId,
   loadTintPreference,
+  saveThemeId,
   saveTintPreference,
-  type TintPreference,
+  type ThemeTintPreference,
 } from "@/shared/helpers/themeStorage";
 import {
+  DEFAULT_THEME_ID,
   DEFAULT_TINTS,
-  type ThemeMode,
+  getTheme,
+  type ThemeId,
   type TintId,
 } from "@/shared/helpers/themeTokens";
 import useHydrated from "@/shared/hooks/useHydrated";
 
 export type ThemeContextValue = {
-  tints: TintPreference;
-  setTintForMode: (mode: ThemeMode, tintId: TintId) => void;
+  themeId: ThemeId;
+  tints: ThemeTintPreference;
+  setThemeId: (themeId: ThemeId) => void;
+  setTintForTheme: (themeId: ThemeId, tintId: TintId) => void;
 };
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -33,39 +39,47 @@ export type ThemeProviderProps = {
 };
 
 export default function ThemeProvider({ children }: ThemeProviderProps) {
-  const { theme } = useNextTheme();
-  const mode: ThemeMode = theme === "dark" ? "dark" : "light";
+  const { setTheme } = useNextTheme();
   const hydrated = useHydrated();
-  const [tints, setTints] = useState<TintPreference>(
+  const [themeId, setThemeId] = useState<ThemeId>(
+    () => loadThemeId() ?? DEFAULT_THEME_ID,
+  );
+  const [tints, setTints] = useState<ThemeTintPreference>(
     () => loadTintPreference() ?? DEFAULT_TINTS,
   );
 
   useEffect(() => {
     if (typeof document !== "undefined") {
-      document.documentElement.dataset.tint = tints[mode];
+      document.documentElement.dataset.theme = themeId;
+      document.documentElement.dataset.tint = tints[themeId];
     }
-  }, [mode, tints]);
+  }, [themeId, tints]);
+
+  useEffect(() => {
+    setTheme(getTheme(themeId).mode);
+  }, [setTheme, themeId]);
 
   useEffect(() => {
     if (hydrated) {
+      saveThemeId(themeId);
       saveTintPreference(tints);
     }
-  }, [hydrated, tints]);
+  }, [hydrated, themeId, tints]);
 
-  const setTintForMode = useCallback(
-    (targetMode: ThemeMode, tintId: TintId) => {
+  const setTintForTheme = useCallback(
+    (targetThemeId: ThemeId, tintId: TintId) => {
       setTints((current) =>
-        current[targetMode] === tintId
+        current[targetThemeId] === tintId
           ? current
-          : { ...current, [targetMode]: tintId },
+          : { ...current, [targetThemeId]: tintId },
       );
     },
     [],
   );
 
   const value = useMemo(
-    () => ({ tints, setTintForMode }),
-    [setTintForMode, tints],
+    () => ({ themeId, tints, setThemeId, setTintForTheme }),
+    [setTintForTheme, themeId, tints],
   );
 
   return (

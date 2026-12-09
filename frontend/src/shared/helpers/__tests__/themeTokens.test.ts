@@ -1,6 +1,6 @@
 import { contrastRatio } from "@/shared/helpers/themeColor";
 import {
-  DEFAULT_THEME_PREFERENCE,
+  DEFAULT_THEME_ID,
   DEFAULT_TINTS,
   getTheme,
   getThemeIdForMode,
@@ -16,9 +16,9 @@ import {
 const HEX_COLOR = /^#[0-9A-F]{6}$/;
 
 describe("theme tokens", () => {
-  it("exposes a default preference that exists", () => {
-    expect(isThemeId(DEFAULT_THEME_PREFERENCE.themeId)).toBe(true);
-    expect(isTintId(DEFAULT_THEME_PREFERENCE.tintId)).toBe(true);
+  it("exposes a default theme that exists", () => {
+    expect(isThemeId(DEFAULT_THEME_ID)).toBe(true);
+    expect(isTintId(DEFAULT_TINTS[DEFAULT_THEME_ID])).toBe(true);
   });
 
   it.each(THEMES.map((theme) => theme.id))(
@@ -51,10 +51,35 @@ describe("theme tokens", () => {
     },
   );
 
-  it("defaults both modes to sage and maps modes to theme ids", () => {
-    expect(DEFAULT_TINTS).toEqual({ light: "sage", dark: "sage" });
+  it("defaults each theme to its curated tint and maps modes to theme ids", () => {
+    expect(DEFAULT_TINTS).toEqual({
+      "basic-light": "sage",
+      "basic-dark": "sage",
+      christmas: "amber",
+      space: "plum",
+    });
     expect(getThemeIdForMode("light")).toBe("basic-light");
     expect(getThemeIdForMode("dark")).toBe("basic-dark");
+  });
+
+  it("ships two dark ambience themes with their own base colors", () => {
+    const light = resolveThemeColors("basic-light", "sage");
+    const christmas = resolveThemeColors("christmas", "amber");
+    const space = resolveThemeColors("space", "plum");
+
+    expect(getTheme("christmas").mode).toBe("dark");
+    expect(getTheme("christmas").ambience).toBe("snow");
+    expect(getTheme("space").mode).toBe("dark");
+    expect(getTheme("space").ambience).toBe("stars");
+
+    expect(christmas.background).not.toBe(light.background);
+    expect(space.background).not.toBe(christmas.background);
+    expect(
+      contrastRatio(christmas.background, christmas.foreground),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(space.background, space.foreground),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps the light and dark neutral bases distinct", () => {
@@ -82,6 +107,8 @@ describe("theme tokens", () => {
 
   it("validates theme and tint ids", () => {
     expect(isThemeId("basic-dark")).toBe(true);
+    expect(isThemeId("christmas")).toBe(true);
+    expect(isThemeId("space")).toBe(true);
     expect(isThemeId("unknown")).toBe(false);
     expect(isTintId("ocean")).toBe(true);
     expect(isTintId("unknown")).toBe(false);

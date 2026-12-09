@@ -13,38 +13,60 @@ export const metadata: Metadata = {
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var mode = "light";
-    var legacyTint = null;
-    var raw = localStorage.getItem("moazik.theme");
+    var THEME_IDS = ["basic-light", "basic-dark", "christmas", "space"];
+    var DEFAULT_TINTS = {
+      "basic-light": "sage",
+      "basic-dark": "sage",
+      christmas: "amber",
+      space: "plum",
+    };
+    var store = localStorage;
+    var rawMode = store.getItem("moazik.theme");
+    var storedMode = rawMode === "dark" ? "dark" : "light";
 
-    if (raw === "dark") {
-      mode = "dark";
-    } else if (raw && raw.charAt(0) === "{") {
+    if (rawMode && rawMode.charAt(0) === "{") {
       try {
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.themeId === "basic-dark") {
-          mode = "dark";
+        var legacy = JSON.parse(rawMode);
+        if (legacy && legacy.themeId === "basic-dark") {
+          storedMode = "dark";
         }
-        if (parsed && typeof parsed.tintId === "string") {
-          legacyTint = parsed.tintId;
+        if (legacy && typeof legacy.tintId === "string") {
+          store.setItem(
+            "moazik.tints",
+            JSON.stringify({
+              "basic-light": legacy.tintId,
+              "basic-dark": legacy.tintId,
+            }),
+          );
         }
-        localStorage.setItem("moazik.theme", mode);
       } catch (error) {}
+    }
+
+    var themeId = store.getItem("moazik.theme-id");
+    if (THEME_IDS.indexOf(themeId) === -1) {
+      themeId = storedMode === "dark" ? "basic-dark" : "basic-light";
     }
 
     var tints = {};
     try {
-      tints = JSON.parse(localStorage.getItem("moazik.tints") || "{}") || {};
+      tints = JSON.parse(store.getItem("moazik.tints") || "{}") || {};
     } catch (error) {}
 
-    if (legacyTint) {
-      tints = { light: legacyTint, dark: legacyTint };
-      localStorage.setItem("moazik.tints", JSON.stringify(tints));
+    if (tints.light && tints.dark && !tints["basic-light"] && !tints["basic-dark"]) {
+      tints["basic-light"] = tints.light;
+      tints["basic-dark"] = tints.dark;
     }
 
-    var tint = tints[mode] || legacyTint || "sage";
+    var tint = tints[themeId];
+    if (typeof tint !== "string") {
+      tint = DEFAULT_TINTS[themeId];
+    }
+
+    var mode = themeId === "basic-light" ? "light" : "dark";
     var root = document.documentElement;
 
+    store.setItem("moazik.theme", mode);
+    root.dataset.theme = themeId;
     root.dataset.tint = tint;
     root.classList.toggle("dark", mode === "dark");
     root.classList.toggle("light", mode !== "dark");
@@ -57,7 +79,13 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html className="light" data-tint="sage" lang="en" suppressHydrationWarning>
+    <html
+      className="light"
+      data-theme="basic-light"
+      data-tint="sage"
+      lang="en"
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

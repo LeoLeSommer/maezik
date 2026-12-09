@@ -1,9 +1,21 @@
 import {
+  loadThemeId,
   loadTintPreference,
   parseLegacyThemePreference,
+  saveThemeId,
   saveTintPreference,
+  THEME_ID_STORAGE_KEY,
   TINTS_STORAGE_KEY,
+  type ThemeTintPreference,
 } from "@/shared/helpers/themeStorage";
+import { DEFAULT_TINTS } from "@/shared/helpers/themeTokens";
+
+const PREFERENCE: ThemeTintPreference = {
+  "basic-light": "sage",
+  "basic-dark": "ocean",
+  christmas: "amber",
+  space: "plum",
+};
 
 function installStorage(): Map<string, string> {
   const store = new Map<string, string>();
@@ -21,7 +33,7 @@ function installStorage(): Map<string, string> {
   return store;
 }
 
-describe("tint storage", () => {
+describe("theme tint storage", () => {
   afterEach(() => {
     Reflect.deleteProperty(globalThis, "localStorage");
   });
@@ -34,12 +46,37 @@ describe("tint storage", () => {
 
   it("round-trips a valid preference", () => {
     const store = installStorage();
-    const preference = { light: "sage", dark: "ocean" } as const;
 
-    saveTintPreference(preference);
+    saveTintPreference(PREFERENCE);
 
-    expect(JSON.parse(store.get(TINTS_STORAGE_KEY) ?? "")).toEqual(preference);
-    expect(loadTintPreference()).toEqual(preference);
+    expect(JSON.parse(store.get(TINTS_STORAGE_KEY) ?? "")).toEqual(PREFERENCE);
+    expect(loadTintPreference()).toEqual(PREFERENCE);
+  });
+
+  it("fills missing themes with their default tint", () => {
+    const store = installStorage();
+
+    store.set(TINTS_STORAGE_KEY, JSON.stringify({ "basic-light": "ocean" }));
+
+    expect(loadTintPreference()).toEqual({
+      ...DEFAULT_TINTS,
+      "basic-light": "ocean",
+    });
+  });
+
+  it("migrates the legacy per-mode preference", () => {
+    const store = installStorage();
+
+    store.set(
+      TINTS_STORAGE_KEY,
+      JSON.stringify({ light: "plum", dark: "rose" }),
+    );
+
+    expect(loadTintPreference()).toEqual({
+      ...DEFAULT_TINTS,
+      "basic-light": "plum",
+      "basic-dark": "rose",
+    });
   });
 
   it("rejects unknown ids and malformed payloads", () => {
@@ -51,6 +88,9 @@ describe("tint storage", () => {
     );
     expect(loadTintPreference()).toBeNull();
 
+    store.set(TINTS_STORAGE_KEY, JSON.stringify({ christmas: "unknown" }));
+    expect(loadTintPreference()).toBeNull();
+
     store.set(TINTS_STORAGE_KEY, JSON.stringify(null));
     expect(loadTintPreference()).toBeNull();
 
@@ -59,10 +99,40 @@ describe("tint storage", () => {
   });
 
   it("does nothing when localStorage is unavailable", () => {
-    expect(() =>
-      saveTintPreference({ light: "sage", dark: "ocean" }),
-    ).not.toThrow();
+    expect(() => saveTintPreference(PREFERENCE)).not.toThrow();
     expect(loadTintPreference()).toBeNull();
+  });
+});
+
+describe("theme id storage", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, "localStorage");
+  });
+
+  it("round-trips a valid theme id", () => {
+    const store = installStorage();
+
+    saveThemeId("space");
+
+    expect(store.get(THEME_ID_STORAGE_KEY)).toBe("space");
+    expect(loadThemeId()).toBe("space");
+  });
+
+  it("rejects unknown and missing theme ids", () => {
+    const store = installStorage();
+
+    expect(loadThemeId()).toBeNull();
+
+    store.set(THEME_ID_STORAGE_KEY, "unknown");
+    expect(loadThemeId()).toBeNull();
+
+    store.set(THEME_ID_STORAGE_KEY, JSON.stringify({ themeId: "space" }));
+    expect(loadThemeId()).toBeNull();
+  });
+
+  it("does nothing when localStorage is unavailable", () => {
+    expect(() => saveThemeId("christmas")).not.toThrow();
+    expect(loadThemeId()).toBeNull();
   });
 });
 

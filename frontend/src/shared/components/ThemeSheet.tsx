@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 
-import ThemeModeCard from "@/shared/components/ThemeModeCard";
+import ThemeCard from "@/shared/components/ThemeCard";
 import TintSwatch from "@/shared/components/TintSwatch";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -23,7 +23,7 @@ export type ThemeSheetProps = {
 
 export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
   const { t } = useTranslation();
-  const { mode, tintId, tints, setMode, setTint } = useTheme();
+  const { theme, themeId, tints, setThemeId, setTint } = useTheme();
 
   return (
     <Sheet
@@ -35,7 +35,7 @@ export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
       }}
     >
       <SheetContent
-        className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4"
+        className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4 sm:mx-auto sm:max-w-xl"
         showCloseButton={false}
         side="bottom"
       >
@@ -45,13 +45,13 @@ export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
         </SheetHeader>
 
         <div className="grid grid-cols-2 gap-3">
-          {THEMES.map((theme) => (
-            <ThemeModeCard
-              key={theme.id}
-              mode={theme.mode}
-              onPress={() => setMode(theme.mode)}
-              selected={mode === theme.mode}
-              tintId={tints[theme.mode]}
+          {THEMES.map((entry) => (
+            <ThemeCard
+              key={entry.id}
+              onPress={() => setThemeId(entry.id)}
+              selected={entry.id === themeId}
+              theme={entry}
+              tintId={tints[entry.id]}
             />
           ))}
         </div>
@@ -60,7 +60,7 @@ export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
           <p className="text-sm font-semibold text-foreground">
             {t("theme.tintLabel")}{" "}
             <span className="font-normal text-muted-foreground">
-              — {t(mode === "dark" ? "theme.modeDark" : "theme.modeLight")}
+              — {t(theme.labelKey)}
             </span>
           </p>
 
@@ -69,7 +69,7 @@ export default function ThemeSheet({ visible, onClose }: ThemeSheetProps) {
               <TintSwatch
                 key={tint.id}
                 onPress={() => setTint(tint.id)}
-                selected={tint.id === tintId}
+                selected={tint.id === tints[themeId]}
                 tintId={tint.id}
               />
             ))}

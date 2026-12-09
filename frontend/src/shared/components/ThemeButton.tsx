@@ -1,9 +1,10 @@
 "use client";
 
-import { Palette } from "lucide-react";
+import { Palette, Snowflake, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/shared/components/ui/button";
+import useTheme from "@/shared/hooks/useTheme";
 
 export type ThemeButtonProps = {
   onPress: () => void;
@@ -11,6 +12,13 @@ export type ThemeButtonProps = {
 
 export default function ThemeButton({ onPress }: ThemeButtonProps) {
   const { t } = useTranslation();
+  const { theme } = useTheme();
+  const Icon =
+    theme.ambience === "snow"
+      ? Snowflake
+      : theme.ambience === "stars"
+        ? Sparkles
+        : Palette;
 
   return (
     <Button
@@ -21,7 +29,7 @@ export default function ThemeButton({ onPress }: ThemeButtonProps) {
       type="button"
       variant="outline"
     >
-      <Palette className="size-5" />
+      <Icon className="size-5" />
     </Button>
   );
 }

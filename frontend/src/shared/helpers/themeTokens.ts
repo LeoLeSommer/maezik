@@ -2,6 +2,8 @@ import { mixHex, pickContrastColor } from "@/shared/helpers/themeColor";
 
 export type ThemeMode = "light" | "dark";
 
+export type AmbienceId = "snow" | "stars";
+
 export type NeutralColors = {
   background: string;
   foreground: string;
@@ -98,12 +100,36 @@ export const DARK_NEUTRALS = {
   shadow: "#000000",
 } as const satisfies NeutralColors;
 
+export const CHRISTMAS_NEUTRALS = {
+  background: "#0B1712",
+  foreground: "#F3F0E6",
+  card: "#122019",
+  muted: "#17281F",
+  mutedForeground: "#9BAAA0",
+  border: "#22352B",
+  destructive: "#D96A5F",
+  shadow: "#000000",
+} as const satisfies NeutralColors;
+
+export const SPACE_NEUTRALS = {
+  background: "#08080F",
+  foreground: "#EEEEF6",
+  card: "#101019",
+  muted: "#161623",
+  mutedForeground: "#9090A6",
+  border: "#202031",
+  destructive: "#C9796F",
+  shadow: "#000000",
+} as const satisfies NeutralColors;
+
 type ThemeDefinition = {
   id: string;
   mode: ThemeMode;
   labelKey: string;
+  taglineKey: string;
   defaultTintId: TintId;
   neutrals: NeutralColors;
+  ambience: AmbienceId | null;
 };
 
 export const THEMES = [
@@ -111,27 +137,44 @@ export const THEMES = [
     id: "basic-light",
     mode: "light",
     labelKey: "theme.modeLight",
+    taglineKey: "theme.lightTagline",
     defaultTintId: "sage",
     neutrals: LIGHT_NEUTRALS,
+    ambience: null,
   },
   {
     id: "basic-dark",
     mode: "dark",
     labelKey: "theme.modeDark",
+    taglineKey: "theme.darkTagline",
     defaultTintId: "sage",
     neutrals: DARK_NEUTRALS,
+    ambience: null,
+  },
+  {
+    id: "christmas",
+    mode: "dark",
+    labelKey: "theme.christmas",
+    taglineKey: "theme.christmasTagline",
+    defaultTintId: "amber",
+    neutrals: CHRISTMAS_NEUTRALS,
+    ambience: "snow",
+  },
+  {
+    id: "space",
+    mode: "dark",
+    labelKey: "theme.space",
+    taglineKey: "theme.spaceTagline",
+    defaultTintId: "plum",
+    neutrals: SPACE_NEUTRALS,
+    ambience: "stars",
   },
 ] as const satisfies readonly ThemeDefinition[];
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 
-export type ThemePreference = {
-  themeId: ThemeId;
-  tintId: TintId;
-};
-
 type TintEntry = (typeof TINTS)[number];
-type ThemeEntry = (typeof THEMES)[number];
+export type ThemeEntry = (typeof THEMES)[number];
 
 const TINT_BY_ID = Object.fromEntries(
   TINTS.map((tint) => [tint.id, tint]),
@@ -141,15 +184,11 @@ const THEME_BY_ID = Object.fromEntries(
   THEMES.map((theme) => [theme.id, theme]),
 ) as Record<ThemeId, ThemeEntry>;
 
-export const DEFAULT_THEME_PREFERENCE: ThemePreference = {
-  themeId: "basic-light",
-  tintId: "sage",
-};
+export const DEFAULT_THEME_ID: ThemeId = "basic-light";
 
-export const DEFAULT_TINTS: Record<ThemeMode, TintId> = {
-  light: "sage",
-  dark: "sage",
-};
+export const DEFAULT_TINTS = Object.fromEntries(
+  THEMES.map((theme) => [theme.id, theme.defaultTintId]),
+) as Record<ThemeId, TintId>;
 
 export function getThemeIdForMode(mode: ThemeMode): ThemeId {
   return mode === "dark" ? "basic-dark" : "basic-light";

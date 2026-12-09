@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
-  getThemeIdForMode,
   resolveThemeColors,
+  THEMES,
   TINTS,
   toCssVariables,
 } from "@/shared/helpers/themeTokens";
@@ -32,26 +32,45 @@ function readBlock(selector: string): Record<string, string> {
   return tokens;
 }
 
+function expectBlock(
+  selector: string,
+  colors: ReturnType<typeof resolveThemeColors>,
+) {
+  const block = readBlock(selector);
+
+  expect(Object.keys(block).length).toBeGreaterThan(0);
+
+  for (const [token, value] of Object.entries(toCssVariables(colors))) {
+    expect(block[token]).toBe(value.toLowerCase());
+  }
+}
+
+const AMBIENCE_CASES = THEMES.filter((theme) => theme.ambience).flatMap(
+  (theme) => TINTS.map((tint) => ({ themeId: theme.id, tintId: tint.id })),
+);
+
 describe("theme CSS", () => {
   it.each(TINTS.map((tint) => tint.id))(
-    "matches the generated tokens for %s",
+    "matches the generated base tokens for %s",
     (tintId) => {
-      const light = readBlock(`[data-tint="${tintId}"]`);
-      const dark = readBlock(`.dark[data-tint="${tintId}"]`);
-      const lightExpected = toCssVariables(
-        resolveThemeColors(getThemeIdForMode("light"), tintId),
+      expectBlock(
+        `[data-tint="${tintId}"]`,
+        resolveThemeColors("basic-light", tintId),
       );
-      const darkExpected = toCssVariables(
-        resolveThemeColors(getThemeIdForMode("dark"), tintId),
+      expectBlock(
+        `.dark[data-tint="${tintId}"]`,
+        resolveThemeColors("basic-dark", tintId),
       );
+    },
+  );
 
-      for (const [token, value] of Object.entries(lightExpected)) {
-        expect(light[token]).toBe(value.toLowerCase());
-      }
-
-      for (const [token, value] of Object.entries(darkExpected)) {
-        expect(dark[token]).toBe(value.toLowerCase());
-      }
+  it.each(AMBIENCE_CASES)(
+    "matches the generated tokens for $themeId/$tintId",
+    ({ themeId, tintId }) => {
+      expectBlock(
+        `[data-theme="${themeId}"][data-tint="${tintId}"]`,
+        resolveThemeColors(themeId, tintId),
+      );
     },
   );
 });
