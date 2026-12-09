@@ -1,8 +1,6 @@
 import type { InitialCard } from "@/features/home/helpers/gridLayout";
-import {
-  createInitialWidgets,
-  type WidgetMap,
-} from "@/features/home/helpers/widgets";
+import { createInitialWidgets } from "@/features/home/widgets/homeWidget";
+import type { WidgetMap } from "@/features/home/widgets/types";
 
 export const INITIAL_CARDS: InitialCard[] = [
   { id: "card-1", size: "2x2" },

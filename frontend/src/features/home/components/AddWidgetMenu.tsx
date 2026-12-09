@@ -2,11 +2,8 @@
 
 import { useTranslation } from "react-i18next";
 
-import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
-import {
-  ADD_WIDGET_OPTIONS,
-  type AddWidgetType,
-} from "@/features/home/helpers/addWidget";
+import { WIDGET_CATALOG } from "@/features/home/widgets/definitions";
+import type { WidgetType } from "@/features/home/widgets/types";
 import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,
@@ -19,7 +16,7 @@ import {
 export type AddWidgetMenuProps = {
   visible: boolean;
   onClose: () => void;
-  onSelect: (type: AddWidgetType) => void;
+  onSelect: (type: WidgetType) => void;
 };
 
 export default function AddWidgetMenu({
@@ -44,27 +41,27 @@ export default function AddWidgetMenu({
         side="bottom"
       >
         <SheetHeader>
-          <SheetTitle>{t("home.addWidget")}</SheetTitle>
+          <SheetTitle>{t("home.widgets.common.addWidget")}</SheetTitle>
         </SheetHeader>
 
         <div className="grid grid-cols-2 gap-3">
-          {ADD_WIDGET_OPTIONS.map((option) => (
+          {WIDGET_CATALOG.map((definition) => (
             <button
-              key={option.type}
+              key={definition.type}
               className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 text-left transition hover:border-ring hover:bg-muted active:scale-[0.98]"
-              onClick={() => onSelect(option.type)}
+              onClick={() => onSelect(definition.type)}
               type="button"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-surface-foreground">
-                <WidgetTypeIcon type={option.type} />
+                <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
               </span>
 
               <span className="flex flex-col gap-0.5">
                 <span className="text-base font-semibold text-foreground">
-                  {t(option.labelKey)}
+                  {t(definition.add.labelKey)}
                 </span>
                 <span className="text-xs leading-4 text-muted-foreground">
-                  {t(option.hintKey)}
+                  {t(definition.add.hintKey)}
                 </span>
               </span>
             </button>
@@ -73,7 +70,7 @@ export default function AddWidgetMenu({
 
         <SheetFooter>
           <Button onClick={onClose} type="button" variant="outline">
-            {t("home.addWidgetCancel")}
+            {t("home.widgets.common.addWidgetCancel")}
           </Button>
         </SheetFooter>
       </SheetContent>

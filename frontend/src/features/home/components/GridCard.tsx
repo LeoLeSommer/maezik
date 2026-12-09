@@ -3,19 +3,14 @@
 import { useTranslation } from "react-i18next";
 
 import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayout";
-import type {
-  HomeWidget,
-  LinkWidgetData,
-} from "@/features/home/helpers/widgets";
 import type { GridPointerHandlers } from "@/features/home/hooks/useGridDrag";
-
-import WidgetRenderer from "./widgets/WidgetRenderer";
+import { getWidgetDefinition } from "@/features/home/widgets/definitions";
+import type { HomeWidget } from "@/features/home/widgets/types";
+import WidgetRenderer from "@/features/home/widgets/WidgetRenderer";
 
 const CARD_CONTENT_INSET = 34; // 1px border + 16px padding on each side.
 
-function ignoreTextChange() {}
-
-function ignoreLinkChange() {}
+function ignoreWidgetChange() {}
 
 export type GridCardProps = {
   card: GridCardModel;
@@ -25,11 +20,10 @@ export type GridCardProps = {
   width: number;
   height: number;
   pointerHandlers?: GridPointerHandlers;
-  onChangeWidgetText?: (text: string) => void;
-  onChangeWidgetLink?: (link: LinkWidgetData) => void;
+  onChangeWidget?: (widget: HomeWidget) => void;
   onWidgetFitted?: (fontSize: number) => void;
   onActivate?: (cardId: string) => void;
-  onPressImage?: (cardId: string) => void;
+  onOpenOverlay?: (cardId: string) => void;
   onClickShouldIgnore?: () => boolean;
   initialWidgetFontSize?: number;
   focusUrlRequest?: number;
@@ -51,11 +45,10 @@ export default function GridCard({
   width,
   height,
   pointerHandlers,
-  onChangeWidgetText,
-  onChangeWidgetLink,
+  onChangeWidget,
   onWidgetFitted,
   onActivate,
-  onPressImage,
+  onOpenOverlay,
   onClickShouldIgnore,
   initialWidgetFontSize,
   focusUrlRequest,
@@ -72,11 +65,10 @@ export default function GridCard({
   const cardNumber = card.id.replace("card-", "");
   const accentIndex = Number(cardNumber) % 6;
   const isActive = !overlay && editing && active;
-  const isFullBleed =
-    (widget.type === "link" && card.size === "1x1") ||
-    widget.type === "video" ||
-    widget.type === "youtube" ||
-    widget.type === "bandcamp";
+  const isFullBleed = getWidgetDefinition(widget).isFullBleed(
+    widget,
+    card.size,
+  );
   const contentInset = isFullBleed ? 0 : CARD_CONTENT_INSET;
   const contentWidth = Math.max(0, width - contentInset);
   const contentHeight = Math.max(0, height - contentInset);
@@ -90,7 +82,7 @@ export default function GridCard({
       }`}
     >
       <WidgetRenderer
-        accessibilityLabel={t("home.textWidgetLabel", {
+        accessibilityLabel={t("home.widgets.text.cardLabel", {
           number: cardNumber,
         })}
         contentHeight={contentHeight}
@@ -98,12 +90,11 @@ export default function GridCard({
         editing={editing}
         focusUrlRequest={focusUrlRequest}
         initialFontSize={initialWidgetFontSize}
-        onChangeLink={onChangeWidgetLink ?? ignoreLinkChange}
-        onChangeText={onChangeWidgetText ?? ignoreTextChange}
+        onChangeWidget={onChangeWidget ?? ignoreWidgetChange}
         onFittedFontSize={onWidgetFitted}
         onFocusWidget={onActivate ? () => onActivate(card.id) : undefined}
-        onPressImage={onPressImage ? () => onPressImage(card.id) : undefined}
-        placeholder={t("home.textWidgetPlaceholder")}
+        onOpenOverlay={onOpenOverlay ? () => onOpenOverlay(card.id) : undefined}
+        placeholder={t("home.widgets.text.placeholder")}
         size={card.size}
         widget={widget}
       />

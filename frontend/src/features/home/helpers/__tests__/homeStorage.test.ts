@@ -12,7 +12,7 @@ import {
   saveWidgets,
 } from "@/features/home/helpers/homeStorage";
 import type { ProfileData } from "@/features/home/helpers/profile";
-import type { WidgetMap } from "@/features/home/helpers/widgets";
+import type { WidgetMap } from "@/features/home/widgets/types";
 
 function installStorage(): Map<string, string> {
   const store = new Map<string, string>();
@@ -130,6 +130,17 @@ describe("home storage", () => {
     store.set(
       HOME_WIDGETS_STORAGE_KEY,
       JSON.stringify({ "card-1": { type: "link", url: "https://expo.dev" } }),
+    );
+
+    expect(loadWidgets()).toBeNull();
+  });
+
+  it("ignores widget types inherited from the object prototype", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_WIDGETS_STORAGE_KEY,
+      JSON.stringify({ "card-1": { type: "toString" } }),
     );
 
     expect(loadWidgets()).toBeNull();

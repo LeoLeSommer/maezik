@@ -6,29 +6,6 @@ export const CARD_SIZES = ["1x1", "2x2", "2x4", "4x2", "4x4"] as const;
 
 export type CardSize = (typeof CARD_SIZES)[number];
 
-export const LINK_CARD_SIZES: readonly CardSize[] = [
-  "1x1",
-  "2x2",
-  "2x4",
-  "4x2",
-];
-
-export const TEXT_CARD_SIZES: readonly CardSize[] = [
-  "2x2",
-  "2x4",
-  "4x2",
-  "4x4",
-];
-
-export const VIDEO_CARD_SIZES: readonly CardSize[] = ["2x2", "4x2", "4x4"];
-
-export const BANDCAMP_CARD_SIZES: readonly CardSize[] = [
-  "2x2",
-  "2x4",
-  "4x2",
-  "4x4",
-];
-
 export type GridCard = {
   id: string;
   size: CardSize;

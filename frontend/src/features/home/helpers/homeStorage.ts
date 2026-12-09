@@ -7,11 +7,12 @@ import type {
   ProfileAvatar,
   ProfileData,
 } from "@/features/home/helpers/profile";
+import { WIDGET_MODELS } from "@/features/home/widgets/models";
 import type {
   HomeWidget,
-  LinkWidgetImage,
   WidgetMap,
-} from "@/features/home/helpers/widgets";
+  WidgetType,
+} from "@/features/home/widgets/types";
 
 export const HOME_CARDS_STORAGE_KEY = "moazik.home.cards";
 export const HOME_WIDGETS_STORAGE_KEY = "moazik.home.widgets";
@@ -154,39 +155,17 @@ function isGridCard(value: unknown): value is GridCard {
 }
 
 function isWidget(value: unknown): value is HomeWidget {
-  if (!isRecord(value)) {
+  if (!isRecord(value) || typeof value.type !== "string") {
     return false;
   }
 
-  if (value.type === "text") {
-    return typeof value.text === "string";
+  if (!Object.hasOwn(WIDGET_MODELS, value.type)) {
+    return false;
   }
 
-  if (value.type === "link") {
-    return (
-      typeof value.url === "string" &&
-      typeof value.label === "string" &&
-      (value.image === undefined || isLinkImage(value.image))
-    );
-  }
+  const model = WIDGET_MODELS[value.type as WidgetType];
 
-  if (value.type === "video") {
-    return typeof value.uri === "string";
-  }
-
-  if (value.type === "youtube") {
-    return typeof value.url === "string";
-  }
-
-  if (value.type === "bandcamp") {
-    return (
-      typeof value.url === "string" &&
-      typeof value.itemId === "string" &&
-      (value.itemType === "album" || value.itemType === "track")
-    );
-  }
-
-  return false;
+  return model.validate(value);
 }
 
 function isProfileData(value: unknown): value is ProfileData {
@@ -209,16 +188,6 @@ function isProfileAvatar(value: unknown): value is ProfileAvatar {
       (typeof value.aspectRatio === "number" &&
         Number.isFinite(value.aspectRatio) &&
         value.aspectRatio > 0))
-  );
-}
-
-function isLinkImage(value: unknown): value is LinkWidgetImage {
-  return (
-    isRecord(value) &&
-    typeof value.uri === "string" &&
-    Number.isFinite(value.scale) &&
-    Number.isFinite(value.offsetX) &&
-    Number.isFinite(value.offsetY)
   );
 }
 

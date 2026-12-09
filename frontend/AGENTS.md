@@ -59,7 +59,9 @@ lib      → i18n, constants
 
 - `src/features/<domain>/` — product domains with `components/`, `hooks/`,
   `helpers/`, `services/`, `schema.ts`, `provider.tsx`, `queryKeys.ts` when
-  needed. Features never import another feature.
+  needed. Features never import another feature. A domain may own
+  self-contained subdomains: `src/features/home/widgets/` groups one folder per
+  widget type.
 - `src/shared/` — cross-feature UI, hooks, and providers, including the app
   shell, theme controls, shadcn vendor UI, and media URL hook. It never
   imports `features/`.
@@ -67,6 +69,45 @@ lib      → i18n, constants
   never imports `shared/` or `features/`.
 - `src/i18n/` — i18next setup and locale files.
 - `src/constants/` — shared constants.
+
+## Home widgets
+
+Widgets live under `src/features/home/widgets/`. The generic host files are
+`types.ts` (aggregates per-widget data into `HomeWidget` / `WidgetMap`),
+`definition.ts` (contracts `WidgetModel` / `WidgetDefinition`), `models.ts` (pure
+registry), `definitions.ts` (UI registry and catalog), `homeWidget.ts` (map
+operations), `WidgetRenderer.tsx`, `WidgetToolbar.tsx`, `UrlEditorField.tsx`,
+and `DeleteWidgetDialog.tsx`.
+
+Each type owns a folder:
+
+```text
+widgets/<type>/
+  types.ts       # only this widget's data types
+  model.ts       # sizes, toolbar width, createData, equals, normalize,
+                 # validate, isFullBleed, focusOnCreate/autoOpenUrlEditor
+  definition.ts  # model spread + Icon, Body, ToolbarActions, UrlEditor, Overlay
+  <Type>Widget.tsx
+  <Type>ToolbarActions.tsx / <Type>UrlEditor.tsx / <Type>ImageOverlay.tsx
+  helpers.ts     # parsing, embed URLs, pickers for this type
+  __tests__/
+```
+
+- Keep `models.ts` and every `model.ts` free of React and component imports.
+  Jest runs in `node` without transforming ESM-only UI packages
+  (`react-social-icons`), so storage and map tests must be able to import the
+  pure registry. UI wiring belongs in `definitions.ts` and
+  `widgets/<type>/definition.ts`.
+- Generic files (`WidgetRenderer`, `WidgetToolbar`, `GridCard`, `HomeGrid`,
+  `homeStorage`, `useHomeWidgets`) never branch on `widget.type`; add the
+  behaviour to the type's model or definition instead.
+- Adding a type: create the folder (types, model, definition, body), register it
+  in `WIDGET_MODELS`, `WIDGET_DEFINITIONS`, and `WIDGET_MODEL_ORDER`, add
+  `home.widgets.<type>.*` keys to both locales, and add model tests. The mapped
+  registries turn a missing entry into a compile error.
+- Widget-specific i18n keys use `home.widgets.<type>.*`; shared widget chrome
+  uses `home.widgets.common.*`. Crop-editor keys shared with the profile avatar
+  stay under `home.image.*`.
 
 ## shadcn/ui
 
@@ -136,6 +177,9 @@ lib      → i18n, constants
 - Jest with `next/jest`, `testEnvironment: "node"`, colocated `__tests__/`
   folders under `src/lib`, `src/features`, `src/shared`, and `src/i18n`.
   Never under `src/app`. Shared harness code lives in `frontend/test/`.
+- Widget tests live in `src/features/home/widgets/<type>/__tests__/`, with the
+  model registry tests in `src/features/home/widgets/__tests__/`. They must not
+  import `widgets/definitions.ts`; test the pure models instead.
 - Test files use `*.test.ts` / `*.test.tsx`; test text is English.
 - Test pure helpers, schemas, and storage boundaries. Component tests are
   exceptional; no snapshots, style assertions, or localized-text assertions.

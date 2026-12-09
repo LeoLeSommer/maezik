@@ -4,7 +4,6 @@ import { Check, Loader2, Pencil } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { AddWidgetType } from "@/features/home/helpers/addWidget";
 import { pickAvatarAsync } from "@/features/home/helpers/avatarPicker";
 import {
   findFirstFreeCell,
@@ -13,19 +12,21 @@ import {
   type GridLayout,
 } from "@/features/home/helpers/gridLayout";
 import { getHomeLayout } from "@/features/home/helpers/homeLayout";
-import { getLinkLabel } from "@/features/home/helpers/linkWidget";
 import type { ProfileAvatar } from "@/features/home/helpers/profile";
 import { getScrollOffsetToReveal } from "@/features/home/helpers/scrollIntoView";
-import { pickVideoAsync } from "@/features/home/helpers/videoPicker";
-import {
-  getWidget,
-  type LinkWidgetImage,
-} from "@/features/home/helpers/widgets";
 import useCardGrid from "@/features/home/hooks/useCardGrid";
 import useGridAutoScroll from "@/features/home/hooks/useGridAutoScroll";
 import useGridDrag from "@/features/home/hooks/useGridDrag";
 import useHomeWidgets from "@/features/home/hooks/useHomeWidgets";
 import useProfile from "@/features/home/hooks/useProfile";
+import { getWidgetDefinition } from "@/features/home/widgets/definitions";
+import DeleteWidgetDialog from "@/features/home/widgets/DeleteWidgetDialog";
+import { getWidget } from "@/features/home/widgets/homeWidget";
+import { WIDGET_MODELS } from "@/features/home/widgets/models";
+import type { WidgetType } from "@/features/home/widgets/types";
+import WidgetToolbar, {
+  TOOLBAR_HEIGHT,
+} from "@/features/home/widgets/WidgetToolbar";
 import ThemeButton from "@/shared/components/ThemeButton";
 import ThemeSheet from "@/shared/components/ThemeSheet";
 import { Button } from "@/shared/components/ui/button";
@@ -34,19 +35,10 @@ import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
-import DeleteWidgetDialog from "./DeleteWidgetDialog";
 import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
+import ProfileAvatarEditor from "./ProfileAvatarEditor";
 import ProfileCard from "./ProfileCard";
-import LinkImageEditor from "./widgets/LinkImageEditor";
-import ProfileAvatarEditor from "./widgets/ProfileAvatarEditor";
-import WidgetToolbar, {
-  BANDCAMP_TOOLBAR_WIDTH,
-  LINK_TOOLBAR_WIDTH,
-  TEXT_TOOLBAR_WIDTH,
-  TOOLBAR_HEIGHT,
-  VIDEO_TOOLBAR_WIDTH,
-} from "./WidgetToolbar";
 
 const TOOLBAR_GAP = 8;
 
@@ -66,16 +58,8 @@ export default function HomeGrid() {
     commitCards,
     removeCard,
   } = useCardGrid(windowWidth, homeLayout.gridWidth);
-  const {
-    widgets,
-    updateWidgetText,
-    updateWidgetLink,
-    updateWidgetVideo,
-    updateWidgetYoutube,
-    updateWidgetBandcamp,
-    trimTextEnds,
-    removeWidget,
-  } = useHomeWidgets();
+  const { widgets, updateWidget, normalizeWidgets, removeWidget } =
+    useHomeWidgets();
   const {
     profile,
     updateProfile,
@@ -90,9 +74,7 @@ export default function HomeGrid() {
     cardId: string;
     token: number;
   } | null>(null);
-  const [imageEditorCardId, setImageEditorCardId] = useState<string | null>(
-    null,
-  );
+  const [overlayCardId, setOverlayCardId] = useState<string | null>(null);
   const [avatarEditor, setAvatarEditor] = useState<{ uri: string } | null>(
     null,
   );
@@ -155,20 +137,16 @@ export default function HomeGrid() {
     ? (cards.find((card) => card.id === activeCardId) ?? null)
     : null;
   const activeWidget = activeCard ? getWidget(widgets, activeCard.id) : null;
+  const activeDefinition = activeWidget
+    ? getWidgetDefinition(activeWidget)
+    : null;
   const activePlacement = activeCardId
     ? (placements.get(activeCardId) ?? null)
     : null;
   const activeRect = activePlacement
     ? getCardRect(activePlacement, metrics)
     : null;
-  const toolbarWidth =
-    activeWidget?.type === "link"
-      ? LINK_TOOLBAR_WIDTH
-      : activeWidget?.type === "bandcamp"
-        ? BANDCAMP_TOOLBAR_WIDTH
-        : activeWidget?.type === "video" || activeWidget?.type === "youtube"
-          ? VIDEO_TOOLBAR_WIDTH
-          : TEXT_TOOLBAR_WIDTH;
+  const toolbarWidth = activeDefinition?.toolbarWidth ?? 0;
   const centeredToolbarX = activeRect
     ? activeRect.x + activeRect.width / 2 - toolbarWidth / 2
     : 0;
@@ -197,12 +175,13 @@ export default function HomeGrid() {
   const canvasHeight =
     Math.max(visibleGridHeight, addSlotBottom) + toolbarSpace;
 
-  const imageEditorCard = imageEditorCardId
-    ? (cards.find((card) => card.id === imageEditorCardId) ?? null)
+  const overlayCard = overlayCardId
+    ? (cards.find((card) => card.id === overlayCardId) ?? null)
     : null;
-  const imageEditorWidget = imageEditorCard
-    ? getWidget(widgets, imageEditorCard.id)
-    : null;
+  const overlayWidget = overlayCard ? getWidget(widgets, overlayCard.id) : null;
+  const Overlay = overlayWidget
+    ? getWidgetDefinition(overlayWidget).Overlay
+    : undefined;
 
   const handleOpenAddMenu = useCallback(() => {
     if (typeof document !== "undefined") {
@@ -235,27 +214,10 @@ export default function HomeGrid() {
     }));
   }, [activeCardId]);
 
-  const handlePressImage = useCallback((cardId: string) => {
+  const handleOpenOverlay = useCallback((cardId: string) => {
     setActiveCardId(cardId);
-    setImageEditorCardId(cardId);
+    setOverlayCardId(cardId);
   }, []);
-
-  const handlePickVideo = useCallback(
-    async (cardId: string) => {
-      setActiveCardId(cardId);
-
-      try {
-        const video = await pickVideoAsync();
-
-        if (video) {
-          updateWidgetVideo(cardId, { type: "video", uri: video.uri });
-        }
-      } catch {
-        // Keep the empty state when the picker cannot open.
-      }
-    },
-    [updateWidgetVideo],
-  );
 
   const handlePickAvatar = useCallback(async () => {
     try {
@@ -277,74 +239,38 @@ export default function HomeGrid() {
     [profile, updateProfile],
   );
 
-  const handleApplyImage = useCallback(
-    (image?: LinkWidgetImage) => {
-      if (!imageEditorCardId) {
-        return;
-      }
-
-      const widget = widgets[imageEditorCardId];
-
-      if (widget?.type === "link") {
-        updateWidgetLink(imageEditorCardId, { ...widget, image });
-      }
-
-      setImageEditorCardId(null);
-    },
-    [imageEditorCardId, updateWidgetLink, widgets],
-  );
-
   const toggleEditing = useCallback(() => {
     if (isEditing) {
-      trimTextEnds();
+      normalizeWidgets();
       trimProfileTextEnds();
       setIsEditing(false);
       setActiveCardId(null);
       setFocusUrlRequest(null);
-      setImageEditorCardId(null);
+      setOverlayCardId(null);
       setAvatarEditor(null);
       return;
     }
 
     setIsEditing(true);
     setActiveCardId(cards[0]?.id ?? null);
-  }, [cards, isEditing, trimProfileTextEnds, trimTextEnds]);
+  }, [cards, isEditing, normalizeWidgets, trimProfileTextEnds]);
 
   const handleSelectWidget = useCallback(
-    (type: AddWidgetType) => {
+    (type: WidgetType) => {
+      const model = WIDGET_MODELS[type];
       const cardId = addCard();
       pendingRevealCardId.current = cardId;
+      updateWidget(cardId, model.createData());
 
-      if (type === "link") {
-        updateWidgetLink(cardId, { type: "link", url: "", label: "" });
+      if (model.focusOnCreate) {
         setFocusUrlRequest({ cardId, token: 1 });
-      } else if (type === "video") {
-        updateWidgetVideo(cardId, { type: "video", uri: "" });
-      } else if (type === "youtube") {
-        updateWidgetYoutube(cardId, { type: "youtube", url: "" });
-      } else if (type === "bandcamp") {
-        updateWidgetBandcamp(cardId, {
-          type: "bandcamp",
-          url: "",
-          itemId: "",
-          itemType: "album",
-        });
-      } else {
-        updateWidgetText(cardId, "");
       }
 
       setIsAddMenuOpen(false);
       setIsEditing(true);
       setActiveCardId(cardId);
     },
-    [
-      addCard,
-      updateWidgetBandcamp,
-      updateWidgetLink,
-      updateWidgetText,
-      updateWidgetVideo,
-      updateWidgetYoutube,
-    ],
+    [addCard, updateWidget],
   );
 
   useEffect(() => {
@@ -397,6 +323,7 @@ export default function HomeGrid() {
     setDeleteCardId(null);
     setActiveCardId(null);
     setFocusUrlRequest(null);
+    setOverlayCardId(null);
   }, [deleteCardId, removeCard, removeWidget]);
 
   const editLabel = t(isEditing ? "home.exitEditMode" : "home.enterEditMode");
@@ -461,11 +388,10 @@ export default function HomeGrid() {
             }
             height={rect.height}
             initialWidgetFontSize={fittedFontSizes[card.id]}
-            onChangeWidgetLink={(link) => updateWidgetLink(card.id, link)}
-            onChangeWidgetText={(text) => updateWidgetText(card.id, text)}
+            onChangeWidget={(next) => updateWidget(card.id, next)}
             onClickShouldIgnore={drag.shouldIgnoreClick}
             onActivate={handleActivateCard}
-            onPressImage={handlePressImage}
+            onOpenOverlay={handleOpenOverlay}
             onWidgetFitted={(fontSize) => handleWidgetFitted(card.id, fontSize)}
             overlay={isDragged}
             overlayScale={drag.overlay?.scale ?? 1}
@@ -489,17 +415,10 @@ export default function HomeGrid() {
         <WidgetToolbar
           key={activeCard.id}
           card={activeCard}
-          onChangeLink={(link) => updateWidgetLink(activeCard.id, link)}
-          onChangeYoutube={(youtube) =>
-            updateWidgetYoutube(activeCard.id, youtube)
-          }
-          onChangeBandcamp={(bandcamp) =>
-            updateWidgetBandcamp(activeCard.id, bandcamp)
-          }
-          onPickVideo={() => handlePickVideo(activeCard.id)}
+          onChange={(next) => updateWidget(activeCard.id, next)}
+          onOpenOverlay={() => handleOpenOverlay(activeCard.id)}
           onPressDelete={() => setDeleteCardId(activeCard.id)}
-          onPressImage={() => handlePressImage(activeCard.id)}
-          onPressLink={handlePressLink}
+          onRequestFocusUrl={handlePressLink}
           onResize={(size) => setCardSize(activeCard.id, size)}
           width={toolbarWidth}
           widget={activeWidget}
@@ -585,14 +504,12 @@ export default function HomeGrid() {
         visible={deleteCardId !== null}
       />
 
-      {imageEditorCard && imageEditorWidget?.type === "link" ? (
-        <LinkImageEditor
-          image={imageEditorWidget.image}
-          key={imageEditorCard.id}
-          label={getLinkLabel(imageEditorWidget)}
-          onApply={handleApplyImage}
-          onCancel={() => setImageEditorCardId(null)}
-          url={imageEditorWidget.url}
+      {Overlay && overlayCard && overlayWidget ? (
+        <Overlay
+          key={overlayCard.id}
+          onChange={(next) => updateWidget(overlayCard.id, next)}
+          onClose={() => setOverlayCardId(null)}
+          widget={overlayWidget}
         />
       ) : null}
 

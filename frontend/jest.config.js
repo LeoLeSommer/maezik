@@ -15,6 +15,7 @@ const customJestConfig = {
   collectCoverageFrom: [
     "src/lib/**/*.ts",
     "src/features/**/helpers/**/*.ts",
+    "src/features/**/widgets/**/*.ts",
     "src/features/**/services/**/*.ts",
     "src/features/**/schema.ts",
     "src/shared/services/**/*.ts",

@@ -5,19 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import { INITIAL_WIDGETS } from "@/features/home/helpers/homeSeed";
 import { loadWidgets, saveWidgets } from "@/features/home/helpers/homeStorage";
 import {
+  normalizeWidgets as normalizeWidgetMap,
   removeWidget as removeWidgetFromMap,
-  setBandcampWidget,
-  setLinkWidget,
-  setVideoWidget,
-  setWidgetText,
-  setYoutubeWidget,
-  trimWidgetTextEnds,
-  type BandcampWidgetData,
-  type LinkWidgetData,
-  type VideoWidgetData,
-  type WidgetMap,
-  type YoutubeWidgetData,
-} from "@/features/home/helpers/widgets";
+  updateWidget as updateWidgetInMap,
+} from "@/features/home/widgets/homeWidget";
+import type { HomeWidget, WidgetMap } from "@/features/home/widgets/types";
 import useHydrated from "@/shared/hooks/useHydrated";
 
 export default function useHomeWidgets() {
@@ -32,54 +24,17 @@ export default function useHomeWidgets() {
     }
   }, [hydrated, widgets]);
 
-  const updateWidgetText = useCallback((cardId: string, text: string) => {
-    setWidgets((current) => setWidgetText(current, cardId, text));
+  const updateWidget = useCallback((cardId: string, widget: HomeWidget) => {
+    setWidgets((current) => updateWidgetInMap(current, cardId, widget));
   }, []);
 
-  const updateWidgetLink = useCallback(
-    (cardId: string, link: LinkWidgetData) => {
-      setWidgets((current) => setLinkWidget(current, cardId, link));
-    },
-    [],
-  );
-
-  const updateWidgetVideo = useCallback(
-    (cardId: string, video: VideoWidgetData) => {
-      setWidgets((current) => setVideoWidget(current, cardId, video));
-    },
-    [],
-  );
-
-  const updateWidgetYoutube = useCallback(
-    (cardId: string, youtube: YoutubeWidgetData) => {
-      setWidgets((current) => setYoutubeWidget(current, cardId, youtube));
-    },
-    [],
-  );
-
-  const updateWidgetBandcamp = useCallback(
-    (cardId: string, bandcamp: BandcampWidgetData) => {
-      setWidgets((current) => setBandcampWidget(current, cardId, bandcamp));
-    },
-    [],
-  );
-
-  const trimTextEnds = useCallback(() => {
-    setWidgets((current) => trimWidgetTextEnds(current));
+  const normalizeWidgets = useCallback(() => {
+    setWidgets((current) => normalizeWidgetMap(current));
   }, []);
 
   const removeWidget = useCallback((cardId: string) => {
     setWidgets((current) => removeWidgetFromMap(current, cardId));
   }, []);
 
-  return {
-    widgets,
-    updateWidgetText,
-    updateWidgetLink,
-    updateWidgetVideo,
-    updateWidgetYoutube,
-    updateWidgetBandcamp,
-    trimTextEnds,
-    removeWidget,
-  };
+  return { widgets, updateWidget, normalizeWidgets, removeWidget };
 }

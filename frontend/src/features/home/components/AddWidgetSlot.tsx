@@ -4,12 +4,9 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import WidgetTypeIcon from "@/features/home/components/widgets/WidgetTypeIcon";
-import {
-  ADD_WIDGET_OPTIONS,
-  type AddWidgetType,
-} from "@/features/home/helpers/addWidget";
 import type { Rect } from "@/features/home/helpers/gridLayout";
+import { WIDGET_CATALOG } from "@/features/home/widgets/definitions";
+import type { WidgetType } from "@/features/home/widgets/types";
 import {
   Popover,
   PopoverContent,
@@ -23,7 +20,7 @@ export type AddWidgetSlotProps = {
   rect: Rect;
   compact: boolean;
   onPressAdd: () => void;
-  onSelect: (type: AddWidgetType) => void;
+  onSelect: (type: WidgetType) => void;
 };
 
 export default function AddWidgetSlot({
@@ -51,7 +48,7 @@ export default function AddWidgetSlot({
     >
       {compact ? (
         <button
-          aria-label={t("home.addWidget")}
+          aria-label={t("home.widgets.common.addWidget")}
           className={SLOT_CLASSNAME}
           onClick={onPressAdd}
           type="button"
@@ -64,7 +61,7 @@ export default function AddWidgetSlot({
             render={
               <button
                 aria-expanded={open}
-                aria-label={t("home.addWidget")}
+                aria-label={t("home.widgets.common.addWidget")}
                 className={SLOT_CLASSNAME}
                 type="button"
               >
@@ -73,25 +70,25 @@ export default function AddWidgetSlot({
             }
           />
           <PopoverContent align="start" className="w-80 p-2">
-            {ADD_WIDGET_OPTIONS.map((option) => (
+            {WIDGET_CATALOG.map((definition) => (
               <button
-                key={option.type}
+                key={definition.type}
                 className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent"
                 onClick={() => {
                   setOpen(false);
-                  onSelect(option.type);
+                  onSelect(definition.type);
                 }}
                 type="button"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-surface-foreground">
-                  <WidgetTypeIcon type={option.type} />
+                  <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
                 </span>
                 <span className="flex flex-1 flex-col">
                   <span className="text-sm font-semibold text-foreground">
-                    {t(option.labelKey)}
+                    {t(definition.add.labelKey)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {t(option.hintKey)}
+                    {t(definition.add.hintKey)}
                   </span>
                 </span>
               </button>

@@ -1,0 +1,34 @@
+import { bandcampDefinition } from "@/features/home/widgets/bandcamp/definition";
+import type { WidgetDefinition } from "@/features/home/widgets/definition";
+import { linkDefinition } from "@/features/home/widgets/link/definition";
+import { WIDGET_MODEL_ORDER } from "@/features/home/widgets/models";
+import { textDefinition } from "@/features/home/widgets/text/definition";
+import type {
+  HomeWidget,
+  WidgetOfType,
+  WidgetType,
+} from "@/features/home/widgets/types";
+import { videoDefinition } from "@/features/home/widgets/video/definition";
+import { youtubeDefinition } from "@/features/home/widgets/youtube/definition";
+
+type WidgetDefinitionMap = {
+  [K in WidgetType]: WidgetDefinition<WidgetOfType<K>>;
+};
+
+export const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
+  text: textDefinition,
+  link: linkDefinition,
+  video: videoDefinition,
+  youtube: youtubeDefinition,
+  bandcamp: bandcampDefinition,
+};
+
+export function getWidgetDefinition<T extends HomeWidget>(
+  widget: T,
+): WidgetDefinition<T> {
+  return WIDGET_DEFINITIONS[widget.type] as unknown as WidgetDefinition<T>;
+}
+
+export const WIDGET_CATALOG = WIDGET_MODEL_ORDER.map(
+  (type) => WIDGET_DEFINITIONS[type],
+);

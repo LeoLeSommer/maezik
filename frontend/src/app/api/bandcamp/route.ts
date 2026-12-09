@@ -1,5 +1,5 @@
-import { parseBandcampPageUrl } from "@/features/home/helpers/bandcamp";
-import { extractBandcampItemId } from "@/features/home/helpers/bandcampPage";
+import { parseBandcampPageUrl } from "@/features/home/widgets/bandcamp/bandcamp";
+import { extractBandcampItemId } from "@/features/home/widgets/bandcamp/bandcampPage";
 
 export const dynamic = "force-dynamic";
 

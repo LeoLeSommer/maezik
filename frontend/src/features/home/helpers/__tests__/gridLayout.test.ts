@@ -8,13 +8,11 @@ import {
   getGridHeight,
   getGridMetrics,
   getSpan,
-  LINK_CARD_SIZES,
   moveCards,
   normalizeCards,
   resizeCards,
   resolveLayout,
   resolveTargetCell,
-  TEXT_CARD_SIZES,
   type CardSize,
   type GridCard,
   type GridLayout,
@@ -103,14 +101,6 @@ describe("card sizes", () => {
   it("clamps widths to the available columns", () => {
     expect(getSpan("4x4", 2)).toEqual({ width: 2, height: 4 });
     expect(getSpan("2x2", 1)).toEqual({ width: 1, height: 2 });
-  });
-
-  it("restricts link widgets to their allowed sizes", () => {
-    expect(LINK_CARD_SIZES).toEqual(["1x1", "2x2", "2x4", "4x2"]);
-  });
-
-  it("restricts text widgets to their allowed sizes", () => {
-    expect(TEXT_CARD_SIZES).toEqual(["2x2", "2x4", "4x2", "4x4"]);
   });
 });
 

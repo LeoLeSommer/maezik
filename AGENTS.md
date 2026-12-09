@@ -102,7 +102,9 @@ root commands.
 
 - Jest unit tests stay colocated in `__tests__/` folders under
   `frontend/src/lib`, `frontend/src/features`, `frontend/src/shared`, and
-  `frontend/src/i18n`. Never under `frontend/src/app`.
+  `frontend/src/i18n`, including
+  `frontend/src/features/home/widgets/<type>/__tests__/`. Never under
+  `frontend/src/app`.
 - Shared harness code lives in `frontend/test/`.
 - Test files use `*.test.ts` / `*.test.tsx`; test text is English.
 - Maestro web flows (when added) stay French because they assert localized UI
