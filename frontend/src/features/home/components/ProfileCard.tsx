@@ -73,9 +73,6 @@ export default function ProfileCard({
     <div className="relative w-full">
       <div className="aspect-square w-full rounded-3xl bg-card shadow-md">
         <div className="relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
-          <span className="pointer-events-none absolute -right-14 -top-16 h-48 w-48 rounded-full bg-card/60" />
-          <span className="pointer-events-none absolute -bottom-20 -left-14 h-52 w-52 rounded-full bg-primary/10" />
-
           <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6">
             <div
               aria-label={t("home.profileAvatarLabel")}

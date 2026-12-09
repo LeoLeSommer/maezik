@@ -26,7 +26,6 @@ import useGridAutoScroll from "@/features/home/hooks/useGridAutoScroll";
 import useGridDrag from "@/features/home/hooks/useGridDrag";
 import useHomeWidgets from "@/features/home/hooks/useHomeWidgets";
 import useProfile from "@/features/home/hooks/useProfile";
-import PastelBackdrop from "@/shared/components/PastelBackdrop";
 import ThemeButton from "@/shared/components/ThemeButton";
 import ThemeSheet from "@/shared/components/ThemeSheet";
 import { Button } from "@/shared/components/ui/button";
@@ -393,7 +392,6 @@ export default function HomeGrid() {
   if (!canRender) {
     return (
       <main className="relative h-dvh w-full overflow-hidden bg-background">
-        <PastelBackdrop />
         <div className="flex h-full items-center justify-center">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
@@ -493,8 +491,6 @@ export default function HomeGrid() {
 
   return (
     <main className="relative flex h-dvh w-full flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
-      <PastelBackdrop />
-
       <div className="relative flex min-h-0 flex-1 justify-center">
         <div
           className="h-full overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom)+7.5rem)]"
