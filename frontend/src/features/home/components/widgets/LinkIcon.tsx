@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SocialIcon } from "react-social-icons";
 
+import { getLinkBrand } from "@/features/home/helpers/brandIcons";
 import {
   getFaviconUrl,
   getLinkMonogram,
@@ -43,6 +45,7 @@ export default function LinkIcon({
   );
   const source = sources.find((uri) => !failedUris.includes(uri)) ?? null;
   const isCustom = customUri !== "" && source === customUri;
+  const brand = getLinkBrand(widget.url);
   const isEmpty =
     source === null && widget.image === undefined && widget.url.trim() === "";
 
@@ -98,6 +101,29 @@ export default function LinkIcon({
             height: size,
             transform: `scale(${widget.image.scale}) translate(${widget.image.offsetX * size}px, ${widget.image.offsetY * size}px)`,
           }}
+        />
+      </span>
+    );
+  }
+
+  if (brand !== null) {
+    const glyphSize = fill ? size * 0.82 : size * 0.9;
+
+    return (
+      <span
+        aria-hidden
+        className={`flex items-center justify-center bg-muted text-foreground ${
+          fill ? "" : "border border-border"
+        }`}
+        style={{ width: size, height: size, borderRadius }}
+      >
+        <SocialIcon
+          as="span"
+          bgColor="transparent"
+          borderRadius="0"
+          fgColor="currentColor"
+          network={brand}
+          style={{ height: glyphSize, width: glyphSize }}
         />
       </span>
     );
