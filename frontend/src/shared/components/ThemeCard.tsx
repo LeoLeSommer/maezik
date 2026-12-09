@@ -1,11 +1,20 @@
 "use client";
 
-import { Check, MoonStar, Snowflake, Sparkles, TreePine } from "lucide-react";
+import {
+  Check,
+  Flower2,
+  MoonStar,
+  Snowflake,
+  Sparkles,
+  TreePine,
+  Zap,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { pickContrastColor } from "@/shared/helpers/themeColor";
 import {
   resolveThemeColors,
+  type AmbienceId,
   type ThemeEntry,
   type TintId,
 } from "@/shared/helpers/themeTokens";
@@ -41,6 +50,29 @@ const STARS = [
   { left: "14%", top: "42%", size: 1.5, delay: "-2.9s" },
 ] as const;
 
+const PETALS = [
+  { left: "10%", top: "22%", size: 5, delay: "0s", opacity: 0.7 },
+  { left: "24%", top: "70%", size: 4, delay: "-1.8s", opacity: 0.5 },
+  { left: "38%", top: "38%", size: 6, delay: "-3.4s", opacity: 0.65 },
+  { left: "55%", top: "76%", size: 4, delay: "-0.9s", opacity: 0.45 },
+  { left: "72%", top: "30%", size: 5, delay: "-2.6s", opacity: 0.6 },
+  { left: "88%", top: "62%", size: 4, delay: "-4.2s", opacity: 0.5 },
+] as const;
+
+const AMBIENCE_CARD_ICONS = {
+  snow: TreePine,
+  stars: MoonStar,
+  glitch: Zap,
+  petals: Flower2,
+} satisfies Record<AmbienceId, typeof TreePine>;
+
+const AMBIENCE_BADGES = {
+  snow: Snowflake,
+  stars: Sparkles,
+  glitch: Zap,
+  petals: Flower2,
+} satisfies Record<AmbienceId, typeof Snowflake>;
+
 export default function ThemeCard({
   theme,
   tintId,
@@ -51,6 +83,10 @@ export default function ThemeCard({
   const colors = resolveThemeColors(theme.id, tintId);
   const isChristmas = theme.ambience === "snow";
   const isSpace = theme.ambience === "stars";
+  const isPunk = theme.ambience === "glitch";
+  const isHippie = theme.ambience === "petals";
+  const CardIcon = theme.ambience ? AMBIENCE_CARD_ICONS[theme.ambience] : null;
+  const BadgeIcon = theme.ambience ? AMBIENCE_BADGES[theme.ambience] : null;
 
   return (
     <button
@@ -121,6 +157,50 @@ export default function ThemeCard({
           </>
         ) : null}
 
+        {isPunk ? (
+          <>
+            <span
+              aria-hidden
+              className="theme-glitch-bar pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage: `repeating-linear-gradient(135deg, ${colors.primary} 0 2px, transparent 2px 16px)`,
+              }}
+            />
+            <Zap
+              aria-hidden
+              className="pointer-events-none absolute -right-1 -bottom-2 size-16 opacity-20"
+              style={{ color: colors.primary }}
+            />
+          </>
+        ) : null}
+
+        {isHippie ? (
+          <>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full"
+              style={{ backgroundColor: colors.primary, opacity: 0.18 }}
+            />
+            {PETALS.map((petal) => (
+              <span
+                aria-hidden
+                className="theme-petal pointer-events-none absolute"
+                key={`${petal.left}-${petal.delay}`}
+                style={{
+                  animationDelay: petal.delay,
+                  backgroundColor: colors.primary,
+                  borderRadius: "60% 40% 55% 45%",
+                  height: petal.size,
+                  left: petal.left,
+                  opacity: petal.opacity,
+                  top: petal.top,
+                  width: petal.size,
+                }}
+              />
+            ))}
+          </>
+        ) : null}
+
         <span className="relative z-10 my-auto flex w-full flex-col gap-2">
           <span
             className="flex items-center gap-2 rounded-lg p-2.5 shadow-sm"
@@ -131,17 +211,12 @@ export default function ThemeCard({
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
                 style={{ backgroundColor: colors.primary }}
               >
-                {isChristmas ? (
-                  <TreePine
+                {CardIcon ? (
+                  <CardIcon
                     className="size-3.5"
                     style={{ color: pickContrastColor(colors.primary) }}
                   />
-                ) : (
-                  <MoonStar
-                    className="size-3.5"
-                    style={{ color: pickContrastColor(colors.primary) }}
-                  />
-                )}
+                ) : null}
               </span>
             ) : (
               <span
@@ -176,11 +251,7 @@ export default function ThemeCard({
             aria-hidden
             className="absolute top-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-sm"
           >
-            {isChristmas ? (
-              <Snowflake className="size-3.5" />
-            ) : (
-              <Sparkles className="size-3.5" />
-            )}
+            {BadgeIcon ? <BadgeIcon className="size-3.5" /> : null}
           </span>
         ) : null}
       </span>

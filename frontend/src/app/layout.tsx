@@ -13,12 +13,22 @@ export const metadata: Metadata = {
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var THEME_IDS = ["basic-light", "basic-dark", "christmas", "space"];
+    var THEME_IDS = ["basic-light", "basic-dark", "christmas", "space", "punk", "hippie"];
+    var THEME_MODES = {
+      "basic-light": "light",
+      "basic-dark": "dark",
+      christmas: "dark",
+      space: "dark",
+      punk: "dark",
+      hippie: "light",
+    };
     var DEFAULT_TINTS = {
       "basic-light": "sage",
       "basic-dark": "sage",
       christmas: "amber",
       space: "plum",
+      punk: "rose",
+      hippie: "amber",
     };
     var store = localStorage;
     var rawMode = store.getItem("moazik.theme");
@@ -62,7 +72,7 @@ const THEME_INIT_SCRIPT = `
       tint = DEFAULT_TINTS[themeId];
     }
 
-    var mode = themeId === "basic-light" ? "light" : "dark";
+    var mode = THEME_MODES[themeId] || (storedMode === "dark" ? "dark" : "light");
     var root = document.documentElement;
 
     store.setItem("moazik.theme", mode);

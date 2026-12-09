@@ -15,6 +15,8 @@ const PREFERENCE: ThemeTintPreference = {
   "basic-dark": "ocean",
   christmas: "amber",
   space: "plum",
+  punk: "rose",
+  hippie: "amber",
 };
 
 function installStorage(): Map<string, string> {

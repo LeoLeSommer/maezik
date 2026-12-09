@@ -57,23 +57,33 @@ describe("theme tokens", () => {
       "basic-dark": "sage",
       christmas: "amber",
       space: "plum",
+      punk: "rose",
+      hippie: "amber",
     });
     expect(getThemeIdForMode("light")).toBe("basic-light");
     expect(getThemeIdForMode("dark")).toBe("basic-dark");
   });
 
-  it("ships two dark ambience themes with their own base colors", () => {
+  it("ships ambience themes with their own base colors", () => {
     const light = resolveThemeColors("basic-light", "sage");
     const christmas = resolveThemeColors("christmas", "amber");
     const space = resolveThemeColors("space", "plum");
+    const punk = resolveThemeColors("punk", "rose");
+    const hippie = resolveThemeColors("hippie", "amber");
 
     expect(getTheme("christmas").mode).toBe("dark");
     expect(getTheme("christmas").ambience).toBe("snow");
     expect(getTheme("space").mode).toBe("dark");
     expect(getTheme("space").ambience).toBe("stars");
+    expect(getTheme("punk").mode).toBe("dark");
+    expect(getTheme("punk").ambience).toBe("glitch");
+    expect(getTheme("hippie").mode).toBe("light");
+    expect(getTheme("hippie").ambience).toBe("petals");
 
     expect(christmas.background).not.toBe(light.background);
     expect(space.background).not.toBe(christmas.background);
+    expect(punk.background).not.toBe(christmas.background);
+    expect(hippie.background).not.toBe(light.background);
     expect(
       contrastRatio(christmas.background, christmas.foreground),
     ).toBeGreaterThanOrEqual(4.5);
@@ -109,6 +119,8 @@ describe("theme tokens", () => {
     expect(isThemeId("basic-dark")).toBe(true);
     expect(isThemeId("christmas")).toBe(true);
     expect(isThemeId("space")).toBe(true);
+    expect(isThemeId("punk")).toBe(true);
+    expect(isThemeId("hippie")).toBe(true);
     expect(isThemeId("unknown")).toBe(false);
     expect(isTintId("ocean")).toBe(true);
     expect(isTintId("unknown")).toBe(false);
