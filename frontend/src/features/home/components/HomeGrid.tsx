@@ -490,8 +490,8 @@ export default function HomeGrid() {
   );
 
   return (
-    <main className="relative flex h-dvh w-full flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
-      <div className="relative flex min-h-0 flex-1 justify-center">
+    <main className="app-backdrop relative flex h-dvh w-full flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
+      <div className="relative z-10 flex min-h-0 flex-1 justify-center">
         <div
           className="h-full overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom)+7.5rem)]"
           ref={scrollRef}

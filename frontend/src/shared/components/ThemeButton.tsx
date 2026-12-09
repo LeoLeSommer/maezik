@@ -1,8 +1,11 @@
 "use client";
 
-import { Flower2, Palette, Snowflake, Sparkles, Zap } from "lucide-react";
+import { Palette, Snowflake, Sparkles } from "lucide-react";
+import type { ComponentType, CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
+import AnarchyIcon from "@/shared/components/AnarchyIcon";
+import PeaceIcon from "@/shared/components/PeaceIcon";
 import { Button } from "@/shared/components/ui/button";
 import type { AmbienceId } from "@/shared/helpers/themeTokens";
 import useTheme from "@/shared/hooks/useTheme";
@@ -11,12 +14,17 @@ export type ThemeButtonProps = {
   onPress: () => void;
 };
 
+type ThemeIcon = ComponentType<{
+  className?: string;
+  style?: CSSProperties;
+}>;
+
 const AMBIENCE_ICONS = {
   snow: Snowflake,
   stars: Sparkles,
-  glitch: Zap,
-  petals: Flower2,
-} satisfies Record<AmbienceId, typeof Palette>;
+  glitch: AnarchyIcon,
+  petals: PeaceIcon,
+} satisfies Record<AmbienceId, ThemeIcon>;
 
 export default function ThemeButton({ onPress }: ThemeButtonProps) {
   const { t } = useTranslation();

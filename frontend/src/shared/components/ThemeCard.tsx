@@ -1,16 +1,14 @@
 "use client";
 
-import {
-  Check,
-  Flower2,
-  MoonStar,
-  Snowflake,
-  Sparkles,
-  TreePine,
-  Zap,
-} from "lucide-react";
+import { Check, MoonStar, Snowflake, Sparkles, TreePine } from "lucide-react";
+import type { ComponentType, CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
+import AnarchyIcon from "@/shared/components/AnarchyIcon";
+import FlowerIcon from "@/shared/components/FlowerIcon";
+import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
+import PeaceIcon from "@/shared/components/PeaceIcon";
+import { HIPPIE_COLORS, HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
 import { pickContrastColor } from "@/shared/helpers/themeColor";
 import {
   resolveThemeColors,
@@ -25,6 +23,11 @@ export type ThemeCardProps = {
   selected: boolean;
   onPress: () => void;
 };
+
+type ThemeIcon = ComponentType<{
+  className?: string;
+  style?: CSSProperties;
+}>;
 
 const SNOWFLAKES = [
   { left: "6%", size: 3, opacity: 0.9, delay: "0s" },
@@ -50,28 +53,19 @@ const STARS = [
   { left: "14%", top: "42%", size: 1.5, delay: "-2.9s" },
 ] as const;
 
-const PETALS = [
-  { left: "10%", top: "22%", size: 5, delay: "0s", opacity: 0.7 },
-  { left: "24%", top: "70%", size: 4, delay: "-1.8s", opacity: 0.5 },
-  { left: "38%", top: "38%", size: 6, delay: "-3.4s", opacity: 0.65 },
-  { left: "55%", top: "76%", size: 4, delay: "-0.9s", opacity: 0.45 },
-  { left: "72%", top: "30%", size: 5, delay: "-2.6s", opacity: 0.6 },
-  { left: "88%", top: "62%", size: 4, delay: "-4.2s", opacity: 0.5 },
-] as const;
-
 const AMBIENCE_CARD_ICONS = {
   snow: TreePine,
   stars: MoonStar,
-  glitch: Zap,
-  petals: Flower2,
-} satisfies Record<AmbienceId, typeof TreePine>;
+  glitch: AnarchyIcon,
+  petals: FlowerIcon,
+} satisfies Record<AmbienceId, ThemeIcon>;
 
 const AMBIENCE_BADGES = {
   snow: Snowflake,
   stars: Sparkles,
-  glitch: Zap,
-  petals: Flower2,
-} satisfies Record<AmbienceId, typeof Snowflake>;
+  glitch: AnarchyIcon,
+  petals: PeaceIcon,
+} satisfies Record<AmbienceId, ThemeIcon>;
 
 export default function ThemeCard({
   theme,
@@ -87,6 +81,13 @@ export default function ThemeCard({
   const isHippie = theme.ambience === "petals";
   const CardIcon = theme.ambience ? AMBIENCE_CARD_ICONS[theme.ambience] : null;
   const BadgeIcon = theme.ambience ? AMBIENCE_BADGES[theme.ambience] : null;
+  const previewBackdrop = isHippie
+    ? [
+        `radial-gradient(90% 95% at 8% 0%, ${HIPPIE_COLORS.pink}66, transparent 62%)`,
+        `radial-gradient(85% 90% at 95% 4%, ${HIPPIE_COLORS.orange}66, transparent 62%)`,
+        `radial-gradient(90% 85% at 50% 108%, ${HIPPIE_COLORS.lime}66, transparent 65%)`,
+      ].join(", ")
+    : `radial-gradient(120% 110% at 10% 0%, ${colors.primary}33, transparent 62%), radial-gradient(90% 90% at 100% 100%, ${colors.surface}BB, transparent 68%)`;
 
   return (
     <button
@@ -102,7 +103,10 @@ export default function ThemeCard({
     >
       <span
         className="relative flex h-28 overflow-hidden rounded-xl px-3"
-        style={{ backgroundColor: colors.background }}
+        style={{
+          backgroundColor: colors.background,
+          backgroundImage: previewBackdrop,
+        }}
       >
         {isChristmas ? (
           <>
@@ -163,13 +167,26 @@ export default function ThemeCard({
               aria-hidden
               className="theme-glitch-bar pointer-events-none absolute inset-0"
               style={{
-                backgroundImage: `repeating-linear-gradient(135deg, ${colors.primary} 0 2px, transparent 2px 16px)`,
+                backgroundImage: `repeating-linear-gradient(135deg, ${colors.primary} 0 2px, transparent 2px 18px)`,
               }}
             />
-            <Zap
+            <AnarchyIcon
               aria-hidden
-              className="pointer-events-none absolute -right-1 -bottom-2 size-16 opacity-20"
-              style={{ color: colors.primary }}
+              className="pointer-events-none absolute -right-2 -bottom-3 size-16"
+              style={{
+                color: colors.primary,
+                opacity: 0.35,
+                transform: "rotate(-12deg)",
+              }}
+            />
+            <AnarchyIcon
+              aria-hidden
+              className="pointer-events-none absolute top-2 left-2 size-6"
+              style={{
+                color: colors.foreground,
+                opacity: 0.4,
+                transform: "rotate(12deg)",
+              }}
             />
           </>
         ) : null}
@@ -178,26 +195,54 @@ export default function ThemeCard({
           <>
             <span
               aria-hidden
-              className="pointer-events-none absolute -top-8 -right-8 size-24 rounded-full"
-              style={{ backgroundColor: colors.primary, opacity: 0.18 }}
+              className="pointer-events-none absolute inset-x-0 top-0 z-0 h-1.5"
+              style={{
+                backgroundImage:
+                  "linear-gradient(90deg, #FF2E88, #FF8A1E, #FFD23F, #B6D93C, #2ED3C6, #8E44AD)",
+              }}
             />
-            {PETALS.map((petal) => (
-              <span
-                aria-hidden
-                className="theme-petal pointer-events-none absolute"
-                key={`${petal.left}-${petal.delay}`}
-                style={{
-                  animationDelay: petal.delay,
-                  backgroundColor: colors.primary,
-                  borderRadius: "60% 40% 55% 45%",
-                  height: petal.size,
-                  left: petal.left,
-                  opacity: petal.opacity,
-                  top: petal.top,
-                  width: petal.size,
-                }}
-              />
-            ))}
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute -top-4 -left-4 size-24"
+              kind="daisy"
+              palette={HIPPIE_SCHEMES.candy}
+            />
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute -bottom-3 left-1 size-20"
+              kind="rainbow"
+              palette={HIPPIE_SCHEMES.tangerine}
+            />
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute -right-5 -bottom-5 size-28"
+              kind="peaceflower"
+              palette={HIPPIE_SCHEMES.sunset}
+            />
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1 right-14 size-9"
+              kind="smiley"
+              palette={HIPPIE_SCHEMES.sunny}
+            />
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute bottom-2 left-24 size-7"
+              kind="star"
+              palette={HIPPIE_SCHEMES.grape}
+            />
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute top-2 left-20 size-7"
+              kind="heart"
+              palette={HIPPIE_SCHEMES.cherry}
+            />
+            <HippieSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1 right-24 size-8"
+              kind="paisley"
+              palette={HIPPIE_SCHEMES.meadow}
+            />
           </>
         ) : null}
 
