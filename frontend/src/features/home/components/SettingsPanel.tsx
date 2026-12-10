@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Check,
-  Monitor,
-  Pencil,
-  SlidersHorizontal,
-  Smartphone,
-  X,
-} from "lucide-react";
+import { Check, Monitor, Pencil, Smartphone, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { GRID_BREAKPOINT } from "@/features/home/helpers/gridLayout";
@@ -23,44 +16,53 @@ import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 export const SETTINGS_PANEL_WIDTH = 360;
 
+const FAB_GAP = 24;
+const FAB_PANEL_CLEARANCE = 200;
+
 export type SettingsPanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editing: boolean;
-  onToggleEditing: () => void;
-  editingDisabled: boolean;
+  toggleDisabled: boolean;
 };
 
 export default function SettingsPanel({
   open,
   onOpenChange,
-  editing,
-  onToggleEditing,
-  editingDisabled,
+  toggleDisabled,
 }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { theme, themeId, tints, setThemeId, setTint } = useTheme();
   const viewportWidth = useViewportWidth();
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const showDeviceControl = viewportWidth >= GRID_BREAKPOINT;
-  const editLabel = t(editing ? "home.exitEditMode" : "home.enterEditMode");
+  const showToggle =
+    !open || viewportWidth >= SETTINGS_PANEL_WIDTH + FAB_PANEL_CLEARANCE;
 
   return (
     <div className="settings-panel">
-      {open ? null : (
-        <div className="fixed top-1/2 right-0 z-40 -translate-y-1/2">
+      {showToggle ? (
+        <div
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-50"
+          style={{ right: open ? SETTINGS_PANEL_WIDTH + FAB_GAP : FAB_GAP }}
+        >
           <Button
-            aria-label={t("settings.open")}
-            className="h-12 w-12 rounded-r-none border-r-0 shadow-lg"
-            onClick={() => onOpenChange(true)}
-            size="icon"
+            aria-pressed={open}
+            className="h-12 gap-2 rounded-full px-5 shadow-lg"
+            disabled={toggleDisabled}
+            onClick={() => onOpenChange(!open)}
             type="button"
-            variant="outline"
           >
-            <SlidersHorizontal className="size-5" />
+            {open ? (
+              <Check className="size-4" />
+            ) : (
+              <Pencil className="size-4" />
+            )}
+            <span className="text-sm font-semibold">
+              {t(open ? "home.exitEditMode" : "home.enterEditMode")}
+            </span>
           </Button>
         </div>
-      )}
+      ) : null}
 
       {open ? (
         <aside
@@ -86,26 +88,6 @@ export default function SettingsPanel({
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-8">
-            <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                {t("settings.mode")}
-              </h2>
-
-              <Button
-                aria-pressed={editing}
-                className="h-11 w-full"
-                disabled={editingDisabled}
-                onClick={onToggleEditing}
-                type="button"
-                variant={editing ? "default" : "outline"}
-              >
-                {editing ? <Check /> : <Pencil />}
-                <span className="text-sm font-semibold">{editLabel}</span>
-              </Button>
-            </section>
-
-            <Separator />
-
             {showDeviceControl ? (
               <>
                 <section className="flex flex-col gap-3">

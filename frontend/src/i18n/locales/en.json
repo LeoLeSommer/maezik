@@ -139,9 +139,7 @@
   },
   "settings": {
     "title": "Settings",
-    "open": "Open settings",
     "close": "Hide settings",
-    "mode": "Display mode",
     "device": "Display",
     "deviceDesktop": "Desktop",
     "deviceMobile": "Mobile",

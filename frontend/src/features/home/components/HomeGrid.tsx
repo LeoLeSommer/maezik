@@ -54,6 +54,7 @@ export default function HomeGrid() {
   const windowWidth = framePresent ? PHONE_SCREEN_WIDTH : viewportWidth;
   const hydrated = useHydrated();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const isEditing = isPanelOpen;
   const panelReservedWidth = isPanelOpen ? SETTINGS_PANEL_WIDTH : 0;
   const homeLayout = useMemo(
     () => getHomeLayout(windowWidth, panelReservedWidth),
@@ -78,7 +79,6 @@ export default function HomeGrid() {
     updateProfile,
     trimTextEnds: trimProfileTextEnds,
   } = useProfile();
-  const [isEditing, setIsEditing] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
@@ -251,21 +251,24 @@ export default function HomeGrid() {
     [profile, updateProfile],
   );
 
-  const toggleEditing = useCallback(() => {
-    if (isEditing) {
+  const handlePanelOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setIsPanelOpen(true);
+        setActiveCardId(cards[0]?.id ?? null);
+        return;
+      }
+
       normalizeWidgets();
       trimProfileTextEnds();
-      setIsEditing(false);
+      setIsPanelOpen(false);
       setActiveCardId(null);
       setFocusUrlRequest(null);
       setOverlayCardId(null);
       setAvatarEditor(null);
-      return;
-    }
-
-    setIsEditing(true);
-    setActiveCardId(cards[0]?.id ?? null);
-  }, [cards, isEditing, normalizeWidgets, trimProfileTextEnds]);
+    },
+    [cards, normalizeWidgets, trimProfileTextEnds],
+  );
 
   const handleSelectWidget = useCallback(
     (type: WidgetType) => {
@@ -284,7 +287,7 @@ export default function HomeGrid() {
       }
 
       setIsAddMenuOpen(false);
-      setIsEditing(true);
+      setIsPanelOpen(true);
       setActiveCardId(cardId);
     },
     [addCard, setCardSize, updateWidget],
@@ -541,11 +544,9 @@ export default function HomeGrid() {
       )}
 
       <SettingsPanel
-        editing={isEditing}
-        editingDisabled={drag.isDragging || drag.isSettling}
-        onOpenChange={setIsPanelOpen}
-        onToggleEditing={toggleEditing}
+        onOpenChange={handlePanelOpenChange}
         open={isPanelOpen}
+        toggleDisabled={drag.isDragging || drag.isSettling}
       />
     </>
   );
