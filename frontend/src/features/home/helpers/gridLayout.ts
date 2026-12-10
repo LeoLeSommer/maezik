@@ -1,10 +1,14 @@
 export const GRID_BREAKPOINT = 768;
 export const GRID_GAP = 12;
 export const GRID_PADDING = 16;
+export const MOBILE_COLUMNS = 4;
+export const DESKTOP_COLUMNS = 8;
 
 export const CARD_SIZES = ["1x1", "2x2", "2x4", "4x2", "4x4"] as const;
 
 export type CardSize = (typeof CARD_SIZES)[number];
+
+export type GridMode = "mobile" | "desktop";
 
 export type GridCard = {
   id: string;
@@ -66,7 +70,11 @@ const SIZE_SPANS: Record<CardSize, { width: number; height: number }> = {
 };
 
 export function getColumnCount(windowWidth: number): number {
-  return windowWidth >= GRID_BREAKPOINT ? 8 : 4;
+  return windowWidth >= GRID_BREAKPOINT ? DESKTOP_COLUMNS : MOBILE_COLUMNS;
+}
+
+export function getGridMode(columns: number): GridMode {
+  return columns <= MOBILE_COLUMNS ? "mobile" : "desktop";
 }
 
 export function getVisualCellSize(

@@ -6,15 +6,21 @@ import { MaxContentWidth } from "@/constants/theme";
 import {
   addCardToGrid,
   createInitialCards,
+  DESKTOP_COLUMNS,
   getGridMetrics,
+  getGridMode,
+  MOBILE_COLUMNS,
   resizeCards,
   resolveLayout,
   type CardSize,
   type GridCard,
+  type GridMode,
 } from "@/features/home/helpers/gridLayout";
 import { INITIAL_CARDS } from "@/features/home/helpers/homeSeed";
 import { loadCards, saveCards } from "@/features/home/helpers/homeStorage";
 import useHydrated from "@/shared/hooks/useHydrated";
+
+type CardLayouts = Record<GridMode, GridCard[]>;
 
 export default function useCardGrid(
   windowWidth: number,
@@ -25,18 +31,19 @@ export default function useCardGrid(
     () => getGridMetrics(windowWidth, maxContentWidth),
     [maxContentWidth, windowWidth],
   );
-  const [cards, setCards] = useState<GridCard[]>(() => {
-    const stored = loadCards(metrics.columns);
-
-    return stored ?? createInitialCards(INITIAL_CARDS, metrics.columns);
-  });
-  const nextId = useRef(getNextCardNumber(cards));
+  const mode = getGridMode(metrics.columns);
+  const [layouts, setLayouts] = useState<CardLayouts>(createInitialLayouts);
+  const nextId = useRef(
+    getNextCardNumber([...layouts.mobile, ...layouts.desktop]),
+  );
+  const cards = layouts[mode];
 
   useEffect(() => {
     if (hydrated) {
-      saveCards(cards);
+      saveCards("mobile", layouts.mobile);
+      saveCards("desktop", layouts.desktop);
     }
-  }, [cards, hydrated]);
+  }, [hydrated, layouts]);
 
   const layout = useMemo(
     () => resolveLayout(cards, metrics.columns),
@@ -47,32 +54,44 @@ export default function useCardGrid(
     const id = `card-${nextId.current}`;
     nextId.current += 1;
 
-    setCards((current) => addCardToGrid(current, metrics.columns, id));
+    setLayouts((current) => ({
+      mobile: addCardToGrid(current.mobile, MOBILE_COLUMNS, id),
+      desktop: addCardToGrid(current.desktop, DESKTOP_COLUMNS, id),
+    }));
 
     return id;
-  }, [metrics.columns]);
+  }, []);
 
   const setCardSize = useCallback(
     (cardId: string, size: CardSize) => {
-      setCards((current) => {
-        const card = current.find((item) => item.id === cardId);
+      setLayouts((current) => {
+        const card = current[mode].find((item) => item.id === cardId);
 
         if (!card || card.size === size) {
           return current;
         }
 
-        return resizeCards(current, cardId, size, metrics.columns);
+        return {
+          ...current,
+          [mode]: resizeCards(current[mode], cardId, size, metrics.columns),
+        };
       });
     },
-    [metrics.columns],
+    [metrics.columns, mode],
   );
 
-  const commitCards = useCallback((nextCards: GridCard[]) => {
-    setCards(nextCards);
-  }, []);
+  const commitCards = useCallback(
+    (nextCards: GridCard[]) => {
+      setLayouts((current) => ({ ...current, [mode]: nextCards }));
+    },
+    [mode],
+  );
 
   const removeCard = useCallback((cardId: string) => {
-    setCards((current) => current.filter((card) => card.id !== cardId));
+    setLayouts((current) => ({
+      mobile: current.mobile.filter((card) => card.id !== cardId),
+      desktop: current.desktop.filter((card) => card.id !== cardId),
+    }));
   }, []);
 
   return {
@@ -84,6 +103,17 @@ export default function useCardGrid(
     setCardSize,
     commitCards,
     removeCard,
+  };
+}
+
+function createInitialLayouts(): CardLayouts {
+  return {
+    mobile:
+      loadCards("mobile", MOBILE_COLUMNS) ??
+      createInitialCards(INITIAL_CARDS, MOBILE_COLUMNS),
+    desktop:
+      loadCards("desktop", DESKTOP_COLUMNS) ??
+      createInitialCards(INITIAL_CARDS, DESKTOP_COLUMNS),
   };
 }
 

@@ -2,6 +2,7 @@ import {
   CARD_SIZES,
   normalizeCards,
   type GridCard,
+  type GridMode,
 } from "@/features/home/helpers/gridLayout";
 import type {
   ProfileAvatar,
@@ -15,6 +16,10 @@ import type {
 } from "@/features/home/widgets/types";
 
 export const HOME_CARDS_STORAGE_KEY = "moazik.home.cards";
+export const HOME_CARDS_MODE_STORAGE_KEYS: Record<GridMode, string> = {
+  mobile: "moazik.home.cards.mobile",
+  desktop: "moazik.home.cards.desktop",
+};
 export const HOME_WIDGETS_STORAGE_KEY = "moazik.home.widgets";
 export const HOME_PROFILE_STORAGE_KEY = "moazik.home.profile";
 
@@ -25,18 +30,15 @@ type LocalStorageLike = {
 
 const CARD_SIZE_SET: ReadonlySet<string> = new Set(CARD_SIZES);
 
-export function loadCards(columns: number): GridCard[] | null {
-  const value = readJson(HOME_CARDS_STORAGE_KEY);
-
-  if (!Array.isArray(value) || !value.every(isGridCard)) {
-    return null;
-  }
-
-  return normalizeCards(value, columns);
+export function loadCards(mode: GridMode, columns: number): GridCard[] | null {
+  return (
+    readCards(HOME_CARDS_MODE_STORAGE_KEYS[mode], columns) ??
+    readCards(HOME_CARDS_STORAGE_KEY, columns)
+  );
 }
 
-export function saveCards(cards: readonly GridCard[]): void {
-  writeJson(HOME_CARDS_STORAGE_KEY, cards);
+export function saveCards(mode: GridMode, cards: readonly GridCard[]): void {
+  writeJson(HOME_CARDS_MODE_STORAGE_KEYS[mode], cards);
 }
 
 export function loadWidgets(): WidgetMap | null {
@@ -123,6 +125,16 @@ function readJson(key: string): unknown {
   } catch {
     return null;
   }
+}
+
+function readCards(key: string, columns: number): GridCard[] | null {
+  const value = readJson(key);
+
+  if (!Array.isArray(value) || !value.every(isGridCard)) {
+    return null;
+  }
+
+  return normalizeCards(value, columns);
 }
 
 function writeJson(key: string, value: unknown): void {

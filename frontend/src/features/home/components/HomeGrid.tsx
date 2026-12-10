@@ -8,6 +8,7 @@ import {
   findFirstFreeCell,
   getCardRect,
   getGridHeight,
+  GRID_BREAKPOINT,
   type GridLayout,
 } from "@/features/home/helpers/gridLayout";
 import { getHomeLayout } from "@/features/home/helpers/homeLayout";
@@ -26,11 +27,17 @@ import type { WidgetType } from "@/features/home/widgets/types";
 import WidgetToolbar, {
   TOOLBAR_HEIGHT,
 } from "@/features/home/widgets/WidgetToolbar";
+import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useHydrated from "@/shared/hooks/useHydrated";
+import usePresence from "@/shared/hooks/usePresence";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
+import DevicePreviewFrame, {
+  DEVICE_FRAME_EXIT_MS,
+  PHONE_SCREEN_WIDTH,
+} from "./DevicePreviewFrame";
 import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
 import ProfileAvatarEditor from "./ProfileAvatarEditor";
@@ -40,7 +47,11 @@ import SettingsPanel, { SETTINGS_PANEL_WIDTH } from "./SettingsPanel";
 const TOOLBAR_GAP = 8;
 
 export default function HomeGrid() {
-  const windowWidth = useViewportWidth();
+  const viewportWidth = useViewportWidth();
+  const { mobilePreview } = useDevicePreview();
+  const previewActive = mobilePreview && viewportWidth >= GRID_BREAKPOINT;
+  const framePresent = usePresence(previewActive, DEVICE_FRAME_EXIT_MS);
+  const windowWidth = framePresent ? PHONE_SCREEN_WIDTH : viewportWidth;
   const hydrated = useHydrated();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const panelReservedWidth = isPanelOpen ? SETTINGS_PANEL_WIDTH : 0;
@@ -434,8 +445,15 @@ export default function HomeGrid() {
     </div>
   );
 
-  return (
-    <main className="app-backdrop relative flex h-dvh w-full flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
+  const appShell = (
+    <main
+      className={
+        "relative flex w-full flex-col overflow-hidden " +
+        (framePresent
+          ? "h-full"
+          : "app-backdrop h-dvh pt-[env(safe-area-inset-top)]")
+      }
+    >
       <div
         className="relative z-10 flex min-h-0 flex-1 justify-center"
         style={{ paddingRight: panelInset }}
@@ -477,14 +495,6 @@ export default function HomeGrid() {
         </div>
       </div>
 
-      <SettingsPanel
-        editing={isEditing}
-        editingDisabled={drag.isDragging || drag.isSettling}
-        onOpenChange={setIsPanelOpen}
-        onToggleEditing={toggleEditing}
-        open={isPanelOpen}
-      />
-
       <AddWidgetMenu
         onClose={() => setIsAddMenuOpen(false)}
         onSelect={handleSelectWidget}
@@ -515,5 +525,28 @@ export default function HomeGrid() {
         />
       ) : null}
     </main>
+  );
+
+  return (
+    <>
+      {framePresent ? (
+        <DevicePreviewFrame
+          active={previewActive}
+          reservedWidth={isPanelOpen ? SETTINGS_PANEL_WIDTH : 0}
+        >
+          {appShell}
+        </DevicePreviewFrame>
+      ) : (
+        appShell
+      )}
+
+      <SettingsPanel
+        editing={isEditing}
+        editingDisabled={drag.isDragging || drag.isSettling}
+        onOpenChange={setIsPanelOpen}
+        onToggleEditing={toggleEditing}
+        open={isPanelOpen}
+      />
+    </>
   );
 }

@@ -141,6 +141,11 @@
     "title": "Paramètres",
     "open": "Ouvrir les paramètres",
     "close": "Masquer les paramètres",
-    "mode": "Mode d'affichage"
+    "mode": "Mode d'affichage",
+    "device": "Affichage",
+    "deviceDesktop": "Bureau",
+    "deviceMobile": "Mobile",
+    "deviceHint": "Prévisualise la version mobile dans un téléphone.",
+    "mobilePreview": "Aperçu mobile"
   }
 }

@@ -4,6 +4,7 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { useEffect } from "react";
 
 import i18next, { detectLanguage } from "@/i18n";
+import DevicePreviewProvider from "@/shared/components/DevicePreviewProvider";
 import ThemeBackdrop from "@/shared/components/ThemeBackdrop";
 import ThemeProvider from "@/shared/components/ThemeProvider";
 
@@ -25,8 +26,10 @@ export default function Providers({ children }: ProvidersProps) {
       storageKey="moazik.theme"
     >
       <ThemeProvider>
-        {children}
-        <ThemeBackdrop />
+        <DevicePreviewProvider>
+          {children}
+          <ThemeBackdrop />
+        </DevicePreviewProvider>
       </ThemeProvider>
     </NextThemesProvider>
   );

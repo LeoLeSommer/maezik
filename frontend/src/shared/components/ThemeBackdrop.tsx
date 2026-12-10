@@ -13,7 +13,13 @@ const ThemeParticles = dynamic(
   { ssr: false },
 );
 
-export default function ThemeBackdrop() {
+export type ThemeBackdropProps = {
+  contained?: boolean;
+};
+
+export default function ThemeBackdrop({
+  contained = false,
+}: ThemeBackdropProps) {
   const hydrated = useHydrated();
   const reducedMotion = useReducedMotion();
   const width = useViewportWidth();
@@ -26,11 +32,17 @@ export default function ThemeBackdrop() {
   const usesSymbols =
     theme.ambience === "glitch" || theme.ambience === "petals";
   const isHippie = theme.ambience === "petals";
+  const compact = contained || width < 640;
 
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className={
+        "pointer-events-none z-0 overflow-hidden " +
+        (contained
+          ? "theme-ambience-contained absolute inset-0"
+          : "fixed inset-0")
+      }
     >
       {isHippie ? (
         <>
@@ -40,9 +52,9 @@ export default function ThemeBackdrop() {
       ) : null}
 
       {usesSymbols ? (
-        <ThemeSymbols compact={width < 640} theme={theme} />
+        <ThemeSymbols compact={compact} theme={theme} />
       ) : (
-        <ThemeParticles compact={width < 640} theme={theme} />
+        <ThemeParticles compact={compact} theme={theme} />
       )}
     </div>
   );

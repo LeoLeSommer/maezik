@@ -1,5 +1,6 @@
 import type { GridCard } from "@/features/home/helpers/gridLayout";
 import {
+  HOME_CARDS_MODE_STORAGE_KEYS,
   HOME_CARDS_STORAGE_KEY,
   HOME_PROFILE_STORAGE_KEY,
   HOME_WIDGETS_STORAGE_KEY,
@@ -47,7 +48,8 @@ describe("home storage", () => {
   it("returns null when no state was saved", () => {
     installStorage();
 
-    expect(loadCards(4)).toBeNull();
+    expect(loadCards("mobile", 4)).toBeNull();
+    expect(loadCards("desktop", 8)).toBeNull();
     expect(loadWidgets()).toBeNull();
     expect(loadProfile()).toBeNull();
     expect(loadLegacyProfile()).toBeNull();
@@ -56,42 +58,83 @@ describe("home storage", () => {
   it("does nothing when localStorage is unavailable", () => {
     Reflect.deleteProperty(globalThis, "localStorage");
 
-    expect(() => saveCards([card("card-1", "2x2", 0, 0)])).not.toThrow();
+    expect(() =>
+      saveCards("mobile", [card("card-1", "2x2", 0, 0)]),
+    ).not.toThrow();
     expect(() => saveWidgets({})).not.toThrow();
     expect(() => saveProfile({ name: "", description: "" })).not.toThrow();
-    expect(loadCards(4)).toBeNull();
+    expect(loadCards("mobile", 4)).toBeNull();
+    expect(loadCards("desktop", 8)).toBeNull();
     expect(loadWidgets()).toBeNull();
     expect(loadProfile()).toBeNull();
   });
 
-  it("round-trips the card grid", () => {
+  it("round-trips one card grid per mode", () => {
     installStorage();
-    const cards = [card("card-1", "2x2", 0, 0), card("card-2", "4x2", 2, 0)];
+    const mobileCards = [
+      card("card-1", "2x2", 0, 0),
+      card("card-2", "2x2", 2, 0),
+    ];
+    const desktopCards = [
+      card("card-1", "4x2", 0, 0),
+      card("card-2", "2x2", 4, 0),
+    ];
 
-    saveCards(cards);
+    saveCards("mobile", mobileCards);
+    saveCards("desktop", desktopCards);
 
-    expect(loadCards(8)).toEqual(cards);
+    expect(loadCards("mobile", 4)).toEqual(mobileCards);
+    expect(loadCards("desktop", 8)).toEqual(desktopCards);
   });
 
   it("clamps stored cards to the current column count", () => {
     installStorage();
 
-    saveCards([card("card-1", "2x2", 6, 0)]);
+    saveCards("mobile", [card("card-1", "2x2", 6, 0)]);
 
-    expect(loadCards(4)).toEqual([card("card-1", "2x2", 2, 0)]);
+    expect(loadCards("mobile", 4)).toEqual([card("card-1", "2x2", 2, 0)]);
+    expect(loadCards("desktop", 8)).toBeNull();
+  });
+
+  it("migrates the legacy card grid into both modes", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_CARDS_STORAGE_KEY,
+      JSON.stringify([card("card-1", "2x2", 6, 0)]),
+    );
+
+    expect(loadCards("mobile", 4)).toEqual([card("card-1", "2x2", 2, 0)]);
+    expect(loadCards("desktop", 8)).toEqual([card("card-1", "2x2", 6, 0)]);
+  });
+
+  it("prefers the mode layout over the legacy card grid", () => {
+    const store = installStorage();
+
+    store.set(
+      HOME_CARDS_STORAGE_KEY,
+      JSON.stringify([card("card-1", "2x2", 6, 0)]),
+    );
+    store.set(
+      HOME_CARDS_MODE_STORAGE_KEYS.mobile,
+      JSON.stringify([card("card-1", "1x1", 0, 0)]),
+    );
+
+    expect(loadCards("mobile", 4)).toEqual([card("card-1", "1x1", 0, 0)]);
+    expect(loadCards("desktop", 8)).toEqual([card("card-1", "2x2", 6, 0)]);
   });
 
   it("ignores malformed cards", () => {
     const store = installStorage();
 
     store.set(
-      HOME_CARDS_STORAGE_KEY,
+      HOME_CARDS_MODE_STORAGE_KEYS.mobile,
       JSON.stringify([{ id: "card-1", size: "3x3", x: 0, y: 0 }]),
     );
-    expect(loadCards(4)).toBeNull();
+    expect(loadCards("mobile", 4)).toBeNull();
 
-    store.set(HOME_CARDS_STORAGE_KEY, "{not json");
-    expect(loadCards(4)).toBeNull();
+    store.set(HOME_CARDS_MODE_STORAGE_KEYS.mobile, "{not json");
+    expect(loadCards("mobile", 4)).toBeNull();
   });
 
   it("round-trips widgets", () => {

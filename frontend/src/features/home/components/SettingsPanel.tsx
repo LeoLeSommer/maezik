@@ -1,14 +1,25 @@
 "use client";
 
-import { Check, Pencil, SlidersHorizontal, X } from "lucide-react";
+import {
+  Check,
+  Monitor,
+  Pencil,
+  SlidersHorizontal,
+  Smartphone,
+  X,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { GRID_BREAKPOINT } from "@/features/home/helpers/gridLayout";
+import ButtonGroup from "@/shared/components/ButtonGroup";
 import ThemeCard from "@/shared/components/ThemeCard";
 import TintSwatch from "@/shared/components/TintSwatch";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { THEMES, TINTS } from "@/shared/helpers/themeTokens";
+import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useTheme from "@/shared/hooks/useTheme";
+import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 export const SETTINGS_PANEL_WIDTH = 360;
 
@@ -29,6 +40,9 @@ export default function SettingsPanel({
 }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { theme, themeId, tints, setThemeId, setTint } = useTheme();
+  const viewportWidth = useViewportWidth();
+  const { mobilePreview, setMobilePreview } = useDevicePreview();
+  const showDeviceControl = viewportWidth >= GRID_BREAKPOINT;
   const editLabel = t(editing ? "home.exitEditMode" : "home.enterEditMode");
 
   return (
@@ -91,6 +105,40 @@ export default function SettingsPanel({
             </section>
 
             <Separator />
+
+            {showDeviceControl ? (
+              <>
+                <section className="flex flex-col gap-3">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {t("settings.device")}
+                  </h2>
+
+                  <ButtonGroup
+                    ariaLabel={t("settings.device")}
+                    onChange={(next) => setMobilePreview(next === "mobile")}
+                    options={[
+                      {
+                        value: "desktop",
+                        label: t("settings.deviceDesktop"),
+                        icon: <Monitor />,
+                      },
+                      {
+                        value: "mobile",
+                        label: t("settings.deviceMobile"),
+                        icon: <Smartphone />,
+                      },
+                    ]}
+                    value={mobilePreview ? "mobile" : "desktop"}
+                  />
+
+                  <p className="text-xs leading-4 text-muted-foreground">
+                    {t("settings.deviceHint")}
+                  </p>
+                </section>
+
+                <Separator />
+              </>
+            ) : null}
 
             <section className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold text-foreground">
