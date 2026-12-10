@@ -260,6 +260,11 @@ export default function HomeGrid() {
       const model = WIDGET_MODELS[type];
       const cardId = addCard();
       pendingRevealCardId.current = cardId;
+
+      if (model.defaultSize) {
+        setCardSize(cardId, model.defaultSize);
+      }
+
       updateWidget(cardId, model.createData());
 
       if (model.focusOnCreate) {
@@ -270,7 +275,7 @@ export default function HomeGrid() {
       setIsEditing(true);
       setActiveCardId(cardId);
     },
-    [addCard, updateWidget],
+    [addCard, setCardSize, updateWidget],
   );
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import { bandcampDefinition } from "@/features/home/widgets/bandcamp/definition"
 import type { WidgetDefinition } from "@/features/home/widgets/definition";
 import { linkDefinition } from "@/features/home/widgets/link/definition";
 import { WIDGET_MODEL_ORDER } from "@/features/home/widgets/models";
+import { spotifyDefinition } from "@/features/home/widgets/spotify/definition";
 import { textDefinition } from "@/features/home/widgets/text/definition";
 import type {
   HomeWidget,
@@ -21,6 +22,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
   video: videoDefinition,
   youtube: youtubeDefinition,
   bandcamp: bandcampDefinition,
+  spotify: spotifyDefinition,
 };
 
 export function getWidgetDefinition<T extends HomeWidget>(

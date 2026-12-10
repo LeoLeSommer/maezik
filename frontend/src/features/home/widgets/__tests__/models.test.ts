@@ -4,6 +4,7 @@ import {
   WIDGET_MODEL_ORDER,
   WIDGET_MODELS,
 } from "@/features/home/widgets/models";
+import { spotifyModel } from "@/features/home/widgets/spotify/model";
 import { textModel } from "@/features/home/widgets/text/model";
 import { videoModel } from "@/features/home/widgets/video/model";
 import { youtubeModel } from "@/features/home/widgets/youtube/model";
@@ -17,6 +18,7 @@ describe("WIDGET_MODELS", () => {
       "video",
       "youtube",
       "bandcamp",
+      "spotify",
     ]);
   });
 
@@ -52,6 +54,12 @@ describe("widget model sizes and widths", () => {
     expect(bandcampModel.sizes).toEqual(["2x2", "2x4", "4x2", "4x4"]);
     expect(bandcampModel.toolbarWidth).toBe(296);
   });
+
+  it("restricts Spotify widgets to full-width sizes", () => {
+    expect(spotifyModel.sizes).toEqual(["4x2", "4x4"]);
+    expect(spotifyModel.toolbarWidth).toBe(208);
+    expect(spotifyModel.defaultSize).toBe("4x4");
+  });
 });
 
 describe("widget model defaults", () => {
@@ -70,6 +78,7 @@ describe("widget model defaults", () => {
       itemId: "",
       itemType: "album",
     });
+    expect(spotifyModel.createData()).toEqual({ type: "spotify", url: "" });
   });
 
   it("focuses the URL field only when creating a link", () => {
@@ -78,9 +87,10 @@ describe("widget model defaults", () => {
     expect(videoModel.focusOnCreate).toBeUndefined();
     expect(youtubeModel.focusOnCreate).toBeUndefined();
     expect(bandcampModel.focusOnCreate).toBeUndefined();
+    expect(spotifyModel.focusOnCreate).toBeUndefined();
   });
 
-  it("opens the URL editor for empty YouTube and Bandcamp widgets", () => {
+  it("opens the URL editor for empty YouTube, Bandcamp, and Spotify widgets", () => {
     expect(
       youtubeModel.autoOpenUrlEditor?.({ type: "youtube", url: "" }, "2x2"),
     ).toBe(true);
@@ -101,6 +111,18 @@ describe("widget model defaults", () => {
         "2x2",
       ),
     ).toBe(true);
+    expect(
+      spotifyModel.autoOpenUrlEditor?.({ type: "spotify", url: "" }, "4x4"),
+    ).toBe(true);
+    expect(
+      spotifyModel.autoOpenUrlEditor?.(
+        {
+          type: "spotify",
+          url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        },
+        "4x4",
+      ),
+    ).toBe(false);
     expect(linkModel.autoOpenUrlEditor).toBeUndefined();
   });
 
@@ -132,6 +154,9 @@ describe("widget model defaults", () => {
         "2x2",
       ),
     ).toBe(true);
+    expect(spotifyModel.isFullBleed({ type: "spotify", url: "" }, "4x4")).toBe(
+      true,
+    );
   });
 });
 
@@ -234,6 +259,21 @@ describe("widget model equality", () => {
       ),
     ).toBe(false);
   });
+
+  it("compares Spotify fields", () => {
+    expect(
+      spotifyModel.equals(
+        { type: "spotify", url: "https://open.spotify.com/playlist/a" },
+        { type: "spotify", url: "https://open.spotify.com/playlist/a" },
+      ),
+    ).toBe(true);
+    expect(
+      spotifyModel.equals(
+        { type: "spotify", url: "https://open.spotify.com/playlist/a" },
+        { type: "spotify", url: "https://open.spotify.com/playlist/b" },
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("widget model validation", () => {
@@ -307,6 +347,16 @@ describe("widget model validation", () => {
       }),
     ).toBe(false);
   });
+
+  it("validates Spotify widgets", () => {
+    expect(
+      spotifyModel.validate({
+        type: "spotify",
+        url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+      }),
+    ).toBe(true);
+    expect(spotifyModel.validate({ type: "spotify", url: 42 })).toBe(false);
+  });
 });
 
 describe("widget model normalization", () => {
@@ -342,6 +392,15 @@ describe("widget model normalization", () => {
         url: " https://youtu.be/a ",
       }),
     ).toEqual({ type: "youtube", url: "https://youtu.be/a" });
+    expect(
+      spotifyModel.normalize({
+        type: "spotify",
+        url: " https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M ",
+      }),
+    ).toEqual({
+      type: "spotify",
+      url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+    });
     expect(
       bandcampModel.normalize({
         type: "bandcamp",

@@ -84,8 +84,9 @@ Each type owns a folder:
 ```text
 widgets/<type>/
   types.ts       # only this widget's data types
-  model.ts       # sizes, toolbar width, createData, equals, normalize,
-                 # validate, isFullBleed, focusOnCreate/autoOpenUrlEditor
+  model.ts       # sizes, defaultSize, toolbar width, createData, equals,
+                 # normalize, validate, isFullBleed,
+                 # focusOnCreate/autoOpenUrlEditor
   definition.ts  # model spread + Icon, Body, ToolbarActions, UrlEditor, Overlay
   <Type>Widget.tsx
   <Type>ToolbarActions.tsx / <Type>UrlEditor.tsx / <Type>ImageOverlay.tsx

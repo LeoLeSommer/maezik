@@ -88,6 +88,17 @@
         "emptyHint": "Paste a Bandcamp link in edit mode",
         "invalid": "This Bandcamp link could not be read",
         "invalidHint": "Paste the album's Embed code (Share > Embed) instead"
+      },
+      "spotify": {
+        "addLabel": "Spotify",
+        "addHint": "Embed a playlist or album",
+        "editLink": "Edit link",
+        "urlLabel": "Spotify link",
+        "urlPlaceholder": "Paste a Spotify link",
+        "playerLabel": "Spotify player",
+        "empty": "Add a Spotify link",
+        "emptyHint": "Paste a Spotify link in edit mode",
+        "invalid": "This Spotify link is not valid"
       }
     },
     "imageCropHint": "Pinch to zoom, drag to crop",

@@ -88,6 +88,17 @@
         "emptyHint": "Colle un lien Bandcamp en mode édition",
         "invalid": "Ce lien Bandcamp n'a pas pu être lu",
         "invalidHint": "Colle le code Embed (Partager > Intégrer) de l'album"
+      },
+      "spotify": {
+        "addLabel": "Spotify",
+        "addHint": "Intégrer une playlist ou un album",
+        "editLink": "Modifier le lien",
+        "urlLabel": "Lien Spotify",
+        "urlPlaceholder": "Collez un lien Spotify",
+        "playerLabel": "Lecteur Spotify",
+        "empty": "Ajouter un lien Spotify",
+        "emptyHint": "Collez un lien Spotify en mode édition",
+        "invalid": "Ce lien Spotify n'est pas valide"
       }
     },
     "imageCropHint": "Pincez pour zoomer, faites glisser pour recadrer",

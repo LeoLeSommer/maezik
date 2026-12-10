@@ -44,6 +44,7 @@ export type WidgetOverlayProps<T extends HomeWidget> = {
 export type WidgetModel<T extends HomeWidget> = {
   type: T["type"];
   sizes: readonly CardSize[];
+  defaultSize?: CardSize;
   toolbarWidth: number;
   add: { labelKey: string; hintKey: string };
   createData: () => T;
