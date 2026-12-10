@@ -48,7 +48,7 @@ const TOOLBAR_GAP = 8;
 
 export default function HomeGrid() {
   const viewportWidth = useViewportWidth();
-  const { mobilePreview } = useDevicePreview();
+  const { mobilePreview, setMobilePreview } = useDevicePreview();
   const previewActive = mobilePreview && viewportWidth >= GRID_BREAKPOINT;
   const framePresent = usePresence(previewActive, DEVICE_FRAME_EXIT_MS);
   const windowWidth = framePresent ? PHONE_SCREEN_WIDTH : viewportWidth;
@@ -261,13 +261,14 @@ export default function HomeGrid() {
 
       normalizeWidgets();
       trimProfileTextEnds();
+      setMobilePreview(false);
       setIsPanelOpen(false);
       setActiveCardId(null);
       setFocusUrlRequest(null);
       setOverlayCardId(null);
       setAvatarEditor(null);
     },
-    [cards, normalizeWidgets, trimProfileTextEnds],
+    [cards, normalizeWidgets, setMobilePreview, trimProfileTextEnds],
   );
 
   const handleSelectWidget = useCallback(
