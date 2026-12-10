@@ -22,7 +22,10 @@ export type HomeLayout = {
   profileWidth: number;
 };
 
-export function getHomeLayout(windowWidth: number): HomeLayout {
+export function getHomeLayout(
+  windowWidth: number,
+  reservedWidth: number = 0,
+): HomeLayout {
   const safeWidth = Math.max(0, windowWidth);
 
   if (safeWidth < GRID_BREAKPOINT) {
@@ -37,8 +40,9 @@ export function getHomeLayout(windowWidth: number): HomeLayout {
     };
   }
 
+  const availableWidth = Math.max(0, safeWidth - Math.max(0, reservedWidth));
   const pageWidthBudget = Math.min(
-    Math.max(0, safeWidth - GRID_PADDING * 2),
+    Math.max(0, availableWidth - GRID_PADDING * 2),
     PAGE_MAX_WIDTH,
   );
   const visualCellSize = Math.max(

@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, Loader2, Pencil } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 import { pickAvatarAsync } from "@/features/home/helpers/avatarPicker";
 import {
@@ -27,9 +26,6 @@ import type { WidgetType } from "@/features/home/widgets/types";
 import WidgetToolbar, {
   TOOLBAR_HEIGHT,
 } from "@/features/home/widgets/WidgetToolbar";
-import ThemeButton from "@/shared/components/ThemeButton";
-import ThemeSheet from "@/shared/components/ThemeSheet";
-import { Button } from "@/shared/components/ui/button";
 import useHydrated from "@/shared/hooks/useHydrated";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
@@ -39,15 +35,21 @@ import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
 import ProfileAvatarEditor from "./ProfileAvatarEditor";
 import ProfileCard from "./ProfileCard";
+import SettingsPanel, { SETTINGS_PANEL_WIDTH } from "./SettingsPanel";
 
 const TOOLBAR_GAP = 8;
 
 export default function HomeGrid() {
-  const { t } = useTranslation();
   const windowWidth = useViewportWidth();
   const hydrated = useHydrated();
-  const homeLayout = useMemo(() => getHomeLayout(windowWidth), [windowWidth]);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const panelReservedWidth = isPanelOpen ? SETTINGS_PANEL_WIDTH : 0;
+  const homeLayout = useMemo(
+    () => getHomeLayout(windowWidth, panelReservedWidth),
+    [panelReservedWidth, windowWidth],
+  );
   const isCompact = homeLayout.compact;
+  const panelInset = isPanelOpen && !isCompact ? SETTINGS_PANEL_WIDTH : 0;
   const {
     cards,
     metrics,
@@ -67,7 +69,6 @@ export default function HomeGrid() {
   } = useProfile();
   const [isEditing, setIsEditing] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
-  const [isThemeSheetOpen, setIsThemeSheetOpen] = useState(false);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [focusUrlRequest, setFocusUrlRequest] = useState<{
@@ -331,7 +332,6 @@ export default function HomeGrid() {
     setOverlayCardId(null);
   }, [deleteCardId, removeCard, removeWidget]);
 
-  const editLabel = t(isEditing ? "home.exitEditMode" : "home.enterEditMode");
   const canRender = hydrated && isReady;
 
   if (!canRender) {
@@ -436,7 +436,10 @@ export default function HomeGrid() {
 
   return (
     <main className="app-backdrop relative flex h-dvh w-full flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
-      <div className="relative z-10 flex min-h-0 flex-1 justify-center">
+      <div
+        className="relative z-10 flex min-h-0 flex-1 justify-center"
+        style={{ paddingRight: panelInset }}
+      >
         <div
           className="h-full overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom)+7.5rem)]"
           ref={scrollRef}
@@ -474,33 +477,18 @@ export default function HomeGrid() {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-6 left-6 z-30 flex items-center gap-3">
-        <Button
-          aria-pressed={isEditing}
-          className={`theme-button pointer-events-auto h-12 rounded-full px-4 shadow-lg ${
-            isEditing ? "theme-button-solid" : ""
-          }`}
-          disabled={drag.isDragging || drag.isSettling}
-          onClick={toggleEditing}
-          type="button"
-          variant={isEditing ? "default" : "outline"}
-        >
-          {isEditing ? <Check /> : <Pencil />}
-          <span className="text-sm font-semibold">{editLabel}</span>
-        </Button>
-
-        <ThemeButton onPress={() => setIsThemeSheetOpen(true)} />
-      </div>
+      <SettingsPanel
+        editing={isEditing}
+        editingDisabled={drag.isDragging || drag.isSettling}
+        onOpenChange={setIsPanelOpen}
+        onToggleEditing={toggleEditing}
+        open={isPanelOpen}
+      />
 
       <AddWidgetMenu
         onClose={() => setIsAddMenuOpen(false)}
         onSelect={handleSelectWidget}
         visible={isCompact && isAddMenuOpen}
-      />
-
-      <ThemeSheet
-        onClose={() => setIsThemeSheetOpen(false)}
-        visible={isThemeSheetOpen}
       />
 
       <DeleteWidgetDialog

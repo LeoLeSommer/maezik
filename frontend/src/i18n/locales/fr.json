@@ -116,9 +116,7 @@
     "profileDescriptionPlaceholder": "Quelques mots sur vous"
   },
   "theme": {
-    "open": "Changer de thème",
     "title": "Thème",
-    "subtitle": "Choisissez un thème, une ambiance et sa couleur dominante",
     "modeLight": "Clair",
     "modeDark": "Sombre",
     "lightTagline": "Clair et lumineux",
@@ -132,12 +130,17 @@
     "hippie": "Hippie",
     "hippieTagline": "Flower power",
     "tintLabel": "Couleur dominante",
-    "close": "Fermer",
     "tintSage": "Sauge",
     "tintOcean": "Océan",
     "tintPlum": "Prune",
     "tintTerracotta": "Terracotta",
     "tintAmber": "Ambre",
     "tintRose": "Rose"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "open": "Ouvrir les paramètres",
+    "close": "Masquer les paramètres",
+    "mode": "Mode d'affichage"
   }
 }
