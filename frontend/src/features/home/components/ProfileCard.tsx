@@ -6,7 +6,9 @@ import { useTranslation } from "react-i18next";
 
 import type { ProfileData } from "@/features/home/helpers/profile";
 import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
+import PopPunkSymbolIcon from "@/shared/components/PopPunkSymbolIcon";
 import { HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
+import { POP_PUNK_SCHEMES } from "@/shared/helpers/popPunkPalette";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
 import useTheme from "@/shared/hooks/useTheme";
 
@@ -29,6 +31,7 @@ export default function ProfileCard({
 }: ProfileCardProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const isPopPunk = theme.ambience === "zine";
   const isHippie = theme.ambience === "petals";
   const { url: avatarUrl } = useMediaUrl(profile.avatar?.uri);
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
@@ -103,6 +106,26 @@ export default function ProfileCard({
     <div className="relative w-full">
       <div className="theme-profile aspect-square w-full rounded-3xl bg-card shadow-md">
         <div className="theme-profile-surface relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
+          {isPopPunk ? (
+            <>
+              <PopPunkSymbolIcon
+                aria-hidden
+                className="pointer-events-none absolute -top-6 -right-12 size-32 -rotate-12"
+                kind="skull"
+                palette={POP_PUNK_SCHEMES.ghost}
+              />
+              <PopPunkSymbolIcon
+                aria-hidden
+                className="pointer-events-none absolute -top-4 -left-4 size-20 -rotate-12"
+                kind="bolt"
+                palette={POP_PUNK_SCHEMES.riot}
+              />
+              <span
+                aria-hidden
+                className="theme-profile-stripe pointer-events-none absolute inset-x-0 bottom-0 h-3"
+              />
+            </>
+          ) : null}
           {isHippie ? (
             <>
               <HippieSymbolIcon

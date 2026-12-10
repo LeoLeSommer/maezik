@@ -2,23 +2,26 @@
 
 import type { CSSProperties } from "react";
 
-import AnarchyIcon from "@/shared/components/AnarchyIcon";
 import HippieSymbolIcon, {
   type HippieSymbolKind,
 } from "@/shared/components/HippieSymbolIcon";
+import PopPunkSymbolIcon, {
+  type PopPunkSymbolKind,
+} from "@/shared/components/PopPunkSymbolIcon";
 import {
   HIPPIE_SCHEMES,
   type HippieSchemeId,
 } from "@/shared/helpers/hippiePalette";
+import {
+  POP_PUNK_SCHEMES,
+  type PopPunkSchemeId,
+} from "@/shared/helpers/popPunkPalette";
 import type { ThemeEntry } from "@/shared/helpers/themeTokens";
-import useTheme from "@/shared/hooks/useTheme";
 
 export type ThemeSymbolsProps = {
   theme: ThemeEntry;
   compact: boolean;
 };
-
-type SymbolMotion = "float" | "sway" | "pulse";
 
 type SymbolSpec = {
   left: string;
@@ -31,156 +34,338 @@ type SymbolSpec = {
   spin?: boolean;
 };
 
-type PunkSymbolSpec = SymbolSpec & {
-  kind: "anarchy";
+type PopPunkSymbolSpec = SymbolSpec & {
+  kind: PopPunkSymbolKind;
+  scheme?: PopPunkSchemeId;
+  motion?: "drift" | "tilt" | "pulse";
 };
 
 type HippieSymbolSpec = SymbolSpec & {
   kind: HippieSymbolKind;
   scheme?: HippieSchemeId;
-  motion?: SymbolMotion;
+  motion?: "float" | "sway" | "pulse";
 };
 
-const PUNK_SYMBOLS: readonly PunkSymbolSpec[] = [
+const POP_PUNK_SYMBOLS: readonly PopPunkSymbolSpec[] = [
   {
-    kind: "anarchy",
-    left: "4%",
-    top: "12%",
-    size: 46,
-    rotate: -14,
-    opacity: 0.2,
+    kind: "bolt",
+    scheme: "riot",
+    left: "-4%",
+    top: "3%",
+    size: 250,
+    rotate: -12,
+    opacity: 0.92,
     delay: "0s",
-    duration: "15s",
+    duration: "28s",
   },
   {
-    kind: "anarchy",
-    left: "17%",
-    top: "68%",
-    size: 30,
-    rotate: 9,
-    opacity: 0.14,
+    kind: "cross",
+    scheme: "blood",
+    left: "30%",
+    top: "20%",
+    size: 34,
+    rotate: -8,
+    opacity: 1,
     delay: "-4s",
+    duration: "12s",
+    motion: "pulse",
+  },
+  {
+    kind: "star",
+    scheme: "acid",
+    left: "12%",
+    top: "36%",
+    size: 140,
+    rotate: 10,
+    opacity: 0.95,
+    delay: "-6s",
+    duration: "26s",
+    spin: true,
+  },
+  {
+    kind: "checker",
+    scheme: "hazard",
+    left: "34%",
+    top: "40%",
+    size: 40,
+    rotate: 16,
+    opacity: 1,
+    delay: "-9s",
     duration: "18s",
   },
   {
-    kind: "anarchy",
-    left: "30%",
-    top: "26%",
-    size: 58,
-    rotate: 16,
-    opacity: 0.12,
-    delay: "-8s",
-    duration: "21s",
-  },
-  {
-    kind: "anarchy",
-    left: "45%",
-    top: "84%",
-    size: 38,
-    rotate: -8,
-    opacity: 0.16,
-    delay: "-2s",
-    duration: "16s",
-  },
-  {
-    kind: "anarchy",
-    left: "57%",
-    top: "16%",
-    size: 34,
-    rotate: 12,
-    opacity: 0.18,
-    delay: "-11s",
-    duration: "19s",
-  },
-  {
-    kind: "anarchy",
-    left: "69%",
-    top: "60%",
-    size: 66,
-    rotate: -18,
-    opacity: 0.1,
-    delay: "-6s",
-    duration: "23s",
-  },
-  {
-    kind: "anarchy",
-    left: "83%",
-    top: "30%",
-    size: 40,
-    rotate: 7,
-    opacity: 0.16,
-    delay: "-9s",
-    duration: "17s",
-  },
-  {
-    kind: "anarchy",
-    left: "92%",
-    top: "76%",
-    size: 28,
-    rotate: -10,
-    opacity: 0.15,
+    kind: "cassette",
+    scheme: "scream",
+    left: "2%",
+    top: "70%",
+    size: 210,
+    rotate: -14,
+    opacity: 0.92,
     delay: "-3s",
+    duration: "24s",
+    motion: "tilt",
+  },
+  {
+    kind: "bolt",
+    scheme: "acid",
+    left: "46%",
+    top: "60%",
+    size: 24,
+    rotate: 0,
+    opacity: 1,
+    delay: "-1.5s",
+    duration: "13s",
+    motion: "pulse",
+  },
+  {
+    kind: "mic",
+    scheme: "vandal",
+    left: "6%",
+    top: "24%",
+    size: 56,
+    rotate: -10,
+    opacity: 1,
+    delay: "-7s",
     duration: "20s",
   },
   {
-    kind: "anarchy",
-    left: "10%",
-    top: "44%",
-    size: 24,
-    rotate: 20,
-    opacity: 0.12,
-    delay: "-13s",
-    duration: "22s",
+    kind: "vinyl",
+    scheme: "static",
+    left: "58%",
+    top: "34%",
+    size: 150,
+    rotate: 0,
+    opacity: 0.95,
+    delay: "-14s",
+    duration: "30s",
+    spin: true,
   },
   {
-    kind: "anarchy",
-    left: "51%",
-    top: "46%",
-    size: 26,
-    rotate: -6,
-    opacity: 0.1,
-    delay: "-5s",
-    duration: "24s",
-  },
-  {
-    kind: "anarchy",
-    left: "76%",
-    top: "8%",
-    size: 32,
-    rotate: 14,
-    opacity: 0.14,
-    delay: "-15s",
-    duration: "18s",
-  },
-  {
-    kind: "anarchy",
-    left: "37%",
-    top: "58%",
+    kind: "star",
+    scheme: "riot",
+    left: "72%",
+    top: "26%",
     size: 22,
-    rotate: -16,
-    opacity: 0.12,
-    delay: "-7s",
-    duration: "16s",
+    rotate: 10,
+    opacity: 1,
+    delay: "-2.2s",
+    duration: "12s",
+    motion: "pulse",
+    spin: true,
   },
   {
-    kind: "anarchy",
-    left: "64%",
-    top: "90%",
-    size: 36,
-    rotate: 10,
-    opacity: 0.13,
-    delay: "-12s",
+    kind: "skull",
+    scheme: "ghost",
+    left: "84%",
+    top: "56%",
+    size: 240,
+    rotate: 12,
+    opacity: 0.92,
+    delay: "-8s",
+    duration: "32s",
+    motion: "tilt",
+  },
+  {
+    kind: "checker",
+    scheme: "hazard",
+    left: "26%",
+    top: "58%",
+    size: 48,
+    rotate: 12,
+    opacity: 1,
+    delay: "-5s",
     duration: "21s",
   },
   {
-    kind: "anarchy",
-    left: "5%",
+    kind: "guitar",
+    scheme: "venom",
+    left: "60%",
     top: "88%",
-    size: 32,
-    rotate: -20,
-    opacity: 0.15,
+    size: 130,
+    rotate: -10,
+    opacity: 0.95,
+    delay: "-3.1s",
+    duration: "26s",
+    motion: "tilt",
+  },
+  {
+    kind: "guitarClassic",
+    scheme: "riot",
+    left: "66%",
+    top: "78%",
+    size: 96,
+    rotate: 14,
+    opacity: 0.95,
+    delay: "-10s",
+    duration: "22s",
+    motion: "tilt",
+  },
+  {
+    kind: "cross",
+    scheme: "riot",
+    left: "90%",
+    top: "14%",
+    size: 120,
+    rotate: 0,
+    opacity: 0.95,
+    delay: "-16s",
+    duration: "26s",
+    spin: true,
+  },
+  {
+    kind: "bolt",
+    scheme: "scream",
+    left: "3%",
+    top: "44%",
+    size: 20,
+    rotate: 0,
+    opacity: 1,
+    delay: "-2.6s",
+    duration: "12s",
+    motion: "pulse",
+  },
+  {
+    kind: "guitar",
+    scheme: "scream",
+    left: "28%",
+    top: "80%",
+    size: 150,
+    rotate: -10,
+    opacity: 0.95,
+    delay: "-20s",
+    duration: "22s",
+    motion: "tilt",
+  },
+  {
+    kind: "bolt",
+    scheme: "blood",
+    left: "76%",
+    top: "10%",
+    size: 54,
+    rotate: 0,
+    opacity: 0.95,
+    delay: "-19s",
+    duration: "21s",
+  },
+  {
+    kind: "mic",
+    scheme: "static",
+    left: "20%",
+    top: "8%",
+    size: 92,
+    rotate: 12,
+    opacity: 0.95,
+    delay: "-4s",
+    duration: "25s",
+    motion: "tilt",
+  },
+  {
+    kind: "star",
+    scheme: "venom",
+    left: "82%",
+    top: "36%",
+    size: 30,
+    rotate: 10,
+    opacity: 1,
+    delay: "-1.2s",
+    duration: "13s",
+    motion: "pulse",
+    spin: true,
+  },
+  {
+    kind: "vinyl",
+    scheme: "ghost",
+    left: "48%",
+    top: "68%",
+    size: 130,
+    rotate: 0,
+    opacity: 0.95,
+    delay: "-15s",
+    duration: "28s",
+    spin: true,
+  },
+  {
+    kind: "checker",
+    scheme: "riot",
+    left: "62%",
+    top: "60%",
+    size: 52,
+    rotate: -12,
+    opacity: 1,
+    delay: "-11s",
+    duration: "20s",
+  },
+  {
+    kind: "skull",
+    scheme: "ghost",
+    left: "8%",
+    top: "52%",
+    size: 76,
+    rotate: -8,
+    opacity: 0.95,
+    delay: "-7s",
+    duration: "23s",
+    motion: "tilt",
+  },
+  {
+    kind: "cross",
+    scheme: "hazard",
+    left: "92%",
+    top: "82%",
+    size: 46,
+    rotate: 12,
+    opacity: 0.95,
+    delay: "-10s",
+    duration: "21s",
+    spin: true,
+  },
+  {
+    kind: "bolt",
+    scheme: "hazard",
+    left: "14%",
+    top: "56%",
+    size: 20,
+    rotate: 10,
+    opacity: 1,
+    delay: "-3.4s",
+    duration: "11s",
+    motion: "pulse",
+  },
+  {
+    kind: "cassette",
+    scheme: "venom",
+    left: "88%",
+    top: "6%",
+    size: 56,
+    rotate: 14,
+    opacity: 0.95,
     delay: "-17s",
-    duration: "19s",
+    duration: "24s",
+    motion: "tilt",
+  },
+  {
+    kind: "star",
+    scheme: "riot",
+    left: "36%",
+    top: "46%",
+    size: 78,
+    rotate: -14,
+    opacity: 0.95,
+    delay: "-13s",
+    duration: "22s",
+    spin: true,
+  },
+  {
+    kind: "guitarClassic",
+    scheme: "vandal",
+    left: "6%",
+    top: "90%",
+    size: 70,
+    rotate: 10,
+    opacity: 0.95,
+    delay: "-18s",
+    duration: "20s",
+    motion: "tilt",
   },
 ];
 
@@ -609,84 +794,76 @@ const HIPPIE_SYMBOLS: readonly HippieSymbolSpec[] = [
   },
 ];
 
-const HIPPIE_COMPACT_SCALE = 0.55;
+const COMPACT_SCALE = 0.55;
+
+function glyphClassName(spec: SymbolSpec) {
+  return spec.spin ? "theme-symbol-spin h-full w-full" : "h-full w-full";
+}
+
+function iconStyle(spec: SymbolSpec): CSSProperties {
+  return { transform: `rotate(${spec.rotate}deg)` };
+}
+
+function symbolStyle(spec: SymbolSpec, index: number, compact: boolean) {
+  const size = spec.size * (compact ? COMPACT_SCALE : 1);
+
+  return {
+    "--amp": `${Math.round(size * 0.14)}px`,
+    "--delay": spec.delay,
+    "--duration": spec.duration,
+    "--enter": `${(index % 10) * 0.06}s`,
+    height: size,
+    left: spec.left,
+    opacity: spec.opacity,
+    top: spec.top,
+    width: size,
+  } as CSSProperties;
+}
 
 export default function ThemeSymbols({ theme, compact }: ThemeSymbolsProps) {
-  const { colors } = useTheme();
-  const isPunk = theme.ambience === "glitch";
-  const specs: readonly (PunkSymbolSpec | HippieSymbolSpec)[] = isPunk
-    ? PUNK_SYMBOLS.filter((_, index) => !compact || index % 2 === 0)
-    : HIPPIE_SYMBOLS.filter((_, index) => !compact || index % 2 === 0);
-  const punkPalette = [colors.primary, colors.foreground, colors.destructive];
+  const isPopPunk = theme.ambience === "zine";
+  const popPunkSpecs = POP_PUNK_SYMBOLS.filter(
+    (_, index) => !compact || index % 2 === 0,
+  );
+  const hippieSpecs = HIPPIE_SYMBOLS.filter(
+    (_, index) => !compact || index % 2 === 0,
+  );
 
   return (
     <div aria-hidden className="absolute inset-0">
-      {specs.map((spec, index) => {
-        const key = `${spec.kind}-${spec.left}-${spec.top}`;
-        const glyphClassName = spec.spin
-          ? "theme-symbol-spin h-full w-full"
-          : "h-full w-full";
-        const iconStyle: CSSProperties = {
-          transform: `rotate(${spec.rotate}deg)`,
-        };
-
-        if (spec.kind === "anarchy") {
-          const size = spec.size * (compact ? 0.8 : 1);
-
-          return (
+      {isPopPunk
+        ? popPunkSpecs.map((spec, index) => (
             <span
               aria-hidden
-              className="theme-symbol absolute"
-              key={key}
-              style={{
-                animationDelay: spec.delay,
-                animationDuration: spec.duration,
-                color:
-                  punkPalette[index % punkPalette.length] ?? colors.primary,
-                height: size,
-                left: spec.left,
-                opacity: spec.opacity,
-                top: spec.top,
-                width: size,
-              }}
+              className={`theme-pop-${spec.motion ?? "drift"} absolute`}
+              key={`${spec.kind}-${spec.left}-${spec.top}`}
+              style={symbolStyle(spec, index, compact)}
             >
-              <span className="block h-full w-full" style={iconStyle}>
-                <AnarchyIcon className={glyphClassName} />
+              <span className="block h-full w-full" style={iconStyle(spec)}>
+                <PopPunkSymbolIcon
+                  className={glyphClassName(spec)}
+                  kind={spec.kind}
+                  palette={POP_PUNK_SCHEMES[spec.scheme ?? "riot"]}
+                />
               </span>
             </span>
-          );
-        }
-
-        const size = spec.size * (compact ? HIPPIE_COMPACT_SCALE : 1);
-        const symbolStyle = {
-          "--amp": `${Math.round(size * 0.14)}px`,
-          "--delay": spec.delay,
-          "--duration": spec.duration,
-          "--enter": `${(index % 10) * 0.06}s`,
-          height: size,
-          left: spec.left,
-          opacity: spec.opacity,
-          top: spec.top,
-          width: size,
-        } as CSSProperties;
-
-        return (
-          <span
-            aria-hidden
-            className={`theme-hippie-${spec.motion ?? "float"} absolute`}
-            key={key}
-            style={symbolStyle}
-          >
-            <span className="block h-full w-full" style={iconStyle}>
-              <HippieSymbolIcon
-                className={glyphClassName}
-                kind={spec.kind}
-                palette={HIPPIE_SCHEMES[spec.scheme ?? "candy"]}
-              />
+          ))
+        : hippieSpecs.map((spec, index) => (
+            <span
+              aria-hidden
+              className={`theme-hippie-${spec.motion ?? "float"} absolute`}
+              key={`${spec.kind}-${spec.left}-${spec.top}`}
+              style={symbolStyle(spec, index, compact)}
+            >
+              <span className="block h-full w-full" style={iconStyle(spec)}>
+                <HippieSymbolIcon
+                  className={glyphClassName(spec)}
+                  kind={spec.kind}
+                  palette={HIPPIE_SCHEMES[spec.scheme ?? "candy"]}
+                />
+              </span>
             </span>
-          </span>
-        );
-      })}
+          ))}
     </div>
   );
 }

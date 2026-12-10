@@ -15,7 +15,7 @@ const PREFERENCE: ThemeTintPreference = {
   "basic-dark": "ocean",
   christmas: "amber",
   space: "plum",
-  punk: "rose",
+  "pop-punk": "rose",
   hippie: "amber",
 };
 

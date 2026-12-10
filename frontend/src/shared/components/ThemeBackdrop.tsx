@@ -29,8 +29,8 @@ export default function ThemeBackdrop({
     return null;
   }
 
-  const usesSymbols =
-    theme.ambience === "glitch" || theme.ambience === "petals";
+  const usesSymbols = theme.ambience === "zine" || theme.ambience === "petals";
+  const isPopPunk = theme.ambience === "zine";
   const isHippie = theme.ambience === "petals";
   const compact = contained || width < 640;
 
@@ -44,6 +44,14 @@ export default function ThemeBackdrop({
           : "fixed inset-0")
       }
     >
+      {isPopPunk ? (
+        <>
+          <span className="theme-pop-cracks absolute inset-0" />
+          <span className="theme-pop-cracks-accent absolute inset-0" />
+          <span className="theme-pop-grain absolute inset-0" />
+        </>
+      ) : null}
+
       {isHippie ? (
         <>
           <span className="theme-hippie-rays" />

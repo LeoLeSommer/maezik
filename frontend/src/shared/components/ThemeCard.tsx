@@ -1,14 +1,26 @@
 "use client";
 
-import { Check, MoonStar, Snowflake, Sparkles, TreePine } from "lucide-react";
+import {
+  Check,
+  MoonStar,
+  Snowflake,
+  Sparkles,
+  Star,
+  TreePine,
+  Zap,
+} from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
-import AnarchyIcon from "@/shared/components/AnarchyIcon";
 import FlowerIcon from "@/shared/components/FlowerIcon";
 import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
 import PeaceIcon from "@/shared/components/PeaceIcon";
+import PopPunkSymbolIcon from "@/shared/components/PopPunkSymbolIcon";
 import { HIPPIE_COLORS, HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
+import {
+  POP_PUNK_COLORS,
+  POP_PUNK_SCHEMES,
+} from "@/shared/helpers/popPunkPalette";
 import { pickContrastColor } from "@/shared/helpers/themeColor";
 import {
   resolveThemeColors,
@@ -56,14 +68,14 @@ const STARS = [
 const AMBIENCE_CARD_ICONS = {
   snow: TreePine,
   stars: MoonStar,
-  glitch: AnarchyIcon,
+  zine: Zap,
   petals: FlowerIcon,
 } satisfies Record<AmbienceId, ThemeIcon>;
 
 const AMBIENCE_BADGES = {
   snow: Snowflake,
   stars: Sparkles,
-  glitch: AnarchyIcon,
+  zine: Star,
   petals: PeaceIcon,
 } satisfies Record<AmbienceId, ThemeIcon>;
 
@@ -77,7 +89,7 @@ export default function ThemeCard({
   const colors = resolveThemeColors(theme.id, tintId);
   const isChristmas = theme.ambience === "snow";
   const isSpace = theme.ambience === "stars";
-  const isPunk = theme.ambience === "glitch";
+  const isPopPunk = theme.ambience === "zine";
   const isHippie = theme.ambience === "petals";
   const CardIcon = theme.ambience ? AMBIENCE_CARD_ICONS[theme.ambience] : null;
   const BadgeIcon = theme.ambience ? AMBIENCE_BADGES[theme.ambience] : null;
@@ -87,7 +99,13 @@ export default function ThemeCard({
         `radial-gradient(85% 90% at 95% 4%, ${HIPPIE_COLORS.orange}66, transparent 62%)`,
         `radial-gradient(90% 85% at 50% 108%, ${HIPPIE_COLORS.lime}66, transparent 65%)`,
       ].join(", ")
-    : `radial-gradient(120% 110% at 10% 0%, ${colors.primary}33, transparent 62%), radial-gradient(90% 90% at 100% 100%, ${colors.surface}BB, transparent 68%)`;
+    : isPopPunk
+      ? [
+          `radial-gradient(90% 95% at 6% 0%, ${POP_PUNK_COLORS.pink}66, transparent 62%)`,
+          `radial-gradient(85% 90% at 96% 6%, ${POP_PUNK_COLORS.yellow}4d, transparent 62%)`,
+          `radial-gradient(90% 85% at 52% 110%, ${POP_PUNK_COLORS.red}4d, transparent 65%)`,
+        ].join(", ")
+      : `radial-gradient(120% 110% at 10% 0%, ${colors.primary}33, transparent 62%), radial-gradient(90% 90% at 100% 100%, ${colors.surface}BB, transparent 68%)`;
 
   return (
     <button
@@ -161,32 +179,60 @@ export default function ThemeCard({
           </>
         ) : null}
 
-        {isPunk ? (
+        {isPopPunk ? (
           <>
             <span
               aria-hidden
-              className="theme-glitch-bar pointer-events-none absolute inset-0"
+              className="pointer-events-none absolute inset-x-0 top-0 z-0 h-2"
               style={{
-                backgroundImage: `repeating-linear-gradient(135deg, ${colors.primary} 0 2px, transparent 2px 18px)`,
+                backgroundImage: `linear-gradient(90deg, ${POP_PUNK_COLORS.pink} 0 33.3%, ${POP_PUNK_COLORS.yellow} 33.3% 66.6%, ${POP_PUNK_COLORS.red} 66.6% 100%)`,
               }}
             />
-            <AnarchyIcon
+            <span
               aria-hidden
-              className="pointer-events-none absolute -right-2 -bottom-3 size-16"
+              className="pointer-events-none absolute inset-0"
               style={{
-                color: colors.primary,
-                opacity: 0.35,
-                transform: "rotate(-12deg)",
+                backgroundColor: POP_PUNK_COLORS.pink,
+                maskImage: "var(--pop-cracks)",
+                maskSize: "700px 700px",
+                opacity: 0.45,
               }}
             />
-            <AnarchyIcon
+            <PopPunkSymbolIcon
               aria-hidden
-              className="pointer-events-none absolute top-2 left-2 size-6"
-              style={{
-                color: colors.foreground,
-                opacity: 0.4,
-                transform: "rotate(12deg)",
-              }}
+              className="pointer-events-none absolute -top-5 -left-5 size-24"
+              kind="bolt"
+              palette={POP_PUNK_SCHEMES.riot}
+            />
+            <PopPunkSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute -bottom-4 left-2 size-20"
+              kind="cassette"
+              palette={POP_PUNK_SCHEMES.scream}
+            />
+            <PopPunkSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute top-2 right-14 size-9"
+              kind="mic"
+              palette={POP_PUNK_SCHEMES.vandal}
+            />
+            <PopPunkSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute bottom-2 left-24 size-7"
+              kind="star"
+              palette={POP_PUNK_SCHEMES.acid}
+            />
+            <PopPunkSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute top-2 left-20 size-8"
+              kind="cross"
+              palette={POP_PUNK_SCHEMES.blood}
+            />
+            <PopPunkSymbolIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1 right-24 size-8"
+              kind="skull"
+              palette={POP_PUNK_SCHEMES.ghost}
             />
           </>
         ) : null}

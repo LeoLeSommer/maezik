@@ -57,7 +57,7 @@ describe("theme tokens", () => {
       "basic-dark": "sage",
       christmas: "amber",
       space: "plum",
-      punk: "rose",
+      "pop-punk": "rose",
       hippie: "amber",
     });
     expect(getThemeIdForMode("light")).toBe("basic-light");
@@ -68,21 +68,22 @@ describe("theme tokens", () => {
     const light = resolveThemeColors("basic-light", "sage");
     const christmas = resolveThemeColors("christmas", "amber");
     const space = resolveThemeColors("space", "plum");
-    const punk = resolveThemeColors("punk", "rose");
+    const popPunk = resolveThemeColors("pop-punk", "rose");
     const hippie = resolveThemeColors("hippie", "amber");
 
     expect(getTheme("christmas").mode).toBe("dark");
     expect(getTheme("christmas").ambience).toBe("snow");
     expect(getTheme("space").mode).toBe("dark");
     expect(getTheme("space").ambience).toBe("stars");
-    expect(getTheme("punk").mode).toBe("dark");
-    expect(getTheme("punk").ambience).toBe("glitch");
+    expect(getTheme("pop-punk").mode).toBe("dark");
+    expect(getTheme("pop-punk").ambience).toBe("zine");
     expect(getTheme("hippie").mode).toBe("light");
     expect(getTheme("hippie").ambience).toBe("petals");
 
     expect(christmas.background).not.toBe(light.background);
     expect(space.background).not.toBe(christmas.background);
-    expect(punk.background).not.toBe(christmas.background);
+    expect(popPunk.background).not.toBe(christmas.background);
+    expect(popPunk.background).not.toBe(hippie.background);
     expect(hippie.background).not.toBe(light.background);
     expect(
       contrastRatio(christmas.background, christmas.foreground),
@@ -119,7 +120,7 @@ describe("theme tokens", () => {
     expect(isThemeId("basic-dark")).toBe(true);
     expect(isThemeId("christmas")).toBe(true);
     expect(isThemeId("space")).toBe(true);
-    expect(isThemeId("punk")).toBe(true);
+    expect(isThemeId("pop-punk")).toBe(true);
     expect(isThemeId("hippie")).toBe(true);
     expect(isThemeId("unknown")).toBe(false);
     expect(isTintId("ocean")).toBe(true);

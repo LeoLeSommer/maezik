@@ -2,7 +2,7 @@ import { mixHex, pickContrastColor } from "@/shared/helpers/themeColor";
 
 export type ThemeMode = "light" | "dark";
 
-export type AmbienceId = "snow" | "stars" | "glitch" | "petals";
+export type AmbienceId = "snow" | "stars" | "zine" | "petals";
 
 export type NeutralColors = {
   background: string;
@@ -122,14 +122,14 @@ export const SPACE_NEUTRALS = {
   shadow: "#000000",
 } as const satisfies NeutralColors;
 
-export const PUNK_NEUTRALS = {
-  background: "#0A0A0C",
-  foreground: "#F5F5F2",
-  card: "#141417",
-  muted: "#1D1D21",
-  mutedForeground: "#9B9BA5",
-  border: "#2C2C33",
-  destructive: "#E5484D",
+export const POP_PUNK_NEUTRALS = {
+  background: "#0E0C13",
+  foreground: "#F6F2F4",
+  card: "#17141D",
+  muted: "#221E2A",
+  mutedForeground: "#A49DAE",
+  border: "#2E2938",
+  destructive: "#FF4D5E",
   shadow: "#000000",
 } as const satisfies NeutralColors;
 
@@ -192,13 +192,13 @@ export const THEMES = [
     ambience: "stars",
   },
   {
-    id: "punk",
+    id: "pop-punk",
     mode: "dark",
-    labelKey: "theme.punk",
-    taglineKey: "theme.punkTagline",
+    labelKey: "theme.popPunk",
+    taglineKey: "theme.popPunkTagline",
     defaultTintId: "rose",
-    neutrals: PUNK_NEUTRALS,
-    ambience: "glitch",
+    neutrals: POP_PUNK_NEUTRALS,
+    ambience: "zine",
   },
   {
     id: "hippie",

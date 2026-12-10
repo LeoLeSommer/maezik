@@ -13,13 +13,13 @@ export const metadata: Metadata = {
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var THEME_IDS = ["basic-light", "basic-dark", "christmas", "space", "punk", "hippie"];
+    var THEME_IDS = ["basic-light", "basic-dark", "christmas", "space", "pop-punk", "hippie"];
     var THEME_MODES = {
       "basic-light": "light",
       "basic-dark": "dark",
       christmas: "dark",
       space: "dark",
-      punk: "dark",
+      "pop-punk": "dark",
       hippie: "light",
     };
     var DEFAULT_TINTS = {
@@ -27,7 +27,7 @@ const THEME_INIT_SCRIPT = `
       "basic-dark": "sage",
       christmas: "amber",
       space: "plum",
-      punk: "rose",
+      "pop-punk": "rose",
       hippie: "amber",
     };
     var store = localStorage;
