@@ -103,7 +103,6 @@
     },
     "imageCropHint": "Pincez pour zoomer, faites glisser pour recadrer",
     "imageLoadError": "Impossible de charger cette image",
-    "imageReset": "Réinitialiser",
     "imageZoomIn": "Zoomer",
     "imageZoomOut": "Dézoomer",
     "imageCancel": "Annuler",

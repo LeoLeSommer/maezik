@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Loader2, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -295,16 +295,6 @@ export default function LinkImageEditor({
 
                   <div className="absolute bottom-2 left-0 right-0 flex justify-center">
                     <div className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1">
-                      <Button
-                        aria-label={t("home.imageReset")}
-                        className="text-white hover:bg-white/20"
-                        onClick={resetCrop}
-                        size="icon-sm"
-                        type="button"
-                        variant="ghost"
-                      >
-                        <RotateCcw />
-                      </Button>
                       <Button
                         aria-label={t("home.imageZoomOut")}
                         className="text-white hover:bg-white/20"

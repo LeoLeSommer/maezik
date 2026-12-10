@@ -1,12 +1,11 @@
 "use client";
 
-import { Image as ImageIcon, UserRound } from "lucide-react";
+import { Upload, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProfileData } from "@/features/home/helpers/profile";
 import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
-import { Button } from "@/shared/components/ui/button";
 import { HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
 import useTheme from "@/shared/hooks/useTheme";
@@ -74,6 +73,32 @@ export default function ProfileCard({
     resizeDescription();
   }, [profile.description, resizeDescription]);
 
+  const avatarVisual =
+    showAvatar && avatarImage ? (
+      <img
+        alt=""
+        className="absolute"
+        onError={() => setFailedAvatarUri(avatarUri)}
+        src={avatarUrl}
+        style={{
+          left: (AVATAR_CONTENT_SIZE - avatarWidth) / 2,
+          top: (AVATAR_CONTENT_SIZE - avatarHeight) / 2,
+          width: avatarWidth,
+          height: avatarHeight,
+          transform: `translate(${avatarImage.offsetX * AVATAR_CONTENT_SIZE}px, ${avatarImage.offsetY * AVATAR_CONTENT_SIZE}px) scale(${avatarImage.scale})`,
+        }}
+      />
+    ) : initials !== "" ? (
+      <span className="text-3xl font-bold text-primary-foreground">
+        {initials}
+      </span>
+    ) : (
+      <UserRound
+        className="size-11 text-primary-foreground"
+        strokeWidth={1.8}
+      />
+    );
+
   return (
     <div className="relative w-full">
       <div className="theme-profile aspect-square w-full rounded-3xl bg-card shadow-md">
@@ -99,36 +124,41 @@ export default function ProfileCard({
             </>
           ) : null}
           <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6">
-            <div
-              aria-label={t("home.profileAvatarLabel")}
-              className="theme-avatar relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary shadow-md"
-              role="img"
-            >
-              {showAvatar && avatarImage ? (
-                <img
-                  alt=""
-                  className="absolute"
-                  onError={() => setFailedAvatarUri(avatarUri)}
-                  src={avatarUrl}
-                  style={{
-                    left: (AVATAR_CONTENT_SIZE - avatarWidth) / 2,
-                    top: (AVATAR_CONTENT_SIZE - avatarHeight) / 2,
-                    width: avatarWidth,
-                    height: avatarHeight,
-                    transform: `translate(${avatarImage.offsetX * AVATAR_CONTENT_SIZE}px, ${avatarImage.offsetY * AVATAR_CONTENT_SIZE}px) scale(${avatarImage.scale})`,
-                  }}
-                />
-              ) : initials !== "" ? (
-                <span className="text-3xl font-bold text-primary-foreground">
-                  {initials}
+            {editing ? (
+              <button
+                aria-label={t("home.profileAvatarAction")}
+                className="group/avatar relative cursor-pointer rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                onClick={onPickAvatar}
+                type="button"
+              >
+                <div className="theme-avatar relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary shadow-md">
+                  {avatarVisual}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover/avatar:bg-black/35"
+                  >
+                    <Upload
+                      className="size-7 text-white opacity-0 transition-opacity duration-200 group-hover/avatar:opacity-100"
+                      strokeWidth={1.8}
+                    />
+                  </span>
+                </div>
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute right-0 top-0 z-10 flex size-8 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md"
+                >
+                  <Upload className="size-4" />
                 </span>
-              ) : (
-                <UserRound
-                  className="size-11 text-primary-foreground"
-                  strokeWidth={1.8}
-                />
-              )}
-            </div>
+              </button>
+            ) : (
+              <div
+                aria-label={t("home.profileAvatarLabel")}
+                className="theme-avatar relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary shadow-md"
+                role="img"
+              >
+                {avatarVisual}
+              </div>
+            )}
 
             <div className="flex w-full flex-col items-center gap-2">
               {editing ? (
@@ -186,22 +216,6 @@ export default function ProfileCard({
           </div>
         </div>
       </div>
-
-      {editing ? (
-        <div className="pointer-events-none absolute left-0 right-0 top-full z-50 mt-2 flex justify-center">
-          <div className="pointer-events-auto flex h-12 items-center rounded-2xl border border-border bg-card px-2 shadow-lg">
-            <Button
-              aria-label={t("home.profileAvatarAction")}
-              onClick={onPickAvatar}
-              size="icon-sm"
-              type="button"
-              variant="ghost"
-            >
-              <ImageIcon />
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

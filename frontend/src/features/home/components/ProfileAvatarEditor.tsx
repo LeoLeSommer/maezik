@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Loader2, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -116,11 +116,6 @@ export default function ProfileAvatarEditor({
     : 1;
   const displayWidth = imageSize ? imageSize.width * coverScale : cropSize;
   const displayHeight = imageSize ? imageSize.height * coverScale : cropSize;
-
-  const resetCrop = () => {
-    setScale(1);
-    setOffset({ x: 0, y: 0 });
-  };
 
   const changeZoom = (delta: number) => {
     setScale((current) => {
@@ -241,15 +236,6 @@ export default function ProfileAvatarEditor({
           </div>
 
           <div className="flex items-center gap-1 rounded-full bg-muted px-2 py-1">
-            <Button
-              aria-label={t("home.imageReset")}
-              onClick={resetCrop}
-              size="icon-sm"
-              type="button"
-              variant="ghost"
-            >
-              <RotateCcw />
-            </Button>
             <Button
               aria-label={t("home.imageZoomOut")}
               onClick={() => changeZoom(-ZOOM_STEP)}

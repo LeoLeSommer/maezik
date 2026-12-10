@@ -103,7 +103,6 @@
     },
     "imageCropHint": "Pinch to zoom, drag to crop",
     "imageLoadError": "Could not load this image",
-    "imageReset": "Reset",
     "imageZoomIn": "Zoom in",
     "imageZoomOut": "Zoom out",
     "imageCancel": "Cancel",
