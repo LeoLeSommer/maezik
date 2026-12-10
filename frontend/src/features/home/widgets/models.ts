@@ -1,5 +1,6 @@
 import { bandcampModel } from "@/features/home/widgets/bandcamp/model";
 import type { WidgetModel } from "@/features/home/widgets/definition";
+import { imageModel } from "@/features/home/widgets/image/model";
 import { linkModel } from "@/features/home/widgets/link/model";
 import { spotifyModel } from "@/features/home/widgets/spotify/model";
 import { textModel } from "@/features/home/widgets/text/model";
@@ -16,6 +17,7 @@ type WidgetModelMap = { [K in WidgetType]: WidgetModel<WidgetOfType<K>> };
 export const WIDGET_MODELS: WidgetModelMap = {
   text: textModel,
   link: linkModel,
+  image: imageModel,
   video: videoModel,
   youtube: youtubeModel,
   bandcamp: bandcampModel,
@@ -25,6 +27,7 @@ export const WIDGET_MODELS: WidgetModelMap = {
 export const WIDGET_MODEL_ORDER: readonly WidgetType[] = [
   "text",
   "link",
+  "image",
   "video",
   "youtube",
   "bandcamp",

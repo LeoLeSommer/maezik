@@ -45,6 +45,18 @@
           "empty": "Paste an image URL to start"
         }
       },
+      "image": {
+        "addLabel": "Image",
+        "addHint": "From your library",
+        "empty": "Add an image",
+        "emptyHint": "Pick an image from your library",
+        "pick": "Choose an image",
+        "replace": "Replace image",
+        "open": "Open image",
+        "viewerLabel": "Image viewer",
+        "editorTitle": "Image framing",
+        "error": "This image cannot be displayed"
+      },
       "video": {
         "addLabel": "Video",
         "addHint": "From your library",

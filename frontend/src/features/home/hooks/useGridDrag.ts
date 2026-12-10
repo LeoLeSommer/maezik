@@ -351,14 +351,20 @@ export default function useGridDrag({
 
         const target = event.target as HTMLElement | null;
 
-        if (
-          target?.closest(
-            "input, textarea, button, a, [contenteditable='true']",
-          )
-        ) {
+        // Portaled dialogs bubble through React but live outside this card.
+        if (!target || !event.currentTarget.contains(target)) {
           return;
         }
 
+        const interactive = target.closest(
+          "input, textarea, button, a, [contenteditable='true']",
+        );
+
+        if (interactive && !interactive.hasAttribute("data-grid-drag")) {
+          return;
+        }
+
+        const deferCapture = interactive !== null;
         const element = event.currentTarget;
         const rect = element.getBoundingClientRect();
 
@@ -373,17 +379,28 @@ export default function useGridDrag({
         scrollRectRef.current =
           scrollRef.current?.getBoundingClientRect() ?? null;
 
-        try {
-          element.setPointerCapture(event.pointerId);
-        } catch {
-          // Pointer capture is best effort.
+        if (!deferCapture) {
+          try {
+            element.setPointerCapture(event.pointerId);
+          } catch {
+            // Pointer capture is best effort.
+          }
         }
 
         clearLongPress();
 
         if (event.pointerType !== "mouse") {
+          const pointerId = event.pointerId;
+
           longPressRef.current = setTimeout(() => {
             longPressRef.current = null;
+
+            try {
+              element.setPointerCapture(pointerId);
+            } catch {
+              // Pointer capture is best effort.
+            }
+
             beginDrag(cardId);
           }, LONG_PRESS_MS);
         }
@@ -404,6 +421,12 @@ export default function useGridDrag({
           }
 
           if (event.pointerType === "mouse") {
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            } catch {
+              // Pointer capture is best effort.
+            }
+
             beginDrag(cardId);
             event.preventDefault();
             scheduleFrame();

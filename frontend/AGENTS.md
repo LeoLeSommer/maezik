@@ -169,6 +169,10 @@ widgets/<type>/
 - `useGridDrag` is Pointer Events based: 220 ms long press, pointer capture,
   `touch-action: none` on cards while editing, rAF-throttled overlay and target
   cell, commit on `pointerup`, cancel on `pointercancel`.
+- `useGridDrag` ignores pointerdown on form controls and links, and any
+  pointerdown whose DOM target is outside the card (portaled dialogs and
+  overlays). A clickable widget body that must still be draggable (for example
+  the image widget) opts in with `data-grid-drag` on its interactive element.
 - `useGridAutoScroll` runs a rAF loop at the viewport edges. The pure layout
   math stays in `helpers/gridLayout.ts`.
 - Do not add a drag-and-drop dependency without asking first.

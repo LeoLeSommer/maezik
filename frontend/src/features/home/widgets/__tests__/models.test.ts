@@ -1,4 +1,5 @@
 import { bandcampModel } from "@/features/home/widgets/bandcamp/model";
+import { imageModel } from "@/features/home/widgets/image/model";
 import { linkModel } from "@/features/home/widgets/link/model";
 import {
   WIDGET_MODEL_ORDER,
@@ -15,6 +16,7 @@ describe("WIDGET_MODELS", () => {
     expect(WIDGET_MODEL_ORDER).toEqual([
       "text",
       "link",
+      "image",
       "video",
       "youtube",
       "bandcamp",
@@ -39,6 +41,11 @@ describe("widget model sizes and widths", () => {
   it("restricts text widgets to their allowed sizes", () => {
     expect(textModel.sizes).toEqual(["2x2", "2x4", "4x2", "4x4"]);
     expect(textModel.toolbarWidth).toBe(244);
+  });
+
+  it("restricts image widgets to their allowed sizes", () => {
+    expect(imageModel.sizes).toEqual(["2x2", "2x4", "4x2", "4x4"]);
+    expect(imageModel.toolbarWidth).toBe(244);
   });
 
   it("restricts video and YouTube widgets to their allowed sizes", () => {
@@ -70,6 +77,14 @@ describe("widget model defaults", () => {
       url: "",
       label: "",
     });
+    expect(imageModel.createData()).toEqual({
+      type: "image",
+      uri: "",
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+      aspectRatio: 1,
+    });
     expect(videoModel.createData()).toEqual({ type: "video", uri: "" });
     expect(youtubeModel.createData()).toEqual({ type: "youtube", url: "" });
     expect(bandcampModel.createData()).toEqual({
@@ -84,6 +99,7 @@ describe("widget model defaults", () => {
   it("focuses the URL field only when creating a link", () => {
     expect(linkModel.focusOnCreate).toBe(true);
     expect(textModel.focusOnCreate).toBeUndefined();
+    expect(imageModel.focusOnCreate).toBeUndefined();
     expect(videoModel.focusOnCreate).toBeUndefined();
     expect(youtubeModel.focusOnCreate).toBeUndefined();
     expect(bandcampModel.focusOnCreate).toBeUndefined();
@@ -124,6 +140,7 @@ describe("widget model defaults", () => {
       ),
     ).toBe(false);
     expect(linkModel.autoOpenUrlEditor).toBeUndefined();
+    expect(imageModel.autoOpenUrlEditor).toBeUndefined();
   });
 
   it("defines which widgets are full bleed", () => {
@@ -145,6 +162,19 @@ describe("widget model defaults", () => {
     expect(videoModel.isFullBleed({ type: "video", uri: "" }, "2x2")).toBe(
       true,
     );
+    expect(
+      imageModel.isFullBleed(
+        {
+          type: "image",
+          uri: "",
+          scale: 1,
+          offsetX: 0,
+          offsetY: 0,
+          aspectRatio: 1,
+        },
+        "2x2",
+      ),
+    ).toBe(true);
     expect(youtubeModel.isFullBleed({ type: "youtube", url: "" }, "2x2")).toBe(
       true,
     );
@@ -196,6 +226,22 @@ describe("widget model equality", () => {
     );
     expect(linkModel.equals(first, { ...first, label: "Docs" })).toBe(false);
     expect(linkModel.equals(first, { ...first, image: undefined })).toBe(false);
+  });
+
+  it("compares image fields", () => {
+    const first = {
+      type: "image" as const,
+      uri: "file://photo.png",
+      scale: 1.5,
+      offsetX: 0.1,
+      offsetY: -0.2,
+      aspectRatio: 1.5,
+    };
+
+    expect(imageModel.equals(first, { ...first })).toBe(true);
+    expect(imageModel.equals(first, { ...first, scale: 2 })).toBe(false);
+    expect(imageModel.equals(first, { ...first, offsetX: 0 })).toBe(false);
+    expect(imageModel.equals(first, { ...first, aspectRatio: 1 })).toBe(false);
   });
 
   it("compares video and YouTube fields", () => {
@@ -314,6 +360,22 @@ describe("widget model validation", () => {
     expect(videoModel.validate({ type: "video" })).toBe(false);
   });
 
+  it("validates image widgets", () => {
+    const image = {
+      type: "image",
+      uri: "file://photo.png",
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+      aspectRatio: 1.5,
+    };
+
+    expect(imageModel.validate(image)).toBe(true);
+    expect(imageModel.validate({ ...image, aspectRatio: 0 })).toBe(false);
+    expect(imageModel.validate({ ...image, scale: Number.NaN })).toBe(false);
+    expect(imageModel.validate({ ...image, uri: 42 })).toBe(false);
+  });
+
   it("validates YouTube widgets", () => {
     expect(
       youtubeModel.validate({ type: "youtube", url: "https://youtu.be/a" }),
@@ -420,5 +482,18 @@ describe("widget model normalization", () => {
     const widget = { type: "video" as const, uri: " file://clip.mp4 " };
 
     expect(videoModel.normalize(widget)).toBe(widget);
+  });
+
+  it("leaves image widgets untouched", () => {
+    const widget = {
+      type: "image" as const,
+      uri: "file://photo.png",
+      scale: 1.5,
+      offsetX: 0.1,
+      offsetY: -0.2,
+      aspectRatio: 1.5,
+    };
+
+    expect(imageModel.normalize(widget)).toBe(widget);
   });
 });

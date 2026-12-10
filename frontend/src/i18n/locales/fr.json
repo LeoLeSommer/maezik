@@ -45,6 +45,18 @@
           "empty": "Collez une URL d’image pour commencer"
         }
       },
+      "image": {
+        "addLabel": "Image",
+        "addHint": "Depuis votre galerie",
+        "empty": "Ajouter une image",
+        "emptyHint": "Choisissez une image dans votre galerie",
+        "pick": "Choisir une image",
+        "replace": "Remplacer l’image",
+        "open": "Ouvrir l’image",
+        "viewerLabel": "Visionneuse d’image",
+        "editorTitle": "Cadrage de l’image",
+        "error": "Cette image ne peut pas être affichée"
+      },
       "video": {
         "addLabel": "Vidéo",
         "addHint": "Depuis votre galerie",
