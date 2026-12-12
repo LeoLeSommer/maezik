@@ -35,6 +35,10 @@
 
 :root {
   --radius: 0.625rem;
+
+  /* Ambience textures, shared by every theme that uses them. */
+  --texture-cracks: url("/textures/pop-punk-cracks.png");
+  --texture-cracks-fine: url("/textures/pop-punk-cracks-fine.png");
   --background: #f7f6f2;
   --foreground: #242a2e;
   --card: #ffffff;
@@ -372,7 +376,7 @@
     );
 }
 
-[data-theme="basic-light"] {
+[data-theme="basic"] {
   --theme-backdrop:
     radial-gradient(
       110% 75% at 8% -8%,
@@ -386,7 +390,7 @@
     );
 }
 
-[data-theme="basic-dark"] {
+.dark[data-theme="basic"] {
   --theme-backdrop:
     radial-gradient(
       100% 80% at 15% -10%,
@@ -397,44 +401,6 @@
       80% 70% at 92% 105%,
       color-mix(in srgb, var(--primary) 12%, transparent),
       transparent 65%
-    );
-}
-
-[data-theme="christmas"] {
-  --theme-backdrop:
-    radial-gradient(
-      100% 80% at 12% -10%,
-      color-mix(in srgb, var(--primary) 22%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      80% 70% at 94% 108%,
-      color-mix(in srgb, var(--secondary-foreground) 20%, transparent),
-      transparent 65%
-    ),
-    radial-gradient(
-      55% 45% at 65% 0%,
-      color-mix(in srgb, var(--foreground) 6%, transparent),
-      transparent 70%
-    );
-}
-
-[data-theme="space"] {
-  --theme-backdrop:
-    radial-gradient(
-      95% 85% at 16% -8%,
-      color-mix(in srgb, var(--primary) 30%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      70% 60% at 88% 86%,
-      color-mix(in srgb, var(--secondary-foreground) 22%, transparent),
-      transparent 64%
-    ),
-    radial-gradient(
-      50% 40% at 70% 15%,
-      color-mix(in srgb, var(--foreground) 9%, transparent),
-      transparent 70%
     );
 }
 
@@ -456,9 +422,47 @@
     radial-gradient(42% 38% at 74% 34%, #8e44ad38, transparent 70%);
 }
 
+[data-theme="dots"] {
+  --theme-backdrop:
+    radial-gradient(
+      62% 56% at 6% 0%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      54% 48% at 98% 96%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 64%
+    );
+}
+
+[data-theme="cracks"] {
+  --cracks-ink: var(--primary);
+  --cracks-ink-opacity: 0.22;
+  --cracks-accent: var(--foreground);
+  --cracks-accent-opacity: 0.2;
+  --theme-backdrop:
+    radial-gradient(
+      58% 52% at 4% 0%,
+      color-mix(in srgb, var(--primary) 14%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      52% 46% at 98% 98%,
+      color-mix(in srgb, var(--primary) 8%, transparent),
+      transparent 64%
+    );
+}
+
 .app-backdrop {
   background-color: var(--background);
   background-image: var(--theme-backdrop);
+}
+
+.theme-wallpaper {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 @layer base {
@@ -477,398 +481,7 @@
 }
 
 /* Ambience themes, generated from resolveThemeColors. */
-[data-theme="christmas"][data-tint="sage"] {
-  --background: #0b1712;
-  --foreground: #f3f0e6;
-  --card: #122019;
-  --card-foreground: #f3f0e6;
-  --popover: #122019;
-  --popover-foreground: #f3f0e6;
-  --primary: #8fb49c;
-  --primary-foreground: #14191b;
-  --secondary: #1b2a23;
-  --secondary-foreground: #d7dfd1;
-  --muted: #17281f;
-  --muted-foreground: #9baaa0;
-  --accent: #1b2a23;
-  --accent-foreground: #d7dfd1;
-  --destructive: #d96a5f;
-  --border: #22352b;
-  --input: #22352b;
-  --ring: #8fb49c;
-  --surface: #25362e;
-  --surface-foreground: #d0dbcc;
-}
-
-[data-theme="christmas"][data-tint="ocean"] {
-  --background: #0b1712;
-  --foreground: #f3f0e6;
-  --card: #122019;
-  --card-foreground: #f3f0e6;
-  --popover: #122019;
-  --popover-foreground: #f3f0e6;
-  --primary: #7fb3d1;
-  --primary-foreground: #14191b;
-  --secondary: #192a29;
-  --secondary-foreground: #d3dfe0;
-  --muted: #17281f;
-  --muted-foreground: #9baaa0;
-  --accent: #192a29;
-  --accent-foreground: #d3dfe0;
-  --destructive: #d96a5f;
-  --border: #22352b;
-  --input: #22352b;
-  --ring: #7fb3d1;
-  --surface: #223638;
-  --surface-foreground: #cadbdf;
-}
-
-[data-theme="christmas"][data-tint="plum"] {
-  --background: #0b1712;
-  --foreground: #f3f0e6;
-  --card: #122019;
-  --card-foreground: #f3f0e6;
-  --popover: #122019;
-  --popover-foreground: #f3f0e6;
-  --primary: #b49bd0;
-  --primary-foreground: #14191b;
-  --secondary: #1f2729;
-  --secondary-foreground: #e1d8e0;
-  --muted: #17281f;
-  --muted-foreground: #9baaa0;
-  --accent: #1f2729;
-  --accent-foreground: #e1d8e0;
-  --destructive: #d96a5f;
-  --border: #22352b;
-  --input: #22352b;
-  --ring: #b49bd0;
-  --surface: #2d3138;
-  --surface-foreground: #ddd2de;
-}
-
-[data-theme="christmas"][data-tint="terracotta"] {
-  --background: #0b1712;
-  --foreground: #f3f0e6;
-  --card: #122019;
-  --card-foreground: #f3f0e6;
-  --popover: #122019;
-  --popover-foreground: #f3f0e6;
-  --primary: #d89b7e;
-  --primary-foreground: #14191b;
-  --secondary: #24271f;
-  --secondary-foreground: #ebd8c9;
-  --muted: #17281f;
-  --muted-foreground: #9baaa0;
-  --accent: #24271f;
-  --accent-foreground: #ebd8c9;
-  --destructive: #d96a5f;
-  --border: #22352b;
-  --input: #22352b;
-  --ring: #d89b7e;
-  --surface: #343128;
-  --surface-foreground: #ead2c2;
-}
-
-[data-theme="christmas"][data-tint="amber"] {
-  --background: #0b1712;
-  --foreground: #f3f0e6;
-  --card: #122019;
-  --card-foreground: #f3f0e6;
-  --popover: #122019;
-  --popover-foreground: #f3f0e6;
-  --primary: #d9b45e;
-  --primary-foreground: #14191b;
-  --secondary: #242a1b;
-  --secondary-foreground: #ecdfc0;
-  --muted: #17281f;
-  --muted-foreground: #9baaa0;
-  --accent: #242a1b;
-  --accent-foreground: #ecdfc0;
-  --destructive: #d96a5f;
-  --border: #22352b;
-  --input: #22352b;
-  --ring: #d9b45e;
-  --surface: #343621;
-  --surface-foreground: #eadbb6;
-}
-
-[data-theme="christmas"][data-tint="rose"] {
-  --background: #0b1712;
-  --foreground: #f3f0e6;
-  --card: #122019;
-  --card-foreground: #f3f0e6;
-  --popover: #122019;
-  --popover-foreground: #f3f0e6;
-  --primary: #d397aa;
-  --primary-foreground: #14191b;
-  --secondary: #232624;
-  --secondary-foreground: #ead7d5;
-  --muted: #17281f;
-  --muted-foreground: #9baaa0;
-  --accent: #232624;
-  --accent-foreground: #ead7d5;
-  --destructive: #d96a5f;
-  --border: #22352b;
-  --input: #22352b;
-  --ring: #d397aa;
-  --surface: #333130;
-  --surface-foreground: #e8d1d1;
-}
-
-[data-theme="space"][data-tint="sage"] {
-  --background: #08080f;
-  --foreground: #eeeef6;
-  --card: #101019;
-  --card-foreground: #eeeef6;
-  --popover: #101019;
-  --popover-foreground: #eeeef6;
-  --primary: #8fb49c;
-  --primary-foreground: #14191b;
-  --secondary: #181d20;
-  --secondary-foreground: #d3dedd;
-  --muted: #161623;
-  --muted-foreground: #9090a6;
-  --accent: #181d20;
-  --accent-foreground: #d3dedd;
-  --destructive: #c9796f;
-  --border: #202031;
-  --input: #202031;
-  --ring: #8fb49c;
-  --surface: #232a2b;
-  --surface-foreground: #cddad7;
-}
-
-[data-theme="space"][data-tint="ocean"] {
-  --background: #08080f;
-  --foreground: #eeeef6;
-  --card: #101019;
-  --card-foreground: #eeeef6;
-  --popover: #101019;
-  --popover-foreground: #eeeef6;
-  --primary: #7fb3d1;
-  --primary-foreground: #14191b;
-  --secondary: #161d26;
-  --secondary-foreground: #cfddec;
-  --muted: #161623;
-  --muted-foreground: #9090a6;
-  --accent: #161d26;
-  --accent-foreground: #cfddec;
-  --destructive: #c9796f;
-  --border: #202031;
-  --input: #202031;
-  --ring: #7fb3d1;
-  --surface: #202a36;
-  --surface-foreground: #c7d9e9;
-}
-
-[data-theme="space"][data-tint="plum"] {
-  --background: #08080f;
-  --foreground: #eeeef6;
-  --card: #101019;
-  --card-foreground: #eeeef6;
-  --popover: #101019;
-  --popover-foreground: #eeeef6;
-  --primary: #b49bd0;
-  --primary-foreground: #14191b;
-  --secondary: #1d1a26;
-  --secondary-foreground: #ded7eb;
-  --muted: #161623;
-  --muted-foreground: #9090a6;
-  --accent: #1d1a26;
-  --accent-foreground: #ded7eb;
-  --destructive: #c9796f;
-  --border: #202031;
-  --input: #202031;
-  --ring: #b49bd0;
-  --surface: #2a2536;
-  --surface-foreground: #dad1e9;
-}
-
-[data-theme="space"][data-tint="terracotta"] {
-  --background: #08080f;
-  --foreground: #eeeef6;
-  --card: #101019;
-  --card-foreground: #eeeef6;
-  --popover: #101019;
-  --popover-foreground: #eeeef6;
-  --primary: #d89b7e;
-  --primary-foreground: #14191b;
-  --secondary: #211a1c;
-  --secondary-foreground: #e8d7d4;
-  --muted: #161623;
-  --muted-foreground: #9090a6;
-  --accent: #211a1c;
-  --accent-foreground: #e8d7d4;
-  --destructive: #c9796f;
-  --border: #202031;
-  --input: #202031;
-  --ring: #d89b7e;
-  --surface: #322525;
-  --surface-foreground: #e6d1cc;
-}
-
-[data-theme="space"][data-tint="amber"] {
-  --background: #08080f;
-  --foreground: #eeeef6;
-  --card: #101019;
-  --card-foreground: #eeeef6;
-  --popover: #101019;
-  --popover-foreground: #eeeef6;
-  --primary: #d9b45e;
-  --primary-foreground: #14191b;
-  --secondary: #211d18;
-  --secondary-foreground: #e8decb;
-  --muted: #161623;
-  --muted-foreground: #9090a6;
-  --accent: #211d18;
-  --accent-foreground: #e8decb;
-  --destructive: #c9796f;
-  --border: #202031;
-  --input: #202031;
-  --ring: #d9b45e;
-  --surface: #322a1f;
-  --surface-foreground: #e7dac1;
-}
-
-[data-theme="space"][data-tint="rose"] {
-  --background: #08080f;
-  --foreground: #eeeef6;
-  --card: #101019;
-  --card-foreground: #eeeef6;
-  --popover: #101019;
-  --popover-foreground: #eeeef6;
-  --primary: #d397aa;
-  --primary-foreground: #14191b;
-  --secondary: #201922;
-  --secondary-foreground: #e6d6e1;
-  --muted: #161623;
-  --muted-foreground: #9090a6;
-  --accent: #201922;
-  --accent-foreground: #e6d6e1;
-  --destructive: #c9796f;
-  --border: #202031;
-  --input: #202031;
-  --ring: #d397aa;
-  --surface: #31252e;
-  --surface-foreground: #e5d0db;
-}
-
-[data-theme="pop-punk"][data-tint="sage"] {
-  --background: #0e0c13;
-  --foreground: #f6f2f4;
-  --card: #17141d;
-  --card-foreground: #f6f2f4;
-  --popover: #17141d;
-  --popover-foreground: #f6f2f4;
-  --primary: #8fb49c;
-  --primary-foreground: #14191b;
-  --secondary: #1d2023;
-  --secondary-foreground: #d9e1db;
-  --muted: #221e2a;
-  --muted-foreground: #a49dae;
-  --accent: #1d2023;
-  --accent-foreground: #d9e1db;
-  --destructive: #ff4d5e;
-  --border: #2e2938;
-  --input: #2e2938;
-  --ring: #8fb49c;
-  --surface: #282e2e;
-  --surface-foreground: #d2dcd5;
-}
-
-[data-theme="pop-punk"][data-tint="ocean"] {
-  --background: #0e0c13;
-  --foreground: #f6f2f4;
-  --card: #17141d;
-  --card-foreground: #f6f2f4;
-  --popover: #17141d;
-  --popover-foreground: #f6f2f4;
-  --primary: #7fb3d1;
-  --primary-foreground: #14191b;
-  --secondary: #1c202a;
-  --secondary-foreground: #d5e0ea;
-  --muted: #221e2a;
-  --muted-foreground: #a49dae;
-  --accent: #1c202a;
-  --accent-foreground: #d5e0ea;
-  --destructive: #ff4d5e;
-  --border: #2e2938;
-  --input: #2e2938;
-  --ring: #7fb3d1;
-  --surface: #252d39;
-  --surface-foreground: #ccdce8;
-}
-
-[data-theme="pop-punk"][data-tint="plum"] {
-  --background: #0e0c13;
-  --foreground: #f6f2f4;
-  --card: #17141d;
-  --card-foreground: #f6f2f4;
-  --popover: #17141d;
-  --popover-foreground: #f6f2f4;
-  --primary: #b49bd0;
-  --primary-foreground: #14191b;
-  --secondary: #221d2a;
-  --secondary-foreground: #e4daea;
-  --muted: #221e2a;
-  --muted-foreground: #a49dae;
-  --accent: #221d2a;
-  --accent-foreground: #e4daea;
-  --destructive: #ff4d5e;
-  --border: #2e2938;
-  --input: #2e2938;
-  --ring: #b49bd0;
-  --surface: #2f2939;
-  --surface-foreground: #dfd4e7;
-}
-
-[data-theme="pop-punk"][data-tint="terracotta"] {
-  --background: #0e0c13;
-  --foreground: #f6f2f4;
-  --card: #17141d;
-  --card-foreground: #f6f2f4;
-  --popover: #17141d;
-  --popover-foreground: #f6f2f4;
-  --primary: #d89b7e;
-  --primary-foreground: #14191b;
-  --secondary: #261d20;
-  --secondary-foreground: #eedad3;
-  --muted: #221e2a;
-  --muted-foreground: #a49dae;
-  --accent: #261d20;
-  --accent-foreground: #eedad3;
-  --destructive: #ff4d5e;
-  --border: #2e2938;
-  --input: #2e2938;
-  --ring: #d89b7e;
-  --surface: #362928;
-  --surface-foreground: #ecd4cb;
-}
-
-[data-theme="pop-punk"][data-tint="amber"] {
-  --background: #0e0c13;
-  --foreground: #f6f2f4;
-  --card: #17141d;
-  --card-foreground: #f6f2f4;
-  --popover: #17141d;
-  --popover-foreground: #f6f2f4;
-  --primary: #d9b45e;
-  --primary-foreground: #14191b;
-  --secondary: #26201c;
-  --secondary-foreground: #eee1ca;
-  --muted: #221e2a;
-  --muted-foreground: #a49dae;
-  --accent: #26201c;
-  --accent-foreground: #eee1ca;
-  --destructive: #ff4d5e;
-  --border: #2e2938;
-  --input: #2e2938;
-  --ring: #d9b45e;
-  --surface: #372e22;
-  --surface-foreground: #ecdcc0;
-}
-
-[data-theme="pop-punk"][data-tint="rose"] {
+:root[data-theme="pop-punk"] {
   --background: #0e0c13;
   --foreground: #f6f2f4;
   --card: #17141d;
@@ -891,99 +504,7 @@
   --surface-foreground: #ead2da;
 }
 
-[data-theme="hippie"][data-tint="sage"] {
-  --background: #f4edda;
-  --foreground: #3c3225;
-  --card: #fbf5e6;
-  --card-foreground: #3c3225;
-  --popover: #fbf5e6;
-  --popover-foreground: #3c3225;
-  --primary: #5b7f6b;
-  --primary-foreground: #f7f6f2;
-  --secondary: #e5e2cf;
-  --secondary-foreground: #45493a;
-  --muted: #ece2c8;
-  --muted-foreground: #776750;
-  --accent: #e5e2cf;
-  --accent-foreground: #45493a;
-  --destructive: #a9564e;
-  --border: #dfd1b2;
-  --input: #dfd1b2;
-  --ring: #5b7f6b;
-  --surface: #dfdeca;
-  --surface-foreground: #495242;
-}
-
-[data-theme="hippie"][data-tint="ocean"] {
-  --background: #f4edda;
-  --foreground: #3c3225;
-  --card: #fbf5e6;
-  --card-foreground: #3c3225;
-  --popover: #fbf5e6;
-  --popover-foreground: #3c3225;
-  --primary: #4c7d9e;
-  --primary-foreground: #f7f6f2;
-  --secondary: #e3e2d4;
-  --secondary-foreground: #414949;
-  --muted: #ece2c8;
-  --muted-foreground: #776750;
-  --accent: #e3e2d4;
-  --accent-foreground: #414949;
-  --destructive: #a9564e;
-  --border: #dfd1b2;
-  --input: #dfd1b2;
-  --ring: #4c7d9e;
-  --surface: #dcddd2;
-  --surface-foreground: #435258;
-}
-
-[data-theme="hippie"][data-tint="plum"] {
-  --background: #f4edda;
-  --foreground: #3c3225;
-  --card: #fbf5e6;
-  --card-foreground: #3c3225;
-  --popover: #fbf5e6;
-  --popover-foreground: #3c3225;
-  --primary: #7d6399;
-  --primary-foreground: #f7f6f2;
-  --secondary: #e8dfd4;
-  --secondary-foreground: #504148;
-  --muted: #ece2c8;
-  --muted-foreground: #776750;
-  --accent: #e8dfd4;
-  --accent-foreground: #504148;
-  --destructive: #a9564e;
-  --border: #dfd1b2;
-  --input: #dfd1b2;
-  --ring: #7d6399;
-  --surface: #e3dad1;
-  --surface-foreground: #574756;
-}
-
-[data-theme="hippie"][data-tint="terracotta"] {
-  --background: #f4edda;
-  --foreground: #3c3225;
-  --card: #fbf5e6;
-  --card-foreground: #3c3225;
-  --popover: #fbf5e6;
-  --popover-foreground: #3c3225;
-  --primary: #b0674a;
-  --primary-foreground: #14191b;
-  --secondary: #ede0cc;
-  --secondary-foreground: #5f4230;
-  --muted: #ece2c8;
-  --muted-foreground: #776750;
-  --accent: #ede0cc;
-  --accent-foreground: #5f4230;
-  --destructive: #a9564e;
-  --border: #dfd1b2;
-  --input: #dfd1b2;
-  --ring: #b0674a;
-  --surface: #eadac6;
-  --surface-foreground: #6d4835;
-}
-
-[data-theme="hippie"][data-tint="amber"] {
+:root[data-theme="hippie"] {
   --background: #f4edda;
   --foreground: #3c3225;
   --card: #fbf5e6;
@@ -1005,36 +526,15 @@
   --surface: #e9dec2;
   --surface-foreground: #695429;
 }
-
-[data-theme="hippie"][data-tint="rose"] {
-  --background: #f4edda;
-  --foreground: #3c3225;
-  --card: #fbf5e6;
-  --card-foreground: #3c3225;
-  --popover: #fbf5e6;
-  --popover-foreground: #3c3225;
-  --primary: #a95c74;
-  --primary-foreground: #f7f6f2;
-  --secondary: #eddfd0;
-  --secondary-foreground: #5d3f3d;
-  --muted: #ece2c8;
-  --muted-foreground: #776750;
-  --accent: #eddfd0;
-  --accent-foreground: #5d3f3d;
-  --destructive: #a9564e;
-  --border: #dfd1b2;
-  --input: #dfd1b2;
-  --ring: #a95c74;
-  --surface: #ead9cc;
-  --surface-foreground: #6a4446;
-}
 /* Pop-punk surfaces: cut-out stickers, accent frames, halftone and checkerboards. */
 [data-theme="pop-punk"] {
   --pop-ink: #0f0d14;
   --pop-paper: #ffffff;
   --pop-pink: #ff2d8a;
-  --pop-cracks: url("/textures/pop-punk-cracks.png");
-  --pop-cracks-fine: url("/textures/pop-punk-cracks-fine.png");
+  --cracks-ink: #ffffff;
+  --cracks-ink-opacity: 0.16;
+  --cracks-accent: var(--pop-pink);
+  --cracks-accent-opacity: 0.4;
 }
 
 [data-theme="pop-punk"] .theme-card,
@@ -1079,7 +579,7 @@
   z-index: -1;
   border-radius: inherit;
   background-color: var(--card-accent);
-  mask-image: var(--pop-cracks);
+  mask-image: var(--texture-cracks);
   mask-size: 900px 900px;
   mask-position: 24px 16px;
   opacity: 0.3;
@@ -1450,21 +950,54 @@
   color: var(--hippie-ink);
 }
 
+/* Dots and cracks surfaces: one tint-driven texture, no frames or offset shadows. */
+[data-theme="dots"] .theme-card,
+[data-theme="dots"] .theme-profile,
+[data-theme="dots"] .theme-slot,
+[data-theme="dots"] .theme-placeholder,
+[data-theme="cracks"] .theme-card,
+[data-theme="cracks"] .theme-profile,
+[data-theme="cracks"] .theme-slot,
+[data-theme="cracks"] .theme-placeholder {
+  --card-accent: var(--primary);
+}
+
+[data-theme="dots"] .theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: radial-gradient(
+    circle,
+    var(--card-accent) 0 1.8px,
+    transparent 2.1px
+  );
+  background-size: 16px 16px;
+  opacity: 0.28;
+  mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
+}
+
+[data-theme="cracks"] .theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--card-accent);
+  mask-image: var(--texture-cracks);
+  mask-size: 900px 900px;
+  mask-position: 24px 16px;
+  opacity: 0.22;
+}
+
 /* Ambience gallery preview animations. */
-.theme-snowflake {
-  animation: theme-snow-fall 6s linear infinite;
-}
-
-.theme-star {
-  animation: theme-twinkle 2.8s ease-in-out infinite;
-}
-
 .theme-symbol-spin {
   animation: theme-symbol-turn 180s linear infinite;
 }
 
-/* Hippie ambience: sunburst rays, confetti dots and floating stickers. */
-.theme-hippie-rays {
+/* Ambience layers: each class is a self-positioned, full-bleed layer. */
+.ambience-rays {
   position: absolute;
   top: 42%;
   left: 50%;
@@ -1487,7 +1020,9 @@
   animation: theme-hippie-rays 180s linear infinite;
 }
 
-.theme-hippie-dots {
+.ambience-confetti {
+  position: absolute;
+  inset: 0;
   background-image:
     radial-gradient(circle, #ff2e8859 0 2.2px, transparent 2.4px),
     radial-gradient(circle, #2ed3c659 0 2.2px, transparent 2.4px),
@@ -1500,6 +1035,102 @@
     0 0,
     38px 38px,
     9.5px 9.5px;
+}
+
+.ambience-dots {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--primary) 60%, transparent) 0 2.4px,
+      transparent 2.6px
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--foreground) 12%, transparent) 0 1.2px,
+      transparent 1.4px
+    );
+  background-size:
+    72px 72px,
+    18px 18px;
+  background-position:
+    0 0,
+    9px 9px;
+}
+
+.ambience-cracks {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cracks-ink);
+  mask-image: var(--texture-cracks);
+  mask-size: 1400px 1400px;
+  opacity: var(--cracks-ink-opacity);
+}
+
+.ambience-cracks-accent {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cracks-accent);
+  mask-image: var(--texture-cracks-fine);
+  mask-size: 1100px 1100px;
+  mask-position: 200px 120px;
+  opacity: var(--cracks-accent-opacity);
+}
+
+.ambience-grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.16;
+}
+
+/* Settings panel previews: the texture alone, tinted by the card color. */
+.theme-preview-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    currentColor 0 2px,
+    transparent 2.3px
+  );
+  background-size: 14px 14px;
+  opacity: 0.5;
+}
+
+.theme-preview-cracks {
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask-image: var(--texture-cracks);
+  mask-size: 700px 700px;
+  opacity: 0.45;
+}
+
+/* Profile card textures: same treatment as the widget cards, under the content. */
+.theme-profile-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    currentColor 0 1.8px,
+    transparent 2.1px
+  );
+  background-size: 16px 16px;
+  mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.theme-profile-cracks {
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask-image: var(--texture-cracks);
+  mask-size: 900px 900px;
+  mask-position: 24px 16px;
+  opacity: 0.22;
+  pointer-events: none;
 }
 
 .theme-hippie-float {
@@ -1524,27 +1155,7 @@
       backwards;
 }
 
-/* Pop-punk ambience: cracked concrete, paper grain and floating stickers. */
-.theme-pop-cracks {
-  background-color: #ffffff;
-  mask-image: var(--pop-cracks);
-  mask-size: 1400px 1400px;
-  opacity: 0.16;
-}
-
-.theme-pop-cracks-accent {
-  background-color: var(--pop-pink);
-  mask-image: var(--pop-cracks-fine);
-  mask-size: 1100px 1100px;
-  mask-position: 200px 120px;
-  opacity: 0.4;
-}
-
-.theme-pop-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.16;
-}
-
+/* Pop-punk and hippie sticker motion. */
 .theme-pop-drift {
   animation:
     theme-pop-drift var(--duration, 22s) ease-in-out var(--delay, 0s) infinite,
@@ -1564,32 +1175,6 @@
     theme-pop-pulse var(--duration, 9s) ease-in-out var(--delay, 0s) infinite,
     theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
-}
-
-@keyframes theme-snow-fall {
-  0% {
-    transform: translate3d(0, -8px, 0);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate3d(4px, 96px, 0);
-    opacity: 0;
-  }
-}
-
-@keyframes theme-twinkle {
-  0%,
-  100% {
-    opacity: 0.2;
-    transform: scale(0.7);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 @keyframes theme-pop-pop {
@@ -1733,10 +1318,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-snowflake,
-  .theme-star,
   .theme-symbol-spin,
-  .theme-hippie-rays,
+  .ambience-rays,
   .theme-hippie-float,
   .theme-hippie-sway,
   .theme-hippie-pulse,

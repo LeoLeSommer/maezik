@@ -10,6 +10,7 @@ import type { ThemeTintPreference } from "@/shared/helpers/themeStorage";
 import {
   getTheme,
   resolveThemeColors,
+  resolveThemeMode,
   type ThemeColors,
   type ThemeEntry,
   type ThemeId,
@@ -21,11 +22,15 @@ export type AppTheme = {
   themeId: ThemeId;
   theme: ThemeEntry;
   mode: ThemeMode;
-  tintId: TintId;
+  preferredMode: ThemeMode;
+  tintId: TintId | undefined;
   tints: ThemeTintPreference;
   colors: ThemeColors;
+  wallpaper: string | null;
   setThemeId: (themeId: ThemeId) => void;
+  setMode: (mode: ThemeMode) => void;
   setTint: (tintId: TintId) => void;
+  setWallpaper: (uri: string | null) => void;
 };
 
 export default function useTheme(): AppTheme {
@@ -35,13 +40,22 @@ export default function useTheme(): AppTheme {
     throw new Error("useTheme must be used within a ThemeProvider");
   }
 
-  const { themeId, tints, setThemeId, setTintForTheme } = context;
+  const {
+    themeId,
+    mode: preferredMode,
+    tints,
+    wallpaper,
+    setThemeId,
+    setMode,
+    setTintForTheme,
+    setWallpaper,
+  } = context;
   const theme = getTheme(themeId);
-  const mode = theme.mode;
+  const mode = resolveThemeMode(themeId, preferredMode);
   const tintId = tints[themeId];
   const colors = useMemo(
-    () => resolveThemeColors(themeId, tintId),
-    [themeId, tintId],
+    () => resolveThemeColors(themeId, tintId, mode),
+    [themeId, tintId, mode],
   );
   const setTint = useCallback(
     (nextTintId: TintId) => setTintForTheme(themeId, nextTintId),
@@ -52,10 +66,14 @@ export default function useTheme(): AppTheme {
     themeId,
     theme,
     mode,
+    preferredMode,
     tintId,
     tints,
     colors,
+    wallpaper,
     setThemeId,
+    setMode,
     setTint,
+    setWallpaper,
   };
 }

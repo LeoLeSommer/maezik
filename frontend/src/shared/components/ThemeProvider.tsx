@@ -11,25 +11,35 @@ import {
 
 import {
   loadThemeId,
+  loadThemeMode,
   loadTintPreference,
+  loadWallpaper,
   saveThemeId,
+  saveThemeMode,
   saveTintPreference,
+  saveWallpaper,
   type ThemeTintPreference,
 } from "@/shared/helpers/themeStorage";
 import {
+  DEFAULT_MODE,
   DEFAULT_THEME_ID,
   DEFAULT_TINTS,
-  getTheme,
+  resolveThemeMode,
   type ThemeId,
+  type ThemeMode,
   type TintId,
 } from "@/shared/helpers/themeTokens";
 import useHydrated from "@/shared/hooks/useHydrated";
 
 export type ThemeContextValue = {
   themeId: ThemeId;
+  mode: ThemeMode;
   tints: ThemeTintPreference;
+  wallpaper: string | null;
   setThemeId: (themeId: ThemeId) => void;
+  setMode: (mode: ThemeMode) => void;
   setTintForTheme: (themeId: ThemeId, tintId: TintId) => void;
+  setWallpaper: (uri: string | null) => void;
 };
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -44,27 +54,43 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
   const [themeId, setThemeId] = useState<ThemeId>(
     () => loadThemeId() ?? DEFAULT_THEME_ID,
   );
+  const [mode, setMode] = useState<ThemeMode>(
+    () => loadThemeMode() ?? DEFAULT_MODE,
+  );
   const [tints, setTints] = useState<ThemeTintPreference>(
     () => loadTintPreference() ?? DEFAULT_TINTS,
+  );
+  const [wallpaper, setWallpaper] = useState<string | null>(() =>
+    loadWallpaper(),
   );
 
   useEffect(() => {
     if (typeof document !== "undefined") {
-      document.documentElement.dataset.theme = themeId;
-      document.documentElement.dataset.tint = tints[themeId];
+      const root = document.documentElement;
+      const tintId = tints[themeId];
+
+      root.dataset.theme = themeId;
+
+      if (tintId) {
+        root.dataset.tint = tintId;
+      } else {
+        delete root.dataset.tint;
+      }
     }
   }, [themeId, tints]);
 
   useEffect(() => {
-    setTheme(getTheme(themeId).mode);
-  }, [setTheme, themeId]);
+    setTheme(resolveThemeMode(themeId, mode));
+  }, [setTheme, themeId, mode]);
 
   useEffect(() => {
     if (hydrated) {
       saveThemeId(themeId);
+      saveThemeMode(mode);
       saveTintPreference(tints);
+      saveWallpaper(wallpaper);
     }
-  }, [hydrated, themeId, tints]);
+  }, [hydrated, themeId, mode, tints, wallpaper]);
 
   const setTintForTheme = useCallback(
     (targetThemeId: ThemeId, tintId: TintId) => {
@@ -78,8 +104,17 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
   );
 
   const value = useMemo(
-    () => ({ themeId, tints, setThemeId, setTintForTheme }),
-    [setTintForTheme, themeId, tints],
+    () => ({
+      themeId,
+      mode,
+      tints,
+      wallpaper,
+      setThemeId,
+      setMode,
+      setTintForTheme,
+      setWallpaper,
+    }),
+    [setTintForTheme, themeId, mode, tints, wallpaper],
   );
 
   return (

@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Monitor, Pencil, Smartphone, X } from "lucide-react";
+import { Check, Monitor, Moon, Pencil, Smartphone, Sun, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import WallpaperPicker from "@/features/home/components/WallpaperPicker";
 import { GRID_BREAKPOINT } from "@/features/home/helpers/gridLayout";
 import ButtonGroup from "@/shared/components/ButtonGroup";
 import ThemeCard from "@/shared/components/ThemeCard";
@@ -31,7 +32,8 @@ export default function SettingsPanel({
   toggleDisabled,
 }: SettingsPanelProps) {
   const { t } = useTranslation();
-  const { theme, themeId, tints, setThemeId, setTint } = useTheme();
+  const { theme, themeId, tints, preferredMode, setThemeId, setMode, setTint } =
+    useTheme();
   const viewportWidth = useViewportWidth();
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const showDeviceControl = viewportWidth >= GRID_BREAKPOINT;
@@ -131,6 +133,7 @@ export default function SettingsPanel({
                 {THEMES.map((entry) => (
                   <ThemeCard
                     key={entry.id}
+                    mode={preferredMode}
                     onPress={() => setThemeId(entry.id)}
                     selected={entry.id === themeId}
                     theme={entry}
@@ -140,25 +143,55 @@ export default function SettingsPanel({
               </div>
             </section>
 
-            <section className="flex flex-col gap-3">
-              <p className="text-sm font-semibold text-foreground">
-                {t("theme.tintLabel")}{" "}
-                <span className="font-normal text-muted-foreground">
-                  — {t(theme.labelKey)}
-                </span>
-              </p>
+            {theme.mode === null ? (
+              <section className="flex flex-col gap-3">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t("theme.modeLabel")}
+                </h2>
 
-              <div className="flex flex-wrap justify-between gap-y-3">
-                {TINTS.map((tint) => (
-                  <TintSwatch
-                    key={tint.id}
-                    onPress={() => setTint(tint.id)}
-                    selected={tint.id === tints[themeId]}
-                    tintId={tint.id}
-                  />
-                ))}
-              </div>
-            </section>
+                <ButtonGroup
+                  ariaLabel={t("theme.modeLabel")}
+                  onChange={setMode}
+                  options={[
+                    {
+                      value: "light",
+                      label: t("theme.modeLight"),
+                      icon: <Sun />,
+                    },
+                    {
+                      value: "dark",
+                      label: t("theme.modeDark"),
+                      icon: <Moon />,
+                    },
+                  ]}
+                  value={preferredMode}
+                />
+              </section>
+            ) : null}
+
+            {theme.tint ? (
+              <section className="flex flex-col gap-3">
+                <p className="text-sm font-semibold text-foreground">
+                  {t("theme.tintLabel")}{" "}
+                  <span className="font-normal text-muted-foreground">
+                    — {t(theme.labelKey)}
+                  </span>
+                </p>
+
+                <div className="flex flex-wrap justify-between gap-y-3">
+                  {TINTS.map((tint) => (
+                    <TintSwatch
+                      key={tint.id}
+                      onPress={() => setTint(tint.id)}
+                      selected={tint.id === tints[themeId]}
+                      tintId={tint.id}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {theme.wallpaper ? <WallpaperPicker /> : null}
           </div>
         </aside>
       ) : null}

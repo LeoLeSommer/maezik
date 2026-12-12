@@ -1,22 +1,24 @@
 import {
   loadThemeId,
+  loadThemeMode,
   loadTintPreference,
-  parseLegacyThemePreference,
+  loadWallpaper,
   saveThemeId,
+  saveThemeMode,
   saveTintPreference,
+  saveWallpaper,
   THEME_ID_STORAGE_KEY,
+  THEME_MODE_STORAGE_KEY,
+  THEME_STORAGE_KEY,
   TINTS_STORAGE_KEY,
+  WALLPAPER_STORAGE_KEY,
   type ThemeTintPreference,
 } from "@/shared/helpers/themeStorage";
 import { DEFAULT_TINTS } from "@/shared/helpers/themeTokens";
 
 const PREFERENCE: ThemeTintPreference = {
-  "basic-light": "sage",
-  "basic-dark": "ocean",
-  christmas: "amber",
-  space: "plum",
-  "pop-punk": "rose",
-  hippie: "amber",
+  basic: "sage",
+  dots: "ocean",
 };
 
 function installStorage(): Map<string, string> {
@@ -28,6 +30,9 @@ function installStorage(): Map<string, string> {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => {
         store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
       },
     },
   });
@@ -52,17 +57,46 @@ describe("theme tint storage", () => {
     saveTintPreference(PREFERENCE);
 
     expect(JSON.parse(store.get(TINTS_STORAGE_KEY) ?? "")).toEqual(PREFERENCE);
-    expect(loadTintPreference()).toEqual(PREFERENCE);
+    expect(loadTintPreference()).toEqual({ ...DEFAULT_TINTS, ...PREFERENCE });
   });
 
   it("fills missing themes with their default tint", () => {
     const store = installStorage();
 
-    store.set(TINTS_STORAGE_KEY, JSON.stringify({ "basic-light": "ocean" }));
+    store.set(TINTS_STORAGE_KEY, JSON.stringify({ basic: "ocean" }));
 
     expect(loadTintPreference()).toEqual({
       ...DEFAULT_TINTS,
-      "basic-light": "ocean",
+      basic: "ocean",
+    });
+  });
+
+  it("migrates the legacy per-theme ids", () => {
+    const store = installStorage();
+
+    store.set(
+      TINTS_STORAGE_KEY,
+      JSON.stringify({ "basic-light": "plum", "basic-dark": "rose" }),
+    );
+
+    expect(loadTintPreference()).toEqual({
+      ...DEFAULT_TINTS,
+      basic: "plum",
+    });
+  });
+
+  it("migrates the legacy ids of the preferred mode", () => {
+    const store = installStorage();
+
+    store.set(THEME_MODE_STORAGE_KEY, "dark");
+    store.set(
+      TINTS_STORAGE_KEY,
+      JSON.stringify({ "basic-light": "plum", "basic-dark": "rose" }),
+    );
+
+    expect(loadTintPreference()).toEqual({
+      ...DEFAULT_TINTS,
+      basic: "rose",
     });
   });
 
@@ -76,8 +110,7 @@ describe("theme tint storage", () => {
 
     expect(loadTintPreference()).toEqual({
       ...DEFAULT_TINTS,
-      "basic-light": "plum",
-      "basic-dark": "rose",
+      basic: "plum",
     });
   });
 
@@ -90,7 +123,10 @@ describe("theme tint storage", () => {
     );
     expect(loadTintPreference()).toBeNull();
 
-    store.set(TINTS_STORAGE_KEY, JSON.stringify({ christmas: "unknown" }));
+    store.set(TINTS_STORAGE_KEY, JSON.stringify({ "pop-punk": "unknown" }));
+    expect(loadTintPreference()).toBeNull();
+
+    store.set(TINTS_STORAGE_KEY, JSON.stringify({ hippie: "amber" }));
     expect(loadTintPreference()).toBeNull();
 
     store.set(TINTS_STORAGE_KEY, JSON.stringify(null));
@@ -98,6 +134,20 @@ describe("theme tint storage", () => {
 
     store.set(TINTS_STORAGE_KEY, "not json");
     expect(loadTintPreference()).toBeNull();
+  });
+
+  it("ignores tint entries for themes without the parameter", () => {
+    const store = installStorage();
+
+    store.set(
+      TINTS_STORAGE_KEY,
+      JSON.stringify({ "basic-light": "plum", "pop-punk": "rose" }),
+    );
+
+    expect(loadTintPreference()).toEqual({
+      ...DEFAULT_TINTS,
+      basic: "plum",
+    });
   });
 
   it("does nothing when localStorage is unavailable", () => {
@@ -114,10 +164,20 @@ describe("theme id storage", () => {
   it("round-trips a valid theme id", () => {
     const store = installStorage();
 
-    saveThemeId("space");
+    saveThemeId("hippie");
 
-    expect(store.get(THEME_ID_STORAGE_KEY)).toBe("space");
-    expect(loadThemeId()).toBe("space");
+    expect(store.get(THEME_ID_STORAGE_KEY)).toBe("hippie");
+    expect(loadThemeId()).toBe("hippie");
+  });
+
+  it("maps the legacy basic ids to the basic theme", () => {
+    const store = installStorage();
+
+    store.set(THEME_ID_STORAGE_KEY, "basic-light");
+    expect(loadThemeId()).toBe("basic");
+
+    store.set(THEME_ID_STORAGE_KEY, "basic-dark");
+    expect(loadThemeId()).toBe("basic");
   });
 
   it("rejects unknown and missing theme ids", () => {
@@ -128,44 +188,120 @@ describe("theme id storage", () => {
     store.set(THEME_ID_STORAGE_KEY, "unknown");
     expect(loadThemeId()).toBeNull();
 
-    store.set(THEME_ID_STORAGE_KEY, JSON.stringify({ themeId: "space" }));
+    store.set(THEME_ID_STORAGE_KEY, JSON.stringify({ themeId: "hippie" }));
     expect(loadThemeId()).toBeNull();
   });
 
   it("does nothing when localStorage is unavailable", () => {
-    expect(() => saveThemeId("christmas")).not.toThrow();
+    expect(() => saveThemeId("hippie")).not.toThrow();
     expect(loadThemeId()).toBeNull();
   });
 });
 
-describe("legacy theme preference migration", () => {
-  it("maps the old theme and tint ids", () => {
-    expect(
-      parseLegacyThemePreference(
-        JSON.stringify({ themeId: "basic-dark", tintId: "plum" }),
-      ),
-    ).toEqual({
-      mode: "dark",
-      tints: { light: "plum", dark: "plum" },
-    });
+describe("theme mode storage", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, "localStorage");
   });
 
-  it("falls back to the mode default tint when missing", () => {
-    expect(
-      parseLegacyThemePreference(JSON.stringify({ themeId: "basic-light" })),
-    ).toEqual({
-      mode: "light",
-      tints: { light: "sage", dark: "sage" },
-    });
+  it("round-trips a valid mode", () => {
+    const store = installStorage();
+
+    saveThemeMode("dark");
+
+    expect(store.get(THEME_MODE_STORAGE_KEY)).toBe("dark");
+    expect(loadThemeMode()).toBe("dark");
   });
 
-  it("ignores already-migrated and malformed values", () => {
-    expect(parseLegacyThemePreference(null)).toBeNull();
-    expect(parseLegacyThemePreference("light")).toBeNull();
-    expect(parseLegacyThemePreference("dark")).toBeNull();
-    expect(parseLegacyThemePreference("not json")).toBeNull();
-    expect(
-      parseLegacyThemePreference(JSON.stringify({ themeId: "x" })),
-    ).toBeNull();
+  it("falls back to the legacy theme id", () => {
+    const store = installStorage();
+
+    store.set(THEME_ID_STORAGE_KEY, "basic-dark");
+    expect(loadThemeMode()).toBe("dark");
+
+    store.set(THEME_ID_STORAGE_KEY, "basic-light");
+    expect(loadThemeMode()).toBe("light");
+  });
+
+  it("falls back to the legacy theme blob", () => {
+    const store = installStorage();
+
+    store.set(THEME_STORAGE_KEY, JSON.stringify({ themeId: "basic-dark" }));
+    expect(loadThemeMode()).toBe("dark");
+  });
+
+  it("ignores the effective mode written by next-themes", () => {
+    const store = installStorage();
+
+    store.set(THEME_STORAGE_KEY, "dark");
+
+    expect(loadThemeMode()).toBeNull();
+  });
+
+  it("rejects unknown modes", () => {
+    const store = installStorage();
+
+    store.set(THEME_MODE_STORAGE_KEY, "sepia");
+
+    expect(loadThemeMode()).toBeNull();
+  });
+
+  it("does nothing when localStorage is unavailable", () => {
+    expect(() => saveThemeMode("dark")).not.toThrow();
+    expect(loadThemeMode()).toBeNull();
+  });
+});
+
+describe("wallpaper storage", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, "localStorage");
+  });
+
+  it("returns null when no wallpaper was saved", () => {
+    installStorage();
+
+    expect(loadWallpaper()).toBeNull();
+  });
+
+  it("round-trips a media reference", () => {
+    const store = installStorage();
+
+    saveWallpaper("idb:wallpaper");
+
+    expect(store.get(WALLPAPER_STORAGE_KEY)).toBe("idb:wallpaper");
+    expect(loadWallpaper()).toBe("idb:wallpaper");
+  });
+
+  it("keeps the data url fallback of the media store", () => {
+    installStorage();
+
+    saveWallpaper("data:image/png;base64,AAAA");
+
+    expect(loadWallpaper()).toBe("data:image/png;base64,AAAA");
+  });
+
+  it("removes the reference when the wallpaper is cleared", () => {
+    const store = installStorage();
+
+    saveWallpaper("idb:wallpaper");
+    saveWallpaper(null);
+
+    expect(store.has(WALLPAPER_STORAGE_KEY)).toBe(false);
+    expect(loadWallpaper()).toBeNull();
+  });
+
+  it("rejects values that are not media references", () => {
+    const store = installStorage();
+
+    store.set(WALLPAPER_STORAGE_KEY, "https://example.com/wallpaper.png");
+    expect(loadWallpaper()).toBeNull();
+
+    store.set(WALLPAPER_STORAGE_KEY, "");
+    expect(loadWallpaper()).toBeNull();
+  });
+
+  it("does nothing when localStorage is unavailable", () => {
+    expect(() => saveWallpaper("idb:wallpaper")).not.toThrow();
+    expect(() => saveWallpaper(null)).not.toThrow();
+    expect(loadWallpaper()).toBeNull();
   });
 });

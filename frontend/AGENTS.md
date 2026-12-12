@@ -132,16 +132,30 @@ widgets/<type>/
 
 - Tailwind v4 with CSS variables. Tokens live in `src/app/globals.css` under
   `:root` and `.dark`, with the Tailwind bridge in `@theme inline`.
-- The app has light/dark modes plus six tints. Mode is handled by
-  `next-themes` (`.dark` on `<html>`, key `moazik.theme`). Tints are a small
-  custom layer: `data-tint="sage|ocean|plum|terracotta|amber|rose"` on
-  `<html>` overrides `--primary`, `--primary-foreground`, `--ring`,
-  `--secondary`, `--secondary-foreground`, `--accent`, `--accent-foreground`,
-  `--surface`, and `--surface-foreground`.
-- **One tint per mode**: preferences are stored as
-  `{ light: TintId, dark: TintId }` in `moazik.tints`. `ThemeProvider` is the
-  tint context; `useTheme()` combines it with `next-themes` and exposes
-  `mode`, `tintId`, `tints`, `colors`, `setMode`, and `setTint`.
+- Themes are data: `THEMES` in `src/shared/helpers/themeTokens.ts` (id, mode,
+  `labelKey`/`taglineKey`, neutrals, `ambience`, and either
+  `tint: { defaultTintId }` or a fixed `primary`). A theme that declares `tint`
+  gets the "dominant color" selector, the others have a fixed palette.
+  `data-theme` and `data-tint` on `<html>` select the palette.
+- Tints: `data-tint="sage|ocean|plum|terracotta|amber|rose"` on `<html>`
+  overrides `--primary`, `--primary-foreground`, `--ring`, `--secondary`,
+  `--secondary-foreground`, `--accent`, `--accent-foreground`, `--surface`,
+  and `--surface-foreground`. A tintable theme reuses `LIGHT_NEUTRALS` or
+  `DARK_NEUTRALS`, so it needs **no** `:root[data-theme="…"]` token block —
+  such a block would override the tint blocks. Fixed themes do get one.
+- Mode is handled by `next-themes` (`.dark` on `<html>`, key `moazik.theme`);
+  `moazik.theme-id` stores the theme and `moazik.tints` the per-theme tint
+  map. `ThemeProvider` owns that state and `useTheme()` exposes `themeId`,
+  `theme`, `mode`, `tintId`, `tints`, `colors`, `setThemeId`, and `setTint`.
+- Ambiences (textures, floating stickers, previews) are data too:
+  `AMBIENCES` in `src/shared/helpers/ambience.ts` maps every `AmbienceId` to
+  its backdrop layers, stickers, icons, and preview/profile decorations.
+  `ThemeBackdrop`, `ThemeSymbols`, `ThemeCard`, and `ProfileCard` read that
+  registry and never branch on a theme id. Adding a theme means a `THEMES`
+  entry, an `AMBIENCES` entry, `theme.*` keys in both locales, and its CSS
+  layers — the settings panel picks it up automatically.
+- Shared texture assets are exposed as `--texture-cracks` and
+  `--texture-cracks-fine` on `:root`, so any ambience can reuse them.
 - Theme tokens are generated from `resolveThemeColors` in
   `src/shared/helpers/themeTokens.ts`. Never edit the tint blocks in
   `globals.css` by hand without running `themeCss.test.ts`; it verifies the

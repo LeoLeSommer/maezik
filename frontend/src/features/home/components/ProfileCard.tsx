@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { ProfileData } from "@/features/home/helpers/profile";
 import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
 import PopPunkSymbolIcon from "@/shared/components/PopPunkSymbolIcon";
+import { AMBIENCES } from "@/shared/helpers/ambience";
 import { HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
 import { POP_PUNK_SCHEMES } from "@/shared/helpers/popPunkPalette";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
@@ -30,9 +31,8 @@ export default function ProfileCard({
   onPickAvatar,
 }: ProfileCardProps) {
   const { t } = useTranslation();
-  const { theme } = useTheme();
-  const isPopPunk = theme.ambience === "zine";
-  const isHippie = theme.ambience === "petals";
+  const { theme, colors } = useTheme();
+  const spec = theme.ambience ? AMBIENCES[theme.ambience] : null;
   const { url: avatarUrl } = useMediaUrl(profile.avatar?.uri);
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -106,45 +106,37 @@ export default function ProfileCard({
     <div className="relative w-full">
       <div className="theme-profile aspect-square w-full rounded-3xl bg-card shadow-md">
         <div className="theme-profile-surface relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
-          {isPopPunk ? (
-            <>
-              <PopPunkSymbolIcon
-                aria-hidden
-                className="pointer-events-none absolute -top-6 -right-12 size-32 -rotate-12"
-                kind="skull"
-                palette={POP_PUNK_SCHEMES.ghost}
-              />
-              <PopPunkSymbolIcon
-                aria-hidden
-                className="pointer-events-none absolute -top-4 -left-4 size-20 -rotate-12"
-                kind="bolt"
-                palette={POP_PUNK_SCHEMES.riot}
-              />
-              <span
-                aria-hidden
-                className="theme-profile-stripe pointer-events-none absolute inset-x-0 bottom-0 h-3"
-              />
-            </>
+          {spec?.profile.texture ? (
+            <span
+              aria-hidden
+              className={spec.profile.texture.className}
+              style={{ color: spec.profile.texture.color(colors) }}
+            />
           ) : null}
-          {isHippie ? (
-            <>
+          {spec?.profile.symbols.map((symbol) =>
+            symbol.family === "popPunk" ? (
+              <PopPunkSymbolIcon
+                aria-hidden
+                className={symbol.className}
+                key={`${symbol.family}-${symbol.kind}-${symbol.className}`}
+                kind={symbol.kind}
+                palette={POP_PUNK_SCHEMES[symbol.scheme]}
+              />
+            ) : (
               <HippieSymbolIcon
                 aria-hidden
-                className="theme-symbol-spin pointer-events-none absolute -top-6 -right-6 size-28"
-                kind="daisy"
-                palette={HIPPIE_SCHEMES.candy}
+                className={symbol.className}
+                key={`${symbol.family}-${symbol.kind}-${symbol.className}`}
+                kind={symbol.kind}
+                palette={HIPPIE_SCHEMES[symbol.scheme]}
               />
-              <HippieSymbolIcon
-                aria-hidden
-                className="pointer-events-none absolute -top-4 -left-4 size-20 -rotate-12"
-                kind="heart"
-                palette={HIPPIE_SCHEMES.cherry}
-              />
-              <span
-                aria-hidden
-                className="theme-profile-stripe pointer-events-none absolute inset-x-0 bottom-0 h-3"
-              />
-            </>
+            ),
+          )}
+          {spec?.profile.stripe ? (
+            <span
+              aria-hidden
+              className="theme-profile-stripe pointer-events-none absolute inset-x-0 bottom-0 h-3"
+            />
           ) : null}
           <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6">
             {editing ? (

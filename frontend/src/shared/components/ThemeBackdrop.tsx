@@ -1,17 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
 import ThemeSymbols from "@/shared/components/ThemeSymbols";
+import { AMBIENCES } from "@/shared/helpers/ambience";
 import useHydrated from "@/shared/hooks/useHydrated";
 import useReducedMotion from "@/shared/hooks/useReducedMotion";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
-
-const ThemeParticles = dynamic(
-  () => import("@/shared/components/ThemeParticles"),
-  { ssr: false },
-);
 
 export type ThemeBackdropProps = {
   contained?: boolean;
@@ -24,15 +18,14 @@ export default function ThemeBackdrop({
   const reducedMotion = useReducedMotion();
   const width = useViewportWidth();
   const { theme } = useTheme();
+  const ambience = theme.ambience;
 
-  if (!hydrated || reducedMotion || !theme.ambience) {
+  if (!hydrated || reducedMotion || !ambience) {
     return null;
   }
 
-  const usesSymbols = theme.ambience === "zine" || theme.ambience === "petals";
-  const isPopPunk = theme.ambience === "zine";
-  const isHippie = theme.ambience === "petals";
   const compact = contained || width < 640;
+  const spec = AMBIENCES[ambience];
 
   return (
     <div
@@ -44,26 +37,11 @@ export default function ThemeBackdrop({
           : "fixed inset-0")
       }
     >
-      {isPopPunk ? (
-        <>
-          <span className="theme-pop-cracks absolute inset-0" />
-          <span className="theme-pop-cracks-accent absolute inset-0" />
-          <span className="theme-pop-grain absolute inset-0" />
-        </>
-      ) : null}
+      {spec.layers.map((layer) => (
+        <span className={layer} key={layer} />
+      ))}
 
-      {isHippie ? (
-        <>
-          <span className="theme-hippie-rays" />
-          <span className="theme-hippie-dots absolute inset-0" />
-        </>
-      ) : null}
-
-      {usesSymbols ? (
-        <ThemeSymbols compact={compact} theme={theme} />
-      ) : (
-        <ThemeParticles compact={compact} theme={theme} />
-      )}
+      <ThemeSymbols ambience={ambience} compact={compact} />
     </div>
   );
 }

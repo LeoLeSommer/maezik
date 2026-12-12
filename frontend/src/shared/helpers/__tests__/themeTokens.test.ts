@@ -1,19 +1,26 @@
 import { contrastRatio } from "@/shared/helpers/themeColor";
 import {
+  DEFAULT_MODE,
   DEFAULT_THEME_ID,
   DEFAULT_TINTS,
   getTheme,
-  getThemeIdForMode,
   getTint,
   isThemeId,
   isTintId,
   resolveThemeColors,
+  resolveThemeMode,
   THEMES,
   TINTS,
   toCssVariables,
+  type ThemeMode,
 } from "@/shared/helpers/themeTokens";
 
 const HEX_COLOR = /^#[0-9A-F]{6}$/;
+
+const MODES: readonly ThemeMode[] = ["light", "dark"];
+
+const TINT_THEMES = THEMES.filter((theme) => theme.tint !== null);
+const FIXED_THEMES = THEMES.filter((theme) => theme.tint === null);
 
 describe("theme tokens", () => {
   it("exposes a default theme that exists", () => {
@@ -21,81 +28,134 @@ describe("theme tokens", () => {
     expect(isTintId(DEFAULT_TINTS[DEFAULT_THEME_ID])).toBe(true);
   });
 
-  it.each(THEMES.map((theme) => theme.id))(
-    "resolves every tint for %s",
+  it.each(TINT_THEMES.map((theme) => theme.id))(
+    "resolves every tint in both modes for %s",
     (themeId) => {
-      const mode = getTheme(themeId).mode;
+      for (const mode of MODES) {
+        for (const tint of TINTS) {
+          const colors = resolveThemeColors(themeId, tint.id, mode);
 
-      for (const tint of TINTS) {
-        const colors = resolveThemeColors(themeId, tint.id);
+          for (const value of Object.values(colors)) {
+            expect(value).toMatch(HEX_COLOR);
+          }
 
-        for (const value of Object.values(colors)) {
-          expect(value).toMatch(HEX_COLOR);
-        }
+          expect(colors.primary).toBe(getTint(tint.id)[mode]);
+          expect(colors.ring).toBe(colors.primary);
+          expect(
+            contrastRatio(colors.primary, colors.primaryForeground),
+          ).toBeGreaterThanOrEqual(3);
+          expect(
+            contrastRatio(colors.background, colors.foreground),
+          ).toBeGreaterThanOrEqual(4.5);
 
-        expect(colors.primary).toBe(getTint(tint.id)[mode]);
-        expect(colors.ring).toBe(colors.primary);
-        expect(
-          contrastRatio(colors.primary, colors.primaryForeground),
-        ).toBeGreaterThanOrEqual(3);
-        expect(
-          contrastRatio(colors.background, colors.foreground),
-        ).toBeGreaterThanOrEqual(4.5);
+          const cssVariables = toCssVariables(colors);
 
-        const cssVariables = toCssVariables(colors);
-
-        for (const value of Object.values(cssVariables)) {
-          expect(value).toMatch(HEX_COLOR);
+          for (const value of Object.values(cssVariables)) {
+            expect(value).toMatch(HEX_COLOR);
+          }
         }
       }
     },
   );
 
-  it("defaults each theme to its curated tint and maps modes to theme ids", () => {
+  it.each(FIXED_THEMES.map((theme) => theme.id))(
+    "resolves the fixed palette for %s whatever tint and mode are passed",
+    (themeId) => {
+      const colors = resolveThemeColors(themeId);
+      const primary =
+        themeId === "pop-punk" ? getTint("rose").dark : getTint("amber").light;
+
+      expect(resolveThemeColors(themeId, "ocean", "light")).toEqual(colors);
+      expect(resolveThemeColors(themeId, "ocean", "dark")).toEqual(colors);
+      expect(colors.primary).toBe(primary);
+      expect(colors.ring).toBe(colors.primary);
+      expect(
+        contrastRatio(colors.primary, colors.primaryForeground),
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        contrastRatio(colors.background, colors.foreground),
+      ).toBeGreaterThanOrEqual(4.5);
+
+      for (const value of Object.values(colors)) {
+        expect(value).toMatch(HEX_COLOR);
+      }
+    },
+  );
+
+  it("keeps tint, mode and wallpaper as parameters of the themes that declare them", () => {
     expect(DEFAULT_TINTS).toEqual({
-      "basic-light": "sage",
-      "basic-dark": "sage",
-      christmas: "amber",
-      space: "plum",
-      "pop-punk": "rose",
-      hippie: "amber",
+      basic: "sage",
+      dots: "ocean",
+      cracks: "terracotta",
     });
-    expect(getThemeIdForMode("light")).toBe("basic-light");
-    expect(getThemeIdForMode("dark")).toBe("basic-dark");
+    expect(getTheme("pop-punk").tint).toBeNull();
+    expect(getTheme("hippie").tint).toBeNull();
+
+    expect(getTheme("basic").mode).toBeNull();
+    expect(getTheme("dots").mode).toBeNull();
+    expect(getTheme("cracks").mode).toBeNull();
+
+    expect(getTheme("basic").wallpaper).toBe(true);
+    expect(getTheme("dots").wallpaper).toBe(false);
+    expect(getTheme("cracks").wallpaper).toBe(false);
+    expect(getTheme("pop-punk").wallpaper).toBe(false);
+    expect(getTheme("hippie").wallpaper).toBe(false);
+  });
+
+  it("resolves the mode from the theme when it is fixed", () => {
+    expect(resolveThemeMode("basic", "light")).toBe("light");
+    expect(resolveThemeMode("basic", "dark")).toBe("dark");
+    expect(resolveThemeMode("dots", "dark")).toBe("dark");
+    expect(resolveThemeMode("cracks", "light")).toBe("light");
+    expect(resolveThemeMode("pop-punk", "light")).toBe("dark");
+    expect(resolveThemeMode("hippie", "dark")).toBe("light");
+  });
+
+  it("defaults to the light mode", () => {
+    expect(DEFAULT_MODE).toBe("light");
+    expect(resolveThemeColors("basic", "sage")).toEqual(
+      resolveThemeColors("basic", "sage", "light"),
+    );
   });
 
   it("ships ambience themes with their own base colors", () => {
-    const light = resolveThemeColors("basic-light", "sage");
-    const christmas = resolveThemeColors("christmas", "amber");
-    const space = resolveThemeColors("space", "plum");
-    const popPunk = resolveThemeColors("pop-punk", "rose");
-    const hippie = resolveThemeColors("hippie", "amber");
+    const light = resolveThemeColors("basic", "sage", "light");
+    const popPunk = resolveThemeColors("pop-punk");
+    const hippie = resolveThemeColors("hippie");
 
-    expect(getTheme("christmas").mode).toBe("dark");
-    expect(getTheme("christmas").ambience).toBe("snow");
-    expect(getTheme("space").mode).toBe("dark");
-    expect(getTheme("space").ambience).toBe("stars");
     expect(getTheme("pop-punk").mode).toBe("dark");
     expect(getTheme("pop-punk").ambience).toBe("zine");
     expect(getTheme("hippie").mode).toBe("light");
     expect(getTheme("hippie").ambience).toBe("petals");
 
-    expect(christmas.background).not.toBe(light.background);
-    expect(space.background).not.toBe(christmas.background);
-    expect(popPunk.background).not.toBe(christmas.background);
+    expect(popPunk.background).not.toBe(light.background);
     expect(popPunk.background).not.toBe(hippie.background);
     expect(hippie.background).not.toBe(light.background);
     expect(
-      contrastRatio(christmas.background, christmas.foreground),
+      contrastRatio(popPunk.background, popPunk.foreground),
     ).toBeGreaterThanOrEqual(4.5);
     expect(
-      contrastRatio(space.background, space.foreground),
+      contrastRatio(hippie.background, hippie.foreground),
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("reuses the basic bases for the texture themes", () => {
+    expect(getTheme("dots").ambience).toBe("dots");
+    expect(getTheme("cracks").ambience).toBe("cracks");
+
+    for (const mode of MODES) {
+      expect(resolveThemeColors("dots", "ocean", mode)).toEqual(
+        resolveThemeColors("basic", "ocean", mode),
+      );
+      expect(resolveThemeColors("cracks", "terracotta", mode)).toEqual(
+        resolveThemeColors("basic", "terracotta", mode),
+      );
+    }
+  });
+
   it("keeps the light and dark neutral bases distinct", () => {
-    const light = resolveThemeColors("basic-light", "sage");
-    const dark = resolveThemeColors("basic-dark", "sage");
+    const light = resolveThemeColors("basic", "sage", "light");
+    const dark = resolveThemeColors("basic", "sage", "dark");
 
     expect(light.background).not.toBe(dark.background);
     expect(light.foreground).not.toBe(dark.foreground);
@@ -106,8 +166,8 @@ describe("theme tokens", () => {
   });
 
   it("moves accent tokens with the tint without touching neutrals", () => {
-    const sage = resolveThemeColors("basic-light", "sage");
-    const ocean = resolveThemeColors("basic-light", "ocean");
+    const sage = resolveThemeColors("basic", "sage", "light");
+    const ocean = resolveThemeColors("basic", "ocean", "light");
 
     expect(ocean.primary).not.toBe(sage.primary);
     expect(ocean.surface).not.toBe(sage.surface);
@@ -117,11 +177,11 @@ describe("theme tokens", () => {
   });
 
   it("validates theme and tint ids", () => {
-    expect(isThemeId("basic-dark")).toBe(true);
-    expect(isThemeId("christmas")).toBe(true);
-    expect(isThemeId("space")).toBe(true);
+    expect(isThemeId("basic")).toBe(true);
     expect(isThemeId("pop-punk")).toBe(true);
     expect(isThemeId("hippie")).toBe(true);
+    expect(isThemeId("basic-light")).toBe(false);
+    expect(isThemeId("basic-dark")).toBe(false);
     expect(isThemeId("unknown")).toBe(false);
     expect(isTintId("ocean")).toBe(true);
     expect(isTintId("unknown")).toBe(false);

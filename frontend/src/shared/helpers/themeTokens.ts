@@ -2,7 +2,7 @@ import { mixHex, pickContrastColor } from "@/shared/helpers/themeColor";
 
 export type ThemeMode = "light" | "dark";
 
-export type AmbienceId = "snow" | "stars" | "zine" | "petals";
+export type AmbienceId = "zine" | "petals" | "dots" | "cracks";
 
 export type NeutralColors = {
   background: string;
@@ -100,28 +100,6 @@ export const DARK_NEUTRALS = {
   shadow: "#000000",
 } as const satisfies NeutralColors;
 
-export const CHRISTMAS_NEUTRALS = {
-  background: "#0B1712",
-  foreground: "#F3F0E6",
-  card: "#122019",
-  muted: "#17281F",
-  mutedForeground: "#9BAAA0",
-  border: "#22352B",
-  destructive: "#D96A5F",
-  shadow: "#000000",
-} as const satisfies NeutralColors;
-
-export const SPACE_NEUTRALS = {
-  background: "#08080F",
-  foreground: "#EEEEF6",
-  card: "#101019",
-  muted: "#161623",
-  mutedForeground: "#9090A6",
-  border: "#202031",
-  destructive: "#C9796F",
-  shadow: "#000000",
-} as const satisfies NeutralColors;
-
 export const POP_PUNK_NEUTRALS = {
   background: "#0E0C13",
   foreground: "#F6F2F4",
@@ -146,68 +124,67 @@ export const HIPPIE_NEUTRALS = {
 
 type ThemeDefinition = {
   id: string;
-  mode: ThemeMode;
   labelKey: string;
   taglineKey: string;
-  defaultTintId: TintId;
-  neutrals: NeutralColors;
   ambience: AmbienceId | null;
-};
+  wallpaper: boolean;
+} & (
+  | { mode: null; tint: { defaultTintId: TintId }; neutrals: null }
+  | { mode: ThemeMode; tint: null; primary: string; neutrals: NeutralColors }
+);
 
 export const THEMES = [
   {
-    id: "basic-light",
-    mode: "light",
-    labelKey: "theme.modeLight",
-    taglineKey: "theme.lightTagline",
-    defaultTintId: "sage",
-    neutrals: LIGHT_NEUTRALS,
+    id: "basic",
+    mode: null,
+    labelKey: "theme.basic",
+    taglineKey: "theme.basicTagline",
+    tint: { defaultTintId: "sage" },
+    neutrals: null,
     ambience: null,
+    wallpaper: true,
   },
   {
-    id: "basic-dark",
-    mode: "dark",
-    labelKey: "theme.modeDark",
-    taglineKey: "theme.darkTagline",
-    defaultTintId: "sage",
-    neutrals: DARK_NEUTRALS,
-    ambience: null,
+    id: "dots",
+    mode: null,
+    labelKey: "theme.dots",
+    taglineKey: "theme.dotsTagline",
+    tint: { defaultTintId: "ocean" },
+    neutrals: null,
+    ambience: "dots",
+    wallpaper: false,
   },
   {
-    id: "christmas",
-    mode: "dark",
-    labelKey: "theme.christmas",
-    taglineKey: "theme.christmasTagline",
-    defaultTintId: "amber",
-    neutrals: CHRISTMAS_NEUTRALS,
-    ambience: "snow",
-  },
-  {
-    id: "space",
-    mode: "dark",
-    labelKey: "theme.space",
-    taglineKey: "theme.spaceTagline",
-    defaultTintId: "plum",
-    neutrals: SPACE_NEUTRALS,
-    ambience: "stars",
+    id: "cracks",
+    mode: null,
+    labelKey: "theme.cracks",
+    taglineKey: "theme.cracksTagline",
+    tint: { defaultTintId: "terracotta" },
+    neutrals: null,
+    ambience: "cracks",
+    wallpaper: false,
   },
   {
     id: "pop-punk",
     mode: "dark",
     labelKey: "theme.popPunk",
     taglineKey: "theme.popPunkTagline",
-    defaultTintId: "rose",
+    tint: null,
+    primary: "#D397AA",
     neutrals: POP_PUNK_NEUTRALS,
     ambience: "zine",
+    wallpaper: false,
   },
   {
     id: "hippie",
     mode: "light",
     labelKey: "theme.hippie",
     taglineKey: "theme.hippieTagline",
-    defaultTintId: "amber",
+    tint: null,
+    primary: "#A8822F",
     neutrals: HIPPIE_NEUTRALS,
     ambience: "petals",
+    wallpaper: false,
   },
 ] as const satisfies readonly ThemeDefinition[];
 
@@ -215,6 +192,7 @@ export type ThemeId = (typeof THEMES)[number]["id"];
 
 type TintEntry = (typeof TINTS)[number];
 export type ThemeEntry = (typeof THEMES)[number];
+type TintableTheme = Extract<ThemeEntry, { tint: { defaultTintId: TintId } }>;
 
 const TINT_BY_ID = Object.fromEntries(
   TINTS.map((tint) => [tint.id, tint]),
@@ -224,18 +202,26 @@ const THEME_BY_ID = Object.fromEntries(
   THEMES.map((theme) => [theme.id, theme]),
 ) as Record<ThemeId, ThemeEntry>;
 
-export const DEFAULT_THEME_ID: ThemeId = "basic-light";
+const TINTABLE_THEMES = THEMES.filter(
+  (theme): theme is TintableTheme => theme.tint !== null,
+);
+
+export type TintableThemeId = (typeof TINTABLE_THEMES)[number]["id"];
+
+export const DEFAULT_THEME_ID = "basic" satisfies ThemeId;
+
+export const DEFAULT_MODE = "light" satisfies ThemeMode;
 
 export const DEFAULT_TINTS = Object.fromEntries(
-  THEMES.map((theme) => [theme.id, theme.defaultTintId]),
-) as Record<ThemeId, TintId>;
-
-export function getThemeIdForMode(mode: ThemeMode): ThemeId {
-  return mode === "dark" ? "basic-dark" : "basic-light";
-}
+  TINTABLE_THEMES.map((theme) => [theme.id, theme.tint.defaultTintId]),
+) as Record<TintableThemeId, TintId>;
 
 export function getTheme(themeId: ThemeId): ThemeEntry {
   return THEME_BY_ID[themeId];
+}
+
+export function resolveThemeMode(themeId: ThemeId, mode: ThemeMode): ThemeMode {
+  return getTheme(themeId).mode ?? mode;
 }
 
 export function getTint(tintId: TintId): TintEntry {
@@ -252,30 +238,30 @@ export function isTintId(value: unknown): value is TintId {
 
 export function resolveThemeColors(
   themeId: ThemeId,
-  tintId: TintId,
+  tintId?: TintId,
+  mode: ThemeMode = DEFAULT_MODE,
 ): ThemeColors {
   const theme = getTheme(themeId);
-  const tint = getTint(tintId);
-  const primary = tint[theme.mode];
-  const isDark = theme.mode === "dark";
-  const secondary = mixHex(
-    theme.neutrals.background,
-    primary,
-    isDark ? 0.12 : 0.1,
-  );
+  const resolvedMode = theme.mode ?? mode;
+  const isDark = resolvedMode === "dark";
+  const neutrals = theme.neutrals ?? (isDark ? DARK_NEUTRALS : LIGHT_NEUTRALS);
+  const primary = theme.tint
+    ? getTint(tintId ?? theme.tint.defaultTintId)[resolvedMode]
+    : theme.primary;
+  const secondary = mixHex(neutrals.background, primary, isDark ? 0.12 : 0.1);
   const secondaryForeground = mixHex(
-    theme.neutrals.foreground,
+    neutrals.foreground,
     primary,
     isDark ? 0.28 : 0.3,
   );
 
   return {
-    ...theme.neutrals,
-    popover: theme.neutrals.card,
-    popoverForeground: theme.neutrals.foreground,
-    surface: mixHex(theme.neutrals.background, primary, isDark ? 0.2 : 0.14),
+    ...neutrals,
+    popover: neutrals.card,
+    popoverForeground: neutrals.foreground,
+    surface: mixHex(neutrals.background, primary, isDark ? 0.2 : 0.14),
     surfaceForeground: mixHex(
-      theme.neutrals.foreground,
+      neutrals.foreground,
       primary,
       isDark ? 0.35 : 0.42,
     ),
@@ -285,7 +271,7 @@ export function resolveThemeColors(
     secondaryForeground,
     accent: secondary,
     accentForeground: secondaryForeground,
-    input: theme.neutrals.border,
+    input: neutrals.border,
     ring: primary,
   };
 }

@@ -6,6 +6,7 @@ import {
   THEMES,
   TINTS,
   toCssVariables,
+  type ThemeMode,
 } from "@/shared/helpers/themeTokens";
 
 const THEME_CSS = readFileSync(
@@ -45,31 +46,39 @@ function expectBlock(
   }
 }
 
-const AMBIENCE_CASES = THEMES.filter((theme) => theme.ambience).flatMap(
-  (theme) => TINTS.map((tint) => ({ themeId: theme.id, tintId: tint.id })),
+const TINTABLE_THEME_CASES = THEMES.filter((theme) => theme.tint !== null).map(
+  (theme) => theme.id,
 );
 
+const FIXED_THEME_CASES = THEMES.filter((theme) => theme.tint === null).map(
+  (theme) => theme.id,
+);
+
+const MODES: readonly ThemeMode[] = ["light", "dark"];
+
 describe("theme CSS", () => {
-  it.each(TINTS.map((tint) => tint.id))(
+  it.each(TINTABLE_THEME_CASES)(
     "matches the generated base tokens for %s",
-    (tintId) => {
-      expectBlock(
-        `[data-tint="${tintId}"]`,
-        resolveThemeColors("basic-light", tintId),
-      );
-      expectBlock(
-        `.dark[data-tint="${tintId}"]`,
-        resolveThemeColors("basic-dark", tintId),
-      );
+    (themeId) => {
+      for (const mode of MODES) {
+        for (const tint of TINTS) {
+          const selector =
+            mode === "dark"
+              ? `.dark[data-tint="${tint.id}"]`
+              : `[data-tint="${tint.id}"]`;
+
+          expectBlock(selector, resolveThemeColors(themeId, tint.id, mode));
+        }
+      }
     },
   );
 
-  it.each(AMBIENCE_CASES)(
-    "matches the generated tokens for $themeId/$tintId",
-    ({ themeId, tintId }) => {
+  it.each(FIXED_THEME_CASES)(
+    "matches the generated tokens for %s",
+    (themeId) => {
       expectBlock(
-        `[data-theme="${themeId}"][data-tint="${tintId}"]`,
-        resolveThemeColors(themeId, tintId),
+        `:root[data-theme="${themeId}"]`,
+        resolveThemeColors(themeId),
       );
     },
   );
