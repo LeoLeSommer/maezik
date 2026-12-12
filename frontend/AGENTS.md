@@ -149,7 +149,8 @@ widgets/<type>/
   `theme`, `mode`, `tintId`, `tints`, `colors`, `setThemeId`, and `setTint`.
 - Ambiences (textures, floating stickers, previews) are data too:
   `AMBIENCES` in `src/shared/helpers/ambience.ts` maps every `AmbienceId` to
-  its backdrop layers, stickers, icons, and preview/profile decorations.
+  its backdrop layers, stickers, preview-card texture/frame, and
+  preview/profile decorations.
   `ThemeBackdrop`, `ThemeSymbols`, `ThemeCard`, and `ProfileCard` read that
   registry and never branch on a theme id. Adding a theme means a `THEMES`
   entry, an `AMBIENCES` entry, `theme.*` keys in both locales, and its CSS

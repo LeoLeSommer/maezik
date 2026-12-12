@@ -1,29 +1,10 @@
-import {
-  AlignJustify,
-  CircleDot,
-  Grip,
-  MoveHorizontal,
-  Slash,
-  Split,
-  Star,
-  Zap,
-} from "lucide-react";
-import type { ComponentType, CSSProperties } from "react";
-
-import FlowerIcon from "@/shared/components/FlowerIcon";
 import type { HippieSymbolKind } from "@/shared/components/HippieSymbolIcon";
-import PeaceIcon from "@/shared/components/PeaceIcon";
 import type { PopPunkSymbolKind } from "@/shared/components/PopPunkSymbolIcon";
 import { HIPPIE_COLORS } from "@/shared/helpers/hippiePalette";
 import type { HippieSchemeId } from "@/shared/helpers/hippiePalette";
 import { POP_PUNK_COLORS } from "@/shared/helpers/popPunkPalette";
 import type { PopPunkSchemeId } from "@/shared/helpers/popPunkPalette";
 import type { AmbienceId, ThemeColors } from "@/shared/helpers/themeTokens";
-
-export type AmbienceIcon = ComponentType<{
-  className?: string;
-  style?: CSSProperties;
-}>;
 
 type FloatingSymbolBase = {
   left: string;
@@ -74,15 +55,20 @@ export type AmbienceTexture = {
   color: (colors: ThemeColors) => string;
 };
 
+export type AmbiencePreviewCard = {
+  texture: AmbienceTexture;
+  backgroundColor?: (colors: ThemeColors) => string;
+  boxShadow?: string;
+};
+
 export type AmbienceSpec = {
   layers: readonly string[];
   symbols: readonly AmbienceSymbol[];
-  cardIcon: AmbienceIcon;
-  badgeIcon: AmbienceIcon;
   preview: {
     backdrop: (colors: ThemeColors) => string;
     stripe?: AmbienceStripe;
     texture?: AmbienceTexture;
+    card: AmbiencePreviewCard;
     symbols: readonly AmbienceDecoration[];
   };
   profile: {
@@ -920,8 +906,6 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
   zine: {
     layers: ["ambience-cracks", "ambience-cracks-accent", "ambience-grain"],
     symbols: POP_PUNK_SYMBOLS,
-    cardIcon: Zap,
-    badgeIcon: Star,
     preview: {
       backdrop: () =>
         [
@@ -933,6 +917,13 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
       texture: {
         className: "theme-preview-cracks",
         color: () => POP_PUNK_COLORS.pink,
+      },
+      card: {
+        texture: {
+          className: "theme-profile-cracks",
+          color: () => POP_PUNK_COLORS.pink,
+        },
+        boxShadow: `0 0 0 2px ${POP_PUNK_COLORS.pink}`,
       },
       symbols: [
         {
@@ -996,8 +987,6 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
   petals: {
     layers: ["ambience-rays", "ambience-confetti"],
     symbols: HIPPIE_SYMBOLS,
-    cardIcon: FlowerIcon,
-    badgeIcon: PeaceIcon,
     preview: {
       backdrop: () =>
         [
@@ -1006,6 +995,15 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
           `radial-gradient(90% 85% at 50% 108%, ${HIPPIE_COLORS.lime}66, transparent 65%)`,
         ].join(", "),
       stripe: HIPPIE_STRIPE,
+      card: {
+        texture: {
+          className: "theme-profile-dots",
+          color: () => HIPPIE_COLORS.pink,
+        },
+        backgroundColor: () =>
+          `color-mix(in srgb, ${HIPPIE_COLORS.pink} 18%, ${HIPPIE_COLORS.cream})`,
+        boxShadow: `0 0 0 2px ${HIPPIE_COLORS.ink}, 2px 3px 0 ${HIPPIE_COLORS.pink}`,
+      },
       symbols: [
         {
           family: "hippie",
@@ -1074,13 +1072,17 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
   dots: {
     layers: ["ambience-dots"],
     symbols: [],
-    cardIcon: CircleDot,
-    badgeIcon: Grip,
     preview: {
       backdrop: tintBackdrop,
       texture: {
         className: "theme-preview-dots",
         color: (colors) => colors.primary,
+      },
+      card: {
+        texture: {
+          className: "theme-profile-dots",
+          color: (colors) => colors.primary,
+        },
       },
       symbols: [],
     },
@@ -1096,13 +1098,17 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
   stripes: {
     layers: ["ambience-stripes"],
     symbols: [],
-    cardIcon: AlignJustify,
-    badgeIcon: MoveHorizontal,
     preview: {
       backdrop: tintBackdrop,
       texture: {
         className: "theme-preview-stripes",
         color: (colors) => colors.primary,
+      },
+      card: {
+        texture: {
+          className: "theme-profile-stripes",
+          color: (colors) => colors.primary,
+        },
       },
       symbols: [],
     },
@@ -1118,13 +1124,17 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
   cracks: {
     layers: ["ambience-cracks", "ambience-cracks-accent", "ambience-grain"],
     symbols: [],
-    cardIcon: Split,
-    badgeIcon: Slash,
     preview: {
       backdrop: tintBackdrop,
       texture: {
         className: "theme-preview-cracks",
         color: (colors) => colors.primary,
+      },
+      card: {
+        texture: {
+          className: "theme-profile-cracks",
+          color: (colors) => colors.primary,
+        },
       },
       symbols: [],
     },

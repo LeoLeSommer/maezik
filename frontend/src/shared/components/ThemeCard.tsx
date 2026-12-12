@@ -8,7 +8,6 @@ import PopPunkSymbolIcon from "@/shared/components/PopPunkSymbolIcon";
 import { AMBIENCES, tintBackdrop } from "@/shared/helpers/ambience";
 import { HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
 import { POP_PUNK_SCHEMES } from "@/shared/helpers/popPunkPalette";
-import { pickContrastColor } from "@/shared/helpers/themeColor";
 import {
   resolveThemeColors,
   type ThemeEntry,
@@ -34,8 +33,6 @@ export default function ThemeCard({
   const { t } = useTranslation();
   const colors = resolveThemeColors(theme.id, tintId, mode);
   const spec = theme.ambience ? AMBIENCES[theme.ambience] : null;
-  const CardIcon = spec?.cardIcon ?? null;
-  const BadgeIcon = spec?.badgeIcon ?? null;
 
   return (
     <button
@@ -96,28 +93,27 @@ export default function ThemeCard({
 
         <span className="relative z-10 my-auto flex w-full flex-col gap-2">
           <span
-            className="flex items-center gap-2 rounded-lg p-2.5 shadow-sm"
-            style={{ backgroundColor: colors.card }}
+            className="relative flex items-center gap-2 overflow-hidden rounded-xl p-2.5 shadow-sm"
+            style={{
+              backgroundColor:
+                spec?.preview.card.backgroundColor?.(colors) ?? colors.card,
+              boxShadow: spec?.preview.card.boxShadow,
+            }}
           >
-            {theme.ambience ? (
+            {spec ? (
               <span
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-                style={{ backgroundColor: colors.primary }}
-              >
-                {CardIcon ? (
-                  <CardIcon
-                    className="size-3.5"
-                    style={{ color: pickContrastColor(colors.primary) }}
-                  />
-                ) : null}
-              </span>
-            ) : (
-              <span
-                className="h-5 w-5 shrink-0 rounded-full"
-                style={{ backgroundColor: colors.primary }}
+                aria-hidden
+                className={`${spec.preview.card.texture.className} z-0`}
+                style={{ color: spec.preview.card.texture.color(colors) }}
               />
-            )}
-            <span className="flex flex-1 flex-col gap-1">
+            ) : null}
+
+            <span
+              className="relative z-10 h-5 w-5 shrink-0 rounded-full"
+              style={{ backgroundColor: colors.primary }}
+            />
+
+            <span className="relative z-10 flex flex-1 flex-col gap-1">
               <span
                 className="h-1.5 w-3/4 rounded-full opacity-80"
                 style={{ backgroundColor: colors.foreground }}
@@ -138,15 +134,6 @@ export default function ThemeCard({
             </span>
           )}
         </span>
-
-        {theme.ambience ? (
-          <span
-            aria-hidden
-            className="absolute top-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-sm"
-          >
-            {BadgeIcon ? <BadgeIcon className="size-3.5" /> : null}
-          </span>
-        ) : null}
       </span>
 
       <span className="flex items-center justify-between gap-1 px-1">
