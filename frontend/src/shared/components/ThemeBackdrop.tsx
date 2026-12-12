@@ -3,7 +3,6 @@
 import ThemeSymbols from "@/shared/components/ThemeSymbols";
 import { AMBIENCES } from "@/shared/helpers/ambience";
 import useHydrated from "@/shared/hooks/useHydrated";
-import useReducedMotion from "@/shared/hooks/useReducedMotion";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
@@ -15,12 +14,11 @@ export default function ThemeBackdrop({
   contained = false,
 }: ThemeBackdropProps) {
   const hydrated = useHydrated();
-  const reducedMotion = useReducedMotion();
   const width = useViewportWidth();
   const { theme } = useTheme();
   const ambience = theme.ambience;
 
-  if (!hydrated || reducedMotion || !ambience) {
+  if (!hydrated || !ambience) {
     return null;
   }
 

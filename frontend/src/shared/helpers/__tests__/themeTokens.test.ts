@@ -86,6 +86,7 @@ describe("theme tokens", () => {
     expect(DEFAULT_TINTS).toEqual({
       basic: "sage",
       dots: "ocean",
+      stripes: "plum",
       cracks: "terracotta",
     });
     expect(getTheme("pop-punk").tint).toBeNull();
@@ -93,10 +94,12 @@ describe("theme tokens", () => {
 
     expect(getTheme("basic").mode).toBeNull();
     expect(getTheme("dots").mode).toBeNull();
+    expect(getTheme("stripes").mode).toBeNull();
     expect(getTheme("cracks").mode).toBeNull();
 
     expect(getTheme("basic").wallpaper).toBe(true);
     expect(getTheme("dots").wallpaper).toBe(false);
+    expect(getTheme("stripes").wallpaper).toBe(false);
     expect(getTheme("cracks").wallpaper).toBe(false);
     expect(getTheme("pop-punk").wallpaper).toBe(false);
     expect(getTheme("hippie").wallpaper).toBe(false);
@@ -106,6 +109,7 @@ describe("theme tokens", () => {
     expect(resolveThemeMode("basic", "light")).toBe("light");
     expect(resolveThemeMode("basic", "dark")).toBe("dark");
     expect(resolveThemeMode("dots", "dark")).toBe("dark");
+    expect(resolveThemeMode("stripes", "dark")).toBe("dark");
     expect(resolveThemeMode("cracks", "light")).toBe("light");
     expect(resolveThemeMode("pop-punk", "light")).toBe("dark");
     expect(resolveThemeMode("hippie", "dark")).toBe("light");
@@ -141,11 +145,15 @@ describe("theme tokens", () => {
 
   it("reuses the basic bases for the texture themes", () => {
     expect(getTheme("dots").ambience).toBe("dots");
+    expect(getTheme("stripes").ambience).toBe("stripes");
     expect(getTheme("cracks").ambience).toBe("cracks");
 
     for (const mode of MODES) {
       expect(resolveThemeColors("dots", "ocean", mode)).toEqual(
         resolveThemeColors("basic", "ocean", mode),
+      );
+      expect(resolveThemeColors("stripes", "plum", mode)).toEqual(
+        resolveThemeColors("basic", "plum", mode),
       );
       expect(resolveThemeColors("cracks", "terracotta", mode)).toEqual(
         resolveThemeColors("basic", "terracotta", mode),

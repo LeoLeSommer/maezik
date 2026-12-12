@@ -1,4 +1,13 @@
-import { CircleDot, Grip, Slash, Split, Star, Zap } from "lucide-react";
+import {
+  AlignJustify,
+  CircleDot,
+  Grip,
+  MoveHorizontal,
+  Slash,
+  Split,
+  Star,
+  Zap,
+} from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
 
 import FlowerIcon from "@/shared/components/FlowerIcon";
@@ -1079,6 +1088,28 @@ export const AMBIENCES: Record<AmbienceId, AmbienceSpec> = {
       stripe: false,
       texture: {
         className: "theme-profile-dots",
+        color: (colors) => colors.primary,
+      },
+      symbols: [],
+    },
+  },
+  stripes: {
+    layers: ["ambience-stripes"],
+    symbols: [],
+    cardIcon: AlignJustify,
+    badgeIcon: MoveHorizontal,
+    preview: {
+      backdrop: tintBackdrop,
+      texture: {
+        className: "theme-preview-stripes",
+        color: (colors) => colors.primary,
+      },
+      symbols: [],
+    },
+    profile: {
+      stripe: false,
+      texture: {
+        className: "theme-profile-stripes",
         color: (colors) => colors.primary,
       },
       symbols: [],

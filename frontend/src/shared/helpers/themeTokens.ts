@@ -2,7 +2,7 @@ import { mixHex, pickContrastColor } from "@/shared/helpers/themeColor";
 
 export type ThemeMode = "light" | "dark";
 
-export type AmbienceId = "zine" | "petals" | "dots" | "cracks";
+export type AmbienceId = "zine" | "petals" | "dots" | "stripes" | "cracks";
 
 export type NeutralColors = {
   background: string;
@@ -152,6 +152,16 @@ export const THEMES = [
     tint: { defaultTintId: "ocean" },
     neutrals: null,
     ambience: "dots",
+    wallpaper: false,
+  },
+  {
+    id: "stripes",
+    mode: null,
+    labelKey: "theme.stripes",
+    taglineKey: "theme.stripesTagline",
+    tint: { defaultTintId: "plum" },
+    neutrals: null,
+    ambience: "stripes",
     wallpaper: false,
   },
   {

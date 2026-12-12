@@ -436,6 +436,20 @@
     );
 }
 
+[data-theme="stripes"] {
+  --theme-backdrop:
+    radial-gradient(
+      62% 56% at 6% 0%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      54% 48% at 98% 96%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 64%
+    );
+}
+
 [data-theme="cracks"] {
   --cracks-ink: var(--primary);
   --cracks-ink-opacity: 0.22;
@@ -950,11 +964,15 @@
   color: var(--hippie-ink);
 }
 
-/* Dots and cracks surfaces: one tint-driven texture, no frames or offset shadows. */
+/* Dots, stripes and cracks surfaces: one tint-driven texture, no frames or offset shadows. */
 [data-theme="dots"] .theme-card,
 [data-theme="dots"] .theme-profile,
 [data-theme="dots"] .theme-slot,
 [data-theme="dots"] .theme-placeholder,
+[data-theme="stripes"] .theme-card,
+[data-theme="stripes"] .theme-profile,
+[data-theme="stripes"] .theme-slot,
+[data-theme="stripes"] .theme-placeholder,
 [data-theme="cracks"] .theme-card,
 [data-theme="cracks"] .theme-profile,
 [data-theme="cracks"] .theme-slot,
@@ -976,6 +994,21 @@
   background-size: 16px 16px;
   opacity: 0.28;
   mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
+}
+
+[data-theme="stripes"] .theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--card-accent) 0 5px,
+    color-mix(in srgb, var(--card-accent) 40%, transparent) 5px 14px
+  );
+  mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
+  opacity: 0.28;
 }
 
 [data-theme="cracks"] .theme-card::before {
@@ -1059,6 +1092,41 @@
     9px 9px;
 }
 
+.ambience-stripes {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--foreground) 10%, transparent) 25%,
+    transparent 25% 50%,
+    color-mix(in srgb, var(--foreground) 10%, transparent) 50% 75%,
+    transparent 75%
+  );
+  background-size: 48px 48px;
+}
+
+.ambience-stripes::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -192px;
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 20%, transparent) 25%,
+    color-mix(in srgb, var(--primary) 8%, transparent) 25% 50%,
+    color-mix(in srgb, var(--primary) 20%, transparent) 50% 75%,
+    color-mix(in srgb, var(--primary) 8%, transparent) 75%
+  );
+  background-size: 192px 192px;
+  will-change: transform;
+  animation: theme-stripes-slide 24s linear infinite;
+}
+
+@keyframes theme-stripes-slide {
+  to {
+    transform: translate3d(192px, 0, 0);
+  }
+}
+
 .ambience-cracks {
   position: absolute;
   inset: 0;
@@ -1098,6 +1166,17 @@
   opacity: 0.5;
 }
 
+.theme-preview-stripes {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    currentColor 0 4px,
+    transparent 4px 12px
+  );
+  opacity: 0.5;
+}
+
 .theme-preview-cracks {
   position: absolute;
   inset: 0;
@@ -1117,6 +1196,19 @@
     transparent 2.1px
   );
   background-size: 16px 16px;
+  mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.theme-profile-stripes {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    currentColor 0 5px,
+    transparent 5px 16px
+  );
   mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
   opacity: 0.28;
   pointer-events: none;
@@ -1326,6 +1418,10 @@
   .theme-pop-drift,
   .theme-pop-tilt,
   .theme-pop-pulse {
+    animation: none;
+  }
+
+  .ambience-stripes::before {
     animation: none;
   }
 }
