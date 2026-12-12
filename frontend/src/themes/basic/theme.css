@@ -1,0 +1,31 @@
+/* Theme: basic
+ * Mode: free · Palette: tinted · Ambience: none
+ * Sections: 2 backdrop */
+
+[data-theme="basic"] {
+  --theme-backdrop:
+    radial-gradient(
+      110% 75% at 8% -8%,
+      color-mix(in srgb, var(--primary) 14%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      85% 70% at 100% 106%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 65%
+    );
+}
+
+.dark[data-theme="basic"] {
+  --theme-backdrop:
+    radial-gradient(
+      100% 80% at 15% -10%,
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      80% 70% at 92% 105%,
+      color-mix(in srgb, var(--primary) 12%, transparent),
+      transparent 65%
+    );
+}

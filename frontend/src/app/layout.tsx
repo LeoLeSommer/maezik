@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import Providers from "@/shared/components/Providers";
-import { DEFAULT_TINTS, THEMES } from "@/shared/helpers/themeTokens";
+import { DEFAULT_TINTS, THEMES } from "@/themes/themeTokens";
 
 import "./globals.css";
 

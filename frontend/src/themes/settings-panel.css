@@ -1,0 +1,60 @@
+/* Settings panel: neutral black & white surface, outside the app theme. */
+
+.settings-panel {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0b0b0c;
+  --card: #ffffff;
+  --card-foreground: #0b0b0c;
+  --popover: #ffffff;
+  --popover-foreground: #0b0b0c;
+  --primary: #0b0b0c;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #0b0b0c;
+  --muted: #f4f4f5;
+  --muted-foreground: #6e6e73;
+  --accent: #f4f4f5;
+  --accent-foreground: #0b0b0c;
+  --destructive: #0b0b0c;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #0b0b0c;
+  --surface: #f4f4f5;
+  --surface-foreground: #0b0b0c;
+  --card-accent: var(--primary);
+}
+
+/* Keep the theme hooks reused by ThemePickerCard neutral inside the panel. */
+.settings-panel .theme-option {
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.settings-panel .theme-option[aria-pressed="true"] {
+  background-color: var(--surface);
+  box-shadow: none;
+}
+
+.settings-panel .theme-option[aria-pressed="true"] .text-primary {
+  color: var(--foreground);
+}
+
+@keyframes settings-panel-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.settings-panel-aside {
+  animation: settings-panel-in 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-panel-aside {
+    animation: none;
+  }
+}

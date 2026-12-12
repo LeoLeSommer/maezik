@@ -1,0 +1,32 @@
+/* Theme: stripes
+ * Mode: free · Palette: tinted · Ambience: stripes
+ * Sections: 2 backdrop · 4 surfaces */
+
+[data-theme="stripes"] {
+  --theme-backdrop:
+    radial-gradient(
+      62% 56% at 6% 0%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      54% 48% at 98% 96%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 64%
+    );
+}
+
+[data-theme="stripes"] .theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--card-accent) 0 5px,
+    color-mix(in srgb, var(--card-accent) 40%, transparent) 5px 14px
+  );
+  mask-image: radial-gradient(circle at 100% 100%, #000 0%, transparent 70%);
+  opacity: 0.28;
+}

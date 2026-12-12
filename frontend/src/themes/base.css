@@ -1,0 +1,103 @@
+/* Theme foundations: default palette, shared contract, and app-level surfaces. */
+
+:root {
+  --radius: 0.625rem;
+
+  /* Ambience textures, shared by every theme that uses them. */
+  --texture-cracks: url("/textures/pop-punk-cracks.png");
+  --texture-cracks-fine: url("/textures/pop-punk-cracks-fine.png");
+
+  /* Default palette (sage). Tints override it through data-tint. */
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #5b7f6b;
+  --primary-foreground: #f7f6f2;
+  --secondary: #e7eae5;
+  --secondary-foreground: #354440;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #e7eae5;
+  --accent-foreground: #354440;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #5b7f6b;
+  --surface: #e1e5df;
+  --surface-foreground: #3b4e48;
+
+  --theme-backdrop:
+    radial-gradient(
+      110% 80% at 12% -10%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 75% at 100% 108%,
+      color-mix(in srgb, var(--primary) 12%, transparent),
+      transparent 66%
+    );
+}
+
+.dark {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #8fb49c;
+  --primary-foreground: #14191b;
+  --secondary: #232c2a;
+  --secondary-foreground: #d6e0d5;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #232c2a;
+  --accent-foreground: #d6e0d5;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #8fb49c;
+  --surface: #2d3835;
+  --surface-foreground: #cfdccf;
+}
+
+/*
+ * Theme contract: every themed surface may rely on these defaults.
+ * Fixed-palette themes override them in their own theme.css.
+ */
+.theme-card,
+.theme-profile,
+.theme-slot,
+.theme-placeholder {
+  --card-accent: var(--primary);
+}
+
+.app-backdrop {
+  background-color: var(--background);
+  background-image: var(--theme-backdrop);
+}
+
+.theme-wallpaper {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}

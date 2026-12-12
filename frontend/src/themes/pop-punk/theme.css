@@ -1,0 +1,302 @@
+/* Theme: pop-punk
+ * Mode: forced dark · Palette: fixed · Ambience: zine
+ * Sections: 1 tokens · 2 backdrop · 3 accent palette · 4 surfaces · 5 motion */
+
+/* 1. Tokens */
+:root[data-theme="pop-punk"] {
+  --background: #0e0c13;
+  --foreground: #f6f2f4;
+  --card: #17141d;
+  --card-foreground: #f6f2f4;
+  --popover: #17141d;
+  --popover-foreground: #f6f2f4;
+  --primary: #d397aa;
+  --primary-foreground: #14191b;
+  --secondary: #261d25;
+  --secondary-foreground: #ecd9df;
+  --muted: #221e2a;
+  --muted-foreground: #a49dae;
+  --accent: #261d25;
+  --accent-foreground: #ecd9df;
+  --destructive: #ff4d5e;
+  --border: #2e2938;
+  --input: #2e2938;
+  --ring: #d397aa;
+  --surface: #352831;
+  --surface-foreground: #ead2da;
+}
+
+/* 2. Backdrop */
+[data-theme="pop-punk"] {
+  --theme-backdrop:
+    radial-gradient(60% 54% at 4% 0%, #ff2d8a52, transparent 62%),
+    radial-gradient(54% 48% at 98% 6%, #6e3bd940, transparent 64%),
+    radial-gradient(50% 46% at 96% 98%, #f02e2e2e, transparent 66%),
+    radial-gradient(54% 48% at 0% 96%, #6e3bd933, transparent 66%);
+}
+
+/* 3. Accent palette */
+[data-theme="pop-punk"] {
+  --pop-ink: #0f0d14;
+  --pop-paper: #ffffff;
+  --pop-pink: #ff2d8a;
+  --cracks-ink: #ffffff;
+  --cracks-ink-opacity: 0.16;
+  --cracks-accent: var(--pop-pink);
+  --cracks-accent-opacity: 0.4;
+}
+
+[data-theme="pop-punk"] .theme-card,
+[data-theme="pop-punk"] .theme-profile,
+[data-theme="pop-punk"] .theme-slot,
+[data-theme="pop-punk"] .theme-placeholder {
+  --card-accent: #ff2d8a;
+}
+
+[data-theme="pop-punk"] [data-accent="0"] {
+  --card-accent: #ff2d8a;
+}
+
+[data-theme="pop-punk"] [data-accent="1"] {
+  --card-accent: #ffe600;
+}
+
+[data-theme="pop-punk"] [data-accent="2"] {
+  --card-accent: #f02e2e;
+}
+
+[data-theme="pop-punk"] [data-accent="3"] {
+  --card-accent: #ffffff;
+}
+
+[data-theme="pop-punk"] [data-accent="4"] {
+  --card-accent: #9a97ad;
+}
+
+[data-theme="pop-punk"] [data-accent="5"] {
+  --card-accent: #6e3bd9;
+}
+
+/* 4. Surfaces */
+[data-theme="pop-punk"] .theme-card {
+  background-color: var(--card);
+}
+
+[data-theme="pop-punk"] .theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--card-accent);
+  mask-image: var(--texture-cracks);
+  mask-size: 900px 900px;
+  mask-position: 24px 16px;
+  opacity: 0.3;
+}
+
+[data-theme="pop-punk"] .theme-card-body {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px var(--card-accent);
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+[data-theme="pop-punk"] .theme-card-body-active {
+  box-shadow: 0 0 0 4px var(--pop-paper);
+}
+
+[data-theme="pop-punk"] .theme-card-active {
+  border-color: transparent;
+}
+
+[data-theme="pop-punk"] .theme-card-body-lifted {
+  box-shadow:
+    0 0 0 3px var(--card-accent),
+    0 0 0 7px var(--pop-paper);
+}
+
+@media (hover: hover) {
+  [data-theme="pop-punk"]
+    .theme-card:hover
+    .theme-card-body:not(.theme-card-body-active) {
+    transform: translate(-1px, -2px);
+  }
+}
+
+[data-theme="pop-punk"] .theme-profile {
+  background-color: var(--card);
+  box-shadow: 0 0 0 3px var(--pop-pink);
+}
+
+[data-theme="pop-punk"] .theme-profile-surface {
+  background-color: color-mix(in srgb, var(--pop-pink) 16%, var(--card));
+}
+
+[data-theme="pop-punk"] .theme-profile-stripe {
+  background-color: var(--pop-paper);
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--pop-ink) 25%,
+      transparent 25% 75%,
+      var(--pop-ink) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--pop-ink) 25%,
+      transparent 25% 75%,
+      var(--pop-ink) 75%
+    );
+  background-size: 12px 12px;
+  background-position:
+    0 0,
+    6px 6px;
+}
+
+[data-theme="pop-punk"] .theme-avatar {
+  border-color: var(--pop-paper);
+  background-color: var(--pop-pink);
+}
+
+[data-theme="pop-punk"] .theme-avatar .text-primary-foreground {
+  color: var(--pop-ink);
+}
+
+[data-theme="pop-punk"] .theme-icon {
+  background-color: color-mix(in srgb, var(--card-accent) 24%, var(--card));
+  box-shadow: 0 0 0 3px var(--card-accent);
+}
+
+[data-theme="pop-punk"] .theme-slot {
+  --card-accent: var(--pop-pink);
+  border: 3px dashed var(--pop-paper);
+  background-color: color-mix(in srgb, var(--pop-pink) 18%, transparent);
+}
+
+[data-theme="pop-punk"] .theme-slot:hover {
+  background-color: color-mix(in srgb, var(--pop-pink) 32%, transparent);
+}
+
+[data-theme="pop-punk"] .theme-slot-face {
+  background-color: var(--pop-pink);
+  color: var(--pop-ink);
+  box-shadow: 0 0 0 3px var(--pop-paper);
+}
+
+[data-theme="pop-punk"] .theme-placeholder {
+  --card-accent: var(--pop-pink);
+  border: 3px dashed var(--pop-pink);
+  background-color: color-mix(in srgb, var(--pop-pink) 26%, transparent);
+}
+
+[data-theme="pop-punk"] .theme-toolbar {
+  background-color: var(--card);
+  box-shadow: inset 0 0 0 3px var(--pop-paper);
+}
+
+[data-theme="pop-punk"] .theme-toolbar [data-slot="button"]:hover,
+[data-theme="pop-punk"] .theme-toolbar [data-slot="toggle-group-item"]:hover {
+  background-color: var(--pop-pink);
+  color: var(--pop-ink);
+}
+
+[data-theme="pop-punk"] .theme-option {
+  border: 3px solid var(--pop-paper);
+}
+
+[data-theme="pop-punk"] .theme-option[aria-pressed="true"] {
+  background-color: var(--pop-pink);
+}
+
+/* 5. Motion */
+.theme-pop-drift {
+  animation:
+    theme-pop-drift var(--duration, 22s) ease-in-out var(--delay, 0s) infinite,
+    theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
+      backwards;
+}
+
+.theme-pop-tilt {
+  animation:
+    theme-pop-tilt var(--duration, 22s) ease-in-out var(--delay, 0s) infinite,
+    theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
+      backwards;
+}
+
+.theme-pop-pulse {
+  animation:
+    theme-pop-pulse var(--duration, 9s) ease-in-out var(--delay, 0s) infinite,
+    theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
+      backwards;
+}
+
+@keyframes theme-pop-pop {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-30deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes theme-pop-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(
+        calc(var(--amp, 12px) * 0.5),
+        calc(var(--amp, 12px) * -0.6),
+        0
+      )
+      rotate(3deg);
+  }
+  50% {
+    transform: translate3d(
+        calc(var(--amp, 12px) * -0.3),
+        calc(var(--amp, 12px) * -1),
+        0
+      )
+      rotate(-2deg);
+  }
+  75% {
+    transform: translate3d(
+        calc(var(--amp, 12px) * -0.6),
+        calc(var(--amp, 12px) * -0.3),
+        0
+      )
+      rotate(2deg);
+  }
+}
+
+@keyframes theme-pop-tilt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-8deg);
+  }
+  50% {
+    transform: translate3d(0, calc(var(--amp, 12px) * -0.5), 0) rotate(8deg);
+  }
+}
+
+@keyframes theme-pop-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-pop-drift,
+  .theme-pop-tilt,
+  .theme-pop-pulse {
+    animation: none;
+  }
+}

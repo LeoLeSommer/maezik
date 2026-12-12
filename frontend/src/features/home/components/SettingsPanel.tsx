@@ -1,19 +1,21 @@
 "use client";
 
 import { Check, Monitor, Moon, Pencil, Smartphone, Sun, X } from "lucide-react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import WallpaperPicker from "@/features/home/components/WallpaperPicker";
 import { GRID_BREAKPOINT } from "@/features/home/helpers/gridLayout";
 import ButtonGroup from "@/shared/components/ButtonGroup";
-import ThemeCard from "@/shared/components/ThemeCard";
-import TintSwatch from "@/shared/components/TintSwatch";
+import ThemePickerCard from "@/shared/components/theme/ThemePickerCard";
+import TintSwatch from "@/shared/components/theme/TintSwatch";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
-import { THEMES, TINTS } from "@/shared/helpers/themeTokens";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
+import { THEMES, TINTS } from "@/themes/themeTokens";
+import { preloadThemeUis } from "@/themes/themeUi";
 
 export const SETTINGS_PANEL_WIDTH = 360;
 
@@ -39,6 +41,12 @@ export default function SettingsPanel({
   const showDeviceControl = viewportWidth >= GRID_BREAKPOINT;
   const showToggle =
     !open || viewportWidth >= SETTINGS_PANEL_WIDTH + FAB_PANEL_CLEARANCE;
+
+  useEffect(() => {
+    if (open) {
+      preloadThemeUis();
+    }
+  }, [open]);
 
   return (
     <div className="settings-panel">
@@ -131,7 +139,7 @@ export default function SettingsPanel({
 
               <div className="grid grid-cols-2 gap-3">
                 {THEMES.map((entry) => (
-                  <ThemeCard
+                  <ThemePickerCard
                     key={entry.id}
                     mode={preferredMode}
                     onPress={() => setThemeId(entry.id)}

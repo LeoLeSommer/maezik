@@ -19,6 +19,7 @@ const customJestConfig = {
     "src/features/**/services/**/*.ts",
     "src/features/**/schema.ts",
     "src/shared/services/**/*.ts",
+    "src/themes/**/*.ts",
     "!src/**/*.types.ts",
     "!src/**/__tests__/**",
   ],

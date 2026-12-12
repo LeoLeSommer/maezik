@@ -1,0 +1,234 @@
+/*
+ * Tint palettes, applied through data-tint on <html>.
+ * Sage is the default palette and lives in base.css.
+ */
+
+[data-tint="ocean"] {
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #4c7d9e;
+  --primary-foreground: #f7f6f2;
+  --secondary: #e6eaea;
+  --secondary-foreground: #304350;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #e6eaea;
+  --accent-foreground: #304350;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #4c7d9e;
+  --surface: #dfe5e6;
+  --surface-foreground: #354d5d;
+}
+
+.dark[data-tint="ocean"] {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #7fb3d1;
+  --primary-foreground: #14191b;
+  --secondary: #212b31;
+  --secondary-foreground: #d2e0e4;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #212b31;
+  --accent-foreground: #d2e0e4;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #7fb3d1;
+  --surface: #29383f;
+  --surface-foreground: #cadbe2;
+}
+
+[data-tint="plum"] {
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #7d6399;
+  --primary-foreground: #f7f6f2;
+  --secondary: #ebe7e9;
+  --secondary-foreground: #3f3b4e;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #ebe7e9;
+  --accent-foreground: #3f3b4e;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #7d6399;
+  --surface: #e6e1e6;
+  --surface-foreground: #49425b;
+}
+
+.dark[data-tint="plum"] {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #b49bd0;
+  --primary-foreground: #14191b;
+  --secondary: #272931;
+  --secondary-foreground: #e1d9e3;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #272931;
+  --accent-foreground: #e1d9e3;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #b49bd0;
+  --surface: #34333f;
+  --surface-foreground: #dcd3e2;
+}
+
+[data-tint="terracotta"] {
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #b0674a;
+  --primary-foreground: #14191b;
+  --secondary: #f0e8e1;
+  --secondary-foreground: #4e3c36;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #f0e8e1;
+  --accent-foreground: #4e3c36;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #b0674a;
+  --surface: #ede2da;
+  --surface-foreground: #5f443a;
+}
+
+.dark[data-tint="terracotta"] {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #d89b7e;
+  --primary-foreground: #14191b;
+  --secondary: #2c2927;
+  --secondary-foreground: #ebd9cc;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #2c2927;
+  --accent-foreground: #ebd9cc;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #d89b7e;
+  --surface: #3b332f;
+  --surface-foreground: #e9d3c5;
+}
+
+[data-tint="amber"] {
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #a8822f;
+  --primary-foreground: #14191b;
+  --secondary: #efeadf;
+  --secondary-foreground: #4c442e;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #efeadf;
+  --accent-foreground: #4c442e;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #a8822f;
+  --surface: #ece6d7;
+  --surface-foreground: #5b4f2e;
+}
+
+.dark[data-tint="amber"] {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #d9b45e;
+  --primary-foreground: #14191b;
+  --secondary: #2c2c23;
+  --secondary-foreground: #ebe0c4;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #2c2c23;
+  --accent-foreground: #ebe0c4;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #d9b45e;
+  --surface: #3b3828;
+  --surface-foreground: #e9dcba;
+}
+
+[data-tint="rose"] {
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #a95c74;
+  --primary-foreground: #f7f6f2;
+  --secondary: #efe7e5;
+  --secondary-foreground: #4c3943;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #efe7e5;
+  --accent-foreground: #4c3943;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #a95c74;
+  --surface: #ece0e0;
+  --surface-foreground: #5c3f4b;
+}
+
+.dark[data-tint="rose"] {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #d397aa;
+  --primary-foreground: #14191b;
+  --secondary: #2b282c;
+  --secondary-foreground: #e9d8d9;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #2b282c;
+  --accent-foreground: #e9d8d9;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #d397aa;
+  --surface: #3a3238;
+  --surface-foreground: #e7d2d4;
+}

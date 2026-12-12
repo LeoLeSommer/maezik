@@ -5,13 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProfileData } from "@/features/home/helpers/profile";
-import HippieSymbolIcon from "@/shared/components/HippieSymbolIcon";
-import PopPunkSymbolIcon from "@/shared/components/PopPunkSymbolIcon";
-import { AMBIENCES } from "@/shared/helpers/ambience";
-import { HIPPIE_SCHEMES } from "@/shared/helpers/hippiePalette";
-import { POP_PUNK_SCHEMES } from "@/shared/helpers/popPunkPalette";
+import ThemeProfileDecoration from "@/shared/components/theme/ThemeProfileDecoration";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
-import useTheme from "@/shared/hooks/useTheme";
 
 const DESCRIPTION_MIN_HEIGHT = 20;
 const DESCRIPTION_MAX_HEIGHT = 80;
@@ -31,8 +26,6 @@ export default function ProfileCard({
   onPickAvatar,
 }: ProfileCardProps) {
   const { t } = useTranslation();
-  const { theme, colors } = useTheme();
-  const spec = theme.ambience ? AMBIENCES[theme.ambience] : null;
   const { url: avatarUrl } = useMediaUrl(profile.avatar?.uri);
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -106,38 +99,7 @@ export default function ProfileCard({
     <div className="relative w-full">
       <div className="theme-profile aspect-square w-full rounded-3xl bg-card shadow-md">
         <div className="theme-profile-surface relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-surface">
-          {spec?.profile.texture ? (
-            <span
-              aria-hidden
-              className={spec.profile.texture.className}
-              style={{ color: spec.profile.texture.color(colors) }}
-            />
-          ) : null}
-          {spec?.profile.symbols.map((symbol) =>
-            symbol.family === "popPunk" ? (
-              <PopPunkSymbolIcon
-                aria-hidden
-                className={symbol.className}
-                key={`${symbol.family}-${symbol.kind}-${symbol.className}`}
-                kind={symbol.kind}
-                palette={POP_PUNK_SCHEMES[symbol.scheme]}
-              />
-            ) : (
-              <HippieSymbolIcon
-                aria-hidden
-                className={symbol.className}
-                key={`${symbol.family}-${symbol.kind}-${symbol.className}`}
-                kind={symbol.kind}
-                palette={HIPPIE_SCHEMES[symbol.scheme]}
-              />
-            ),
-          )}
-          {spec?.profile.stripe ? (
-            <span
-              aria-hidden
-              className="theme-profile-stripe pointer-events-none absolute inset-x-0 bottom-0 h-3"
-            />
-          ) : null}
+          <ThemeProfileDecoration />
           <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6">
             {editing ? (
               <button

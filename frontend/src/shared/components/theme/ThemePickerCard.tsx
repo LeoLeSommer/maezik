@@ -1,0 +1,89 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
+import {
+  resolveThemeColors,
+  type ThemeEntry,
+  type ThemeMode,
+  type TintId,
+} from "@/themes/themeTokens";
+import { useThemeUi } from "@/themes/themeUi";
+
+export type ThemePickerCardProps = {
+  theme: ThemeEntry;
+  tintId?: TintId;
+  mode: ThemeMode;
+  selected: boolean;
+  onPress: () => void;
+};
+
+export default function ThemePickerCard({
+  theme,
+  tintId,
+  mode,
+  selected,
+  onPress,
+}: ThemePickerCardProps) {
+  const { t } = useTranslation();
+  const colors = resolveThemeColors(theme.id, tintId, mode);
+  const ui = useThemeUi(theme.id);
+  const Preview = ui?.Preview;
+
+  return (
+    <button
+      aria-label={t(theme.labelKey)}
+      aria-pressed={selected}
+      className={`theme-option flex w-full flex-col gap-2 rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
+        selected
+          ? "border-ring bg-surface"
+          : "border-border bg-background hover:bg-muted"
+      }`}
+      onClick={onPress}
+      type="button"
+    >
+      <span className="relative flex h-28 overflow-hidden rounded-xl px-3">
+        {Preview ? (
+          <Preview
+            colors={colors}
+            mode={mode}
+            themeId={theme.id}
+            tintId={tintId}
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="my-auto h-16 w-full animate-pulse rounded-xl"
+            style={{ backgroundColor: colors.card }}
+          />
+        )}
+      </span>
+
+      <span className="flex items-center justify-between gap-1 px-1">
+        <span className="flex min-w-0 flex-col">
+          <span
+            className={`truncate text-sm font-semibold ${
+              selected ? "text-primary" : "text-foreground"
+            }`}
+          >
+            {t(theme.labelKey)}
+          </span>
+          <span className="truncate text-[11px] text-muted-foreground">
+            {t(theme.taglineKey)}
+          </span>
+        </span>
+
+        <span
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+            selected
+              ? "bg-primary text-primary-foreground"
+              : "border border-border"
+          }`}
+        >
+          {selected ? <Check className="size-3" /> : null}
+        </span>
+      </span>
+    </button>
+  );
+}

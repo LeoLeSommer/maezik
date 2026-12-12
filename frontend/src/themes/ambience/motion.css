@@ -1,0 +1,20 @@
+/* Shared ambience motion applied by theme scene modules. */
+
+.theme-symbol-spin {
+  animation: theme-symbol-turn 180s linear infinite;
+}
+
+@keyframes theme-symbol-turn {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-symbol-spin {
+    animation: none;
+  }
+}

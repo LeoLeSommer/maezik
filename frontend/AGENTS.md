@@ -51,9 +51,10 @@ and `npm run build` before declaring a task done.
 `src/` is split into explicit layers, enforced by `eslint-plugin-boundaries`:
 
 ```text
-app      → features, shared, lib, i18n, constants
-features → shared, lib, i18n, constants
-shared   → lib, i18n, constants
+app      → features, shared, themes, lib, i18n, constants
+features → shared, themes, lib, i18n, constants
+shared   → themes, lib, i18n, constants
+themes   → lib, constants
 lib      → i18n, constants
 ```
 
@@ -65,6 +66,10 @@ lib      → i18n, constants
 - `src/shared/` — cross-feature UI, hooks, and providers, including the app
   shell, theme controls, shadcn vendor UI, and media URL hook. It never
   imports `features/`.
+- `src/themes/` — the theme system: `THEMES`/`TINTS` registries, color math,
+  theme storage, palettes, symbol icons, lazy per-theme UI modules
+  (`<id>/ui.ts`, `Scene`, `Preview`, decorations), and one CSS file per theme.
+  It may import `lib` and `constants`, never `shared/` or `features/`.
 - `src/lib/` — domain-agnostic technical modules (`dom/`, `storage/`, …). It
   never imports `shared/` or `features/`.
 - `src/i18n/` — i18next setup and locale files.
@@ -130,13 +135,23 @@ widgets/<type>/
 
 ## Styling and theme
 
-- Tailwind v4 with CSS variables. Tokens live in `src/app/globals.css` under
-  `:root` and `.dark`, with the Tailwind bridge in `@theme inline`.
-- Themes are data: `THEMES` in `src/shared/helpers/themeTokens.ts` (id, mode,
-  `labelKey`/`taglineKey`, neutrals, `ambience`, and either
-  `tint: { defaultTintId }` or a fixed `primary`). A theme that declares `tint`
-  gets the "dominant color" selector, the others have a fixed palette.
-  `data-theme` and `data-tint` on `<html>` select the palette.
+- Tailwind v4 with CSS variables. `src/app/globals.css` is a thin manifest:
+  Tailwind imports, `@custom-variant`, `@theme inline`, and one `@import` per
+  theme file. All theme CSS lives under `src/themes/`.
+- Shared defaults live in `src/themes/base.css`: `--radius`, `--texture-*`,
+  the default (sage) palette in `:root`/`.dark`, `--theme-backdrop`, and the
+  `--card-accent` contract. `src/themes/tints.css` holds the other five tints;
+  sage is not duplicated there.
+- Every theme owns `src/themes/<id>/theme.css` with a fixed section order
+  (tokens · backdrop · accent palette · surfaces · motion), a header comment,
+  and selectors scoped to `[data-theme="<id>"]`. Palette tokens never appear
+  in a tintable theme file: they come from `base.css` and `tints.css`.
+- Themes are data: `THEMES` in `src/themes/themeTokens.ts` (id, mode,
+  `labelKey`/`taglineKey`, `accents`, `wallpaper`, and either
+  `tint: { defaultTintId }` or a fixed `primary` + neutrals). `accents` is the
+  number of `data-accent` palette slots (6 for pop-punk/hippie, 1 otherwise);
+  `HomeGrid` computes the per-card index from it. `data-theme` and `data-tint`
+  on `<html>` select the palette.
 - Tints: `data-tint="sage|ocean|plum|terracotta|amber|rose"` on `<html>`
   overrides `--primary`, `--primary-foreground`, `--ring`, `--secondary`,
   `--secondary-foreground`, `--accent`, `--accent-foreground`, `--surface`,
@@ -147,20 +162,42 @@ widgets/<type>/
   `moazik.theme-id` stores the theme and `moazik.tints` the per-theme tint
   map. `ThemeProvider` owns that state and `useTheme()` exposes `themeId`,
   `theme`, `mode`, `tintId`, `tints`, `colors`, `setThemeId`, and `setTint`.
-- Ambiences (textures, floating stickers, previews) are data too:
-  `AMBIENCES` in `src/shared/helpers/ambience.ts` maps every `AmbienceId` to
-  its backdrop layers, stickers, preview-card texture/frame, and
-  preview/profile decorations.
-  `ThemeBackdrop`, `ThemeSymbols`, `ThemeCard`, and `ProfileCard` read that
-  registry and never branch on a theme id. Adding a theme means a `THEMES`
-  entry, an `AMBIENCES` entry, `theme.*` keys in both locales, and its CSS
-  layers — the settings panel picks it up automatically.
+- Every theme owns its UI module: `src/themes/<id>/ui.ts` default-exports a
+  `ThemeUi` from `themeUiTypes.ts` — required `Preview`, optional `Scene`,
+  `ProfileDecoration`, and `CardDecoration`. Slot props carry `colors`, `mode`,
+  and `themeId`, plus `contained`/`compact` for `Scene` and `accentIndex` for
+  `CardDecoration`. Theme components live in the theme folder (`Scene.tsx`,
+  `Preview.tsx`, `ProfileDecoration.tsx`, …); shared primitives live in
+  `src/themes/kit/` (`SymbolCloud`, `PreviewMockCard`, the tinted factory).
+- Hosts are generic: `ThemeScene`, `ThemePickerCard`,
+  `ThemeProfileDecoration`, and `ThemeCardDecoration` live in
+  `src/shared/components/theme/` and resolve the active theme through
+  `useThemeUi(themeId)`. They never branch on a theme id. Features and `shared`
+  never deep-import `@/themes/<id>/…`; only the root modules (`themeTokens`,
+  `themeUi`, …) are public outside `src/themes`.
+- Loading is lazy: `src/themes/themeUi.ts` maps every `ThemeId` to
+  `() => import("./<id>/ui")`, caches modules, and deduplicates requests.
+  `ThemeProvider` prefetches the active theme; opening the settings panel calls
+  `preloadThemeUis()`. `ThemePickerCard` renders a neutral skeleton until its
+  module arrives. Never add a static import of a theme component in a host.
+- Static design stays in CSS: the generic hooks (`theme-card`,
+  `theme-card-body`, `theme-profile`, `theme-avatar`, `theme-icon`,
+  `theme-slot`, `theme-placeholder`, `theme-toolbar`, `theme-option`,
+  `theme-wallpaper`, `app-backdrop`) are the theme contract. Use slots only
+  for DOM that CSS cannot express.
+- Adding a theme: add the `THEMES` entry (with `accents`), create
+  `src/themes/<id>/theme.css`, create `src/themes/<id>/ui.ts` with at least a
+  `Preview`, add its loader in `themeUi.ts`, and add `theme.*` keys to both
+  locales. The settings panel, the init script, and the picker pick it up
+  automatically; `Record<ThemeId, …>` turns a missing loader into a type error.
 - Shared texture assets are exposed as `--texture-cracks` and
-  `--texture-cracks-fine` on `:root`, so any ambience can reuse them.
+  `--texture-cracks-fine` on `:root`, so any theme can reuse them.
 - Theme tokens are generated from `resolveThemeColors` in
-  `src/shared/helpers/themeTokens.ts`. Never edit the tint blocks in
-  `globals.css` by hand without running `themeCss.test.ts`; it verifies the
-  CSS and TypeScript stay in sync.
+  `src/themes/themeTokens.ts`. `themeCss.test.ts` guards the CSS↔TS contract
+  (palette blocks, per-theme file layout, scoped selectors, accent counts,
+  class names used by theme modules); `themeUi.test.ts` loads every module;
+  `themeBoundaries.test.ts` forbids deep theme imports outside `src/themes` and
+  cross-theme imports. Run them whenever you touch a theme.
 - Use semantic utilities (`bg-background`, `bg-card`, `bg-surface`,
   `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`,
   `text-primary-foreground`, `bg-destructive`, `ring-ring`). Do not hard-code
@@ -195,8 +232,9 @@ widgets/<type>/
 ## Testing
 
 - Jest with `next/jest`, `testEnvironment: "node"`, colocated `__tests__/`
-  folders under `src/lib`, `src/features`, `src/shared`, and `src/i18n`.
-  Never under `src/app`. Shared harness code lives in `frontend/test/`.
+  folders under `src/lib`, `src/features`, `src/shared`, `src/themes`, and
+  `src/i18n`. Never under `src/app`. Shared harness code lives in
+  `frontend/test/`.
 - Widget tests live in `src/features/home/widgets/<type>/__tests__/`, with the
   model registry tests in `src/features/home/widgets/__tests__/`. They must not
   import `widgets/definitions.ts`; test the pure models instead.

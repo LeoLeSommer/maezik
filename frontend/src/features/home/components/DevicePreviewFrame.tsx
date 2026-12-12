@@ -3,8 +3,7 @@
 import { BatteryFull, Signal, Wifi } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import ThemeBackdrop from "@/shared/components/ThemeBackdrop";
-import ThemeWallpaper from "@/shared/components/ThemeWallpaper";
+import ThemeScene from "@/shared/components/theme/ThemeScene";
 import useReducedMotion from "@/shared/hooks/useReducedMotion";
 import useViewportHeight from "@/shared/hooks/useViewportHeight";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
@@ -71,8 +70,7 @@ export default function DevicePreviewFrame({
           }
         >
           <div className="app-backdrop relative flex h-[844px] w-[390px] flex-col overflow-hidden rounded-[2.9rem] bg-background">
-            <ThemeWallpaper contained />
-            <ThemeBackdrop contained />
+            <ThemeScene contained />
 
             <div
               aria-hidden

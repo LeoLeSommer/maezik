@@ -1,0 +1,20 @@
+/* Ambience primitive: confetti
+ * Consumers: ambience petals
+ * Sections: 1 layer */
+
+.ambience-confetti {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, #ff2e8859 0 2.2px, transparent 2.4px),
+    radial-gradient(circle, #2ed3c659 0 2.2px, transparent 2.4px),
+    radial-gradient(circle, #3b24121f 0 1.5px, transparent 1.7px);
+  background-size:
+    76px 76px,
+    76px 76px,
+    19px 19px;
+  background-position:
+    0 0,
+    38px 38px,
+    9.5px 9.5px;
+}

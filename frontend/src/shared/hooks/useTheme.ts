@@ -5,8 +5,8 @@ import { useCallback, useContext, useMemo } from "react";
 import {
   ThemeContext,
   type ThemeContextValue,
-} from "@/shared/components/ThemeProvider";
-import type { ThemeTintPreference } from "@/shared/helpers/themeStorage";
+} from "@/shared/components/theme/ThemeProvider";
+import type { ThemeTintPreference } from "@/themes/themeStorage";
 import {
   getTheme,
   resolveThemeColors,
@@ -16,7 +16,7 @@ import {
   type ThemeId,
   type ThemeMode,
   type TintId,
-} from "@/shared/helpers/themeTokens";
+} from "@/themes/themeTokens";
 
 export type AppTheme = {
   themeId: ThemeId;

@@ -10,6 +10,7 @@ const BOUNDARIES_ELEMENTS = [
   { type: "app", pattern: "src/app" },
   { type: "feature", pattern: "src/features/*", capture: ["name"] },
   { type: "shared", pattern: "src/shared" },
+  { type: "themes", pattern: "src/themes" },
   { type: "lib", pattern: "src/lib" },
   { type: "i18n", pattern: "src/i18n" },
   { type: "constants", pattern: "src/constants" },
@@ -21,7 +22,15 @@ const BOUNDARIES_POLICIES = [
     allow: {
       to: {
         element: {
-          types: ["app", "feature", "shared", "lib", "i18n", "constants"],
+          types: [
+            "app",
+            "feature",
+            "shared",
+            "themes",
+            "lib",
+            "i18n",
+            "constants",
+          ],
         },
       },
     },
@@ -31,7 +40,7 @@ const BOUNDARIES_POLICIES = [
     allow: {
       to: {
         element: {
-          types: ["shared", "lib", "i18n", "constants"],
+          types: ["shared", "themes", "lib", "i18n", "constants"],
         },
       },
     },
@@ -50,7 +59,15 @@ const BOUNDARIES_POLICIES = [
   {
     from: { element: { type: "shared" } },
     allow: {
-      to: { element: { types: ["shared", "lib", "i18n", "constants"] } },
+      to: {
+        element: { types: ["shared", "themes", "lib", "i18n", "constants"] },
+      },
+    },
+  },
+  {
+    from: { element: { type: "themes" } },
+    allow: {
+      to: { element: { types: ["themes", "lib", "constants"] } },
     },
   },
   {

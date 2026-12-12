@@ -1,0 +1,41 @@
+/* Ambience primitive: rays
+ * Consumers: ambience petals
+ * Sections: 1 layer · 2 motion */
+
+.ambience-rays {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax 0 0 -65vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    #ff2e8826 0 7.5deg,
+    transparent 7.5deg 22.5deg,
+    #2ed3c626 22.5deg 30deg,
+    transparent 30deg 45deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 6%,
+    #000 52%,
+    transparent 100%
+  );
+  animation: theme-hippie-rays 180s linear infinite;
+}
+
+@keyframes theme-hippie-rays {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambience-rays {
+    animation: none;
+  }
+}

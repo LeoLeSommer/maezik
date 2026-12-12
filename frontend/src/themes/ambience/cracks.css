@@ -1,0 +1,42 @@
+/* Ambience primitive: cracks
+ * Consumers: theme cracks, theme pop-punk (ambience zine)
+ * Sections: 1 layers · 2 preview texture · 3 profile texture */
+
+.ambience-cracks {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cracks-ink);
+  mask-image: var(--texture-cracks);
+  mask-size: 1400px 1400px;
+  opacity: var(--cracks-ink-opacity);
+}
+
+.ambience-cracks-accent {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cracks-accent);
+  mask-image: var(--texture-cracks-fine);
+  mask-size: 1100px 1100px;
+  mask-position: 200px 120px;
+  opacity: var(--cracks-accent-opacity);
+}
+
+.theme-preview-cracks {
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask-image: var(--texture-cracks);
+  mask-size: 700px 700px;
+  opacity: 0.45;
+}
+
+.theme-profile-cracks {
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask-image: var(--texture-cracks);
+  mask-size: 900px 900px;
+  mask-position: 24px 16px;
+  opacity: 0.22;
+  pointer-events: none;
+}

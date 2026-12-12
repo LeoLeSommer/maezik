@@ -7,6 +7,7 @@ import type { GridPointerHandlers } from "@/features/home/hooks/useGridDrag";
 import { getWidgetDefinition } from "@/features/home/widgets/definitions";
 import type { HomeWidget } from "@/features/home/widgets/types";
 import WidgetRenderer from "@/features/home/widgets/WidgetRenderer";
+import ThemeCardDecoration from "@/shared/components/theme/ThemeCardDecoration";
 
 const CARD_CONTENT_INSET = 34; // 1px border + 16px padding on each side.
 
@@ -15,6 +16,7 @@ function ignoreWidgetChange() {}
 export type GridCardProps = {
   card: GridCardModel;
   widget: HomeWidget;
+  accentIndex: number;
   x: number;
   y: number;
   width: number;
@@ -40,6 +42,7 @@ export type GridCardProps = {
 export default function GridCard({
   card,
   widget,
+  accentIndex,
   x,
   y,
   width,
@@ -63,7 +66,6 @@ export default function GridCard({
 }: GridCardProps) {
   const { t } = useTranslation();
   const cardNumber = card.id.replace("card-", "");
-  const accentIndex = Number(cardNumber) % 6;
   const isActive = !overlay && editing && active;
   const isFullBleed = getWidgetDefinition(widget).isFullBleed(
     widget,
@@ -143,6 +145,8 @@ export default function GridCard({
             }
       }
     >
+      <ThemeCardDecoration accentIndex={accentIndex} />
+
       {body}
 
       {!overlay && editing && active ? (

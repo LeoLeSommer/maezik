@@ -30,6 +30,7 @@ import WidgetToolbar, {
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useHydrated from "@/shared/hooks/useHydrated";
 import usePresence from "@/shared/hooks/usePresence";
+import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 import AddWidgetMenu from "./AddWidgetMenu";
@@ -48,6 +49,7 @@ const TOOLBAR_GAP = 8;
 
 export default function HomeGrid() {
   const viewportWidth = useViewportWidth();
+  const { theme } = useTheme();
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const previewActive = mobilePreview && viewportWidth >= GRID_BREAKPOINT;
   const framePresent = usePresence(previewActive, DEVICE_FRAME_EXIT_MS);
@@ -393,9 +395,12 @@ export default function HomeGrid() {
 
         const rect = getCardRect(placement, metrics);
         const isDragged = drag.overlay?.card.id === card.id;
+        const accentIndex =
+          Number(card.id.replace("card-", "")) % theme.accents;
 
         return (
           <GridCard
+            accentIndex={accentIndex}
             key={card.id}
             active={isEditing && card.id === activeCardId}
             card={card}
