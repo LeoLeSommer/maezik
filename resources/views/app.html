@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html
+    lang="{{ locale | default('en') }}"
+    data-theme="{{ theme.id if theme is defined else 'basic' }}"
+    data-tint="{{ theme.tint if theme is defined and theme.tint else '' }}"
+    class="{{ theme.mode if theme is defined else 'light' }}"
+>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <link rel="icon" href="/favicon.png">
+
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body class="min-h-dvh bg-surface text-foreground antialiased">
+        {{ inertia }}
+    </body>
+</html>

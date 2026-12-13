@@ -12,8 +12,7 @@
   names only.
 - Do not add a dependency, bump a version, or rewrite a lockfile without asking
   first.
-- Do not edit generated artifacts (`frontend/.next/`, lockfiles) unless the
-  task is about them.
+- Do not edit generated artifacts (`public/build/`, `bootstrap/ssr/`, lockfiles) unless the task is about them.
 - Do not create summary, report, or notes files unless asked; answer in chat.
 
 ## Change discipline
@@ -70,42 +69,48 @@
 
 ## Layout
 
-- `frontend/` — Next.js web app (App Router, shadcn/ui, Tailwind v4). See
-  `frontend/AGENTS.md`.
-- `tests/` — not scaffolded yet. Cross-cutting E2E suites will live here
-  (Maestro web, Hurl API) once a user journey or backend exists.
+- Root — Laravel for Rust app (Inertia + React + TypeScript + Tailwind v4). Rust
+  in `src/`, frontend in `resources/js/`. See "Laravel for Rust Application"
+  below.
+- `compose.yaml` — Postgres, RustFS (S3-compatible), bucket initialization. The
+  `full` profile runs migrations and the app with SSR.
+- `tests/` — Rust tests. Cross-cutting E2E suites (Maestro web, Hurl API), when
+  added, live under `tests/e2e/`.
 
 ## Test commands
 
 Run these from the repository root:
 
-- `npm run dev:frontend` — start the Next.js dev server
-- `npm run build:frontend` — production build
-- `npm run test:frontend` — frontend Jest unit tests
-- `npm run lint:frontend` — ESLint
-- `npm run typecheck:frontend` — TypeScript via `tsc --noEmit`
-- `npm run format:frontend` — rewrite files with Prettier
-- `npm run format:frontend:check` — verify formatting without writing
-
-The frontend package also exposes `npm test` (single run) and `npm run
-test:watch` for frontend work. There is no root `npm test`; use the explicit
-root commands.
+- `npm run up` — start Postgres and RustFS
+- `npm run up:full` — build and start the full stack (migrate + app + SSR)
+- `npm run dev` — runtime server, queue worker, and Vite
+- `npm run build:ssr` — build client and SSR assets
+- `cargo run -- migrate` — run the database migrations
+- `cargo test` — Rust tests
+- `npm run test` — frontend Vitest tests
+- `npm run lint` — Vite Plus lint
+- `npm run typecheck` — TypeScript via `tsc --noEmit`
+- `npm run format` / `npm run format:check` — Vite Plus formatter
 
 ## Validation before finishing
 
-- Frontend change: from `frontend/`, run `npm run lint`, `npx tsc --noEmit`,
-  `npm run format:check`, `npm test`, and `npm run build`. From the root, run
-  `npm run test:frontend` and `npm run format:frontend:check`.
+- Backend change: run `cargo test` (Postgres must be up) and
+  `cargo clippy --all-targets`.
+- Frontend change: run `npm run lint`, `npm run typecheck`,
+  `npm run format:check`, `npm run test`, and `npm run build:ssr`.
+- Full-stack change: rebuild with `docker compose --profile full up -d --build`
+  and check that the SSR HTML contains the page content.
 - When the E2E harness exists, run the affected flow before the full suite.
 
 ## Test placement
 
-- Jest unit tests stay colocated in `__tests__/` folders under
-  `frontend/src/lib`, `frontend/src/features`, `frontend/src/shared`, and
-  `frontend/src/i18n`, including
-  `frontend/src/features/home/widgets/<type>/__tests__/`. Never under
-  `frontend/src/app`.
-- Shared harness code lives in `frontend/test/`.
+- Frontend tests stay colocated in `__tests__/` folders under
+  `resources/js/lib`, `resources/js/features`,
+  `resources/js/shared`, `resources/js/themes`, and
+  `resources/js/i18n`, including
+  `resources/js/features/home/widgets/<type>/__tests__/`. Never under
+  `resources/js/pages`.
+- Rust tests live in `tests/`.
 - Test files use `*.test.ts` / `*.test.tsx`; test text is English.
 - Maestro web flows (when added) stay French because they assert localized UI
   labels.
@@ -119,4 +124,69 @@ files, never committed.
 ## Language
 
 English only in code, identifiers, comments, documentation, and commit
-messages. Localized user-facing strings live in `frontend/src/i18n/locales/`.
+messages. Localized user-facing strings live in
+`resources/js/i18n/locales/`.
+
+# Laravel for Rust Application
+
+This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+
+## Project Layout
+
+- `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
+- `src/routes/` — Route definitions (`web.rs`, `api.rs`, `channels.rs`).
+- `src/http/handlers/` — Request handlers organized by resource.
+- `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
+- `src/models/` — Database models and factories.
+- `src/config/` — Application configuration structs.
+- `src/console/` — Console commands.
+- `src/events/` & `src/listeners/` — Application events and listeners.
+- `database/migrations/` — SQL migrations.
+- `resources/js/pages/` — Inertia React page components.
+- `tests/` — Feature and direct component tests (`#[laravel::test]`).
+
+## Commands
+
+- Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
+- Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
+- Lint Rust: `cargo clippy --all-targets`
+- Format Rust: `cargo fmt`
+- Typecheck frontend: `npm run types:check`
+- Lint/format frontend: `npm run check` / `npm run check:fix`
+- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+
+## Conventions
+
+- Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
+- Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
+- Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
+- Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
+- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+
+## Skills
+
+Load the relevant skill under `.agents/skills/` when working on these areas:
+
+- `writing-laravel-rust-apps` — Locating version-matched framework docs, application structure, resource handlers, action functions, and Rust style.
+- `database-and-models` — Models, typed queries, relationships, forward-only migrations, schema builder, and factories.
+- `validation-and-input` — Typed request bodies (`Valid<T>`), query structs (`Query<T>`), authorization hooks, and custom rules.
+- `auth-and-authorization` — Session/request authentication, auth pages, `#[policy]` structs, and permission checks.
+- `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
+- `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
+- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
+- `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+
+## Frontend conventions
+
+- `resources/js/pages/` — Inertia pages. `Pages/Show.tsx` is the public page and editor; keep page components thin.
+- `resources/js/features/home/` — grid, widgets, profile, settings panel. Each widget type keeps its `types.ts`, `model.ts`, `definition.ts`, and component together; register new types in `types.ts`, `models.ts`, and `definitions.ts`, and add both locales.
+- `resources/js/shared/` — page document, media, theme, UI primitives, hooks.
+- `resources/js/themes/` — tokens, UI modules, CSS, and `registry.json`.
+- `resources/js/lib/`, `resources/js/i18n/`, `resources/js/constants/` — utilities, translations, constants.
+- Layer graph: `pages → features/shared/themes/lib/i18n/constants`; `features → shared/themes/lib/i18n/constants`; `shared → themes/lib/i18n/constants`. Never import a feature from another feature, and never import `pages` outside `pages`.
+- The server owns the page document (`shared/page/types.ts`). Edit through `usePageDocument().update`; never persist page data in localStorage or IndexedDB.
+- Media: upload with `saveMedia` (`lib/storage/mediaStore.ts`), store `media:<key>` in widget data, and resolve with `useMediaUrl`. Keep resolution synchronous for SSR.
+- Theme: `ThemeProvider` reads the document. Never write theme state to localStorage. The root view sets the first-paint `<html>` attributes.
+- i18n: create a per-render instance with `createI18n(locale)` from `@/i18n`; do not switch a global language in effects.
+- SSR is enabled for every page: do not read `window`, `document`, `localStorage`, or `navigator` during render; use effects or `useSyncExternalStore` with a server snapshot. Do not preload theme UI before hydration.
+- Commands: `npm run test`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build:ssr`.

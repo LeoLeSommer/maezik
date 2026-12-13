@@ -1,0 +1,126 @@
+use laravel::config::Section;
+use laravel::head::{self, Head};
+use laravel::http::IntoResponse;
+use laravel::inertia::{self, props};
+use laravel::prelude::*;
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::config::services::AppSettings;
+use crate::http::locale;
+use crate::models::Page as PageRecord;
+use crate::pages::document::PageDocument;
+use crate::pages::{slug, store};
+
+#[derive(Deserialize)]
+pub struct UpdatePage {
+    pub revision: i32,
+    pub content: PageDocument,
+}
+
+pub async fn home(settings: Section<AppSettings>) -> Redirect {
+    Redirect::to(format!("/{}", settings.default_page_slug))
+}
+
+pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel::Result<Response> {
+    let Some(slug) = slug::normalize(&raw_slug) else {
+        return Err(laravel::abort(404));
+    };
+
+    if slug != raw_slug {
+        return Ok(Redirect::to(format!("/{slug}")).into_response());
+    }
+
+    let page = store::find_or_create(&slug, request.ip()).await?;
+    let locale = locale::from_request(&request);
+    let theme = page.content.theme.boot();
+    let title = if page.content.profile.name.trim().is_empty() {
+        "Maezik".to_owned()
+    } else {
+        page.content.profile.name.trim().to_owned()
+    };
+    let description = if page.content.profile.description.trim().is_empty() {
+        "A personalized grid of widgets.".to_owned()
+    } else {
+        page.content.profile.description.trim().to_owned()
+    };
+    let unedited = page.edited_at.is_none();
+
+    let mut head = if page.content.profile.name.trim().is_empty() {
+        Head::new().exact_title("Maezik")
+    } else {
+        Head::new().title(&title)
+    };
+
+    head = head.description(&description);
+    head::merge(head);
+
+    if unedited {
+        head::merge(Head::new().hidden_from_robots());
+    }
+
+    let mut response = inertia::render(
+        "Pages/Show",
+        props! {
+            slug => &page.slug,
+            content => &page.content,
+            revision => page.revision,
+            edited => !unedited,
+            locale => locale,
+        },
+    )
+    .with_view_data("theme", &theme)
+    .with_view_data("locale", locale);
+
+    if unedited {
+        response = response
+            .with_header("cache-control", "no-store")
+            .with_header("x-robots-tag", "noindex");
+    }
+
+    Ok(response.into_response())
+}
+
+pub async fn update(Params(raw_slug): Params<String>, request: Request) -> laravel::Result<Response> {
+    let Some(slug) = slug::normalize(&raw_slug) else {
+        return Err(laravel::abort(404));
+    };
+
+    if slug != raw_slug {
+        return Err(laravel::abort(404));
+    }
+
+    let page = PageRecord::first_where(PageRecord::slug.eq(&slug))
+        .await?
+        .or_abort(404)?;
+    let body = request.content().or_abort(400)?;
+    let input: UpdatePage = match serde_json::from_slice(body) {
+        Ok(input) => input,
+        Err(_) => {
+            return Ok(Json(json!({ "error": "invalid_body" })).with_status(422));
+        }
+    };
+
+    if let Err(errors) = input.content.validate() {
+        return Ok(Json(json!({ "error": "invalid_document", "errors": errors })).with_status(422));
+    }
+
+    match store::save_document(page, input.content, input.revision).await? {
+        Some(updated) => Ok(Json(json!({
+            "revision": updated.revision,
+            "edited": true,
+        }))
+        .into_response()),
+        None => {
+            let current = PageRecord::first_where(PageRecord::slug.eq(&slug))
+                .await?
+                .or_abort(404)?;
+
+            Ok(Json(json!({
+                "error": "stale_revision",
+                "revision": current.revision,
+            }))
+            .with_status(409))
+        }
+    }
+}

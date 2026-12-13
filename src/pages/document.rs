@@ -1,0 +1,532 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
+
+use serde::{Deserialize, Serialize};
+use url::Url;
+
+pub const CURRENT_SCHEMA_VERSION: i16 = 1;
+
+const MAX_DOCUMENT_BYTES: usize = 256 * 1024;
+const MAX_CARDS: usize = 64;
+const MAX_TEXT: usize = 2_000;
+const MAX_NAME: usize = 200;
+const MAX_URL: usize = 2_048;
+const CARD_SIZES: &[&str] = &["1x1", "2x2", "2x4", "4x2", "4x4"];
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, laravel::db::Json)]
+pub struct PageDocument {
+    pub profile: Profile,
+    pub theme: ThemeSettings,
+    pub layouts: Layouts,
+    pub widgets: BTreeMap<String, Widget>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile {
+    pub name: String,
+    pub description: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<ProfileAvatar>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileAvatar {
+    pub uri: String,
+    pub scale: f64,
+    pub offset_x: f64,
+    pub offset_y: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeSettings {
+    pub theme_id: String,
+    pub mode: String,
+    #[serde(default)]
+    pub tints: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wallpaper: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Layouts {
+    pub mobile: Vec<GridCard>,
+    pub desktop: Vec<GridCard>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GridCard {
+    pub id: String,
+    pub size: String,
+    pub x: i32,
+    pub y: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", rename_all_fields = "camelCase")]
+pub enum Widget {
+    Text {
+        text: String,
+    },
+    Link {
+        url: String,
+        label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        image: Option<WidgetImage>,
+    },
+    Image {
+        uri: String,
+        scale: f64,
+        offset_x: f64,
+        offset_y: f64,
+        aspect_ratio: f64,
+    },
+    Video {
+        uri: String,
+    },
+    Youtube {
+        url: String,
+    },
+    Bandcamp {
+        url: String,
+        item_id: String,
+        item_type: BandcampItemType,
+    },
+    Spotify {
+        url: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WidgetImage {
+    pub uri: String,
+    pub scale: f64,
+    pub offset_x: f64,
+    pub offset_y: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BandcampItemType {
+    Album,
+    Track,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ThemeBoot {
+    pub id: String,
+    pub tint: Option<String>,
+    pub mode: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ThemeRegistry {
+    themes: Vec<String>,
+    tints: Vec<String>,
+    default_theme: String,
+    default_mode: String,
+    default_tints: BTreeMap<String, String>,
+    fixed_modes: BTreeMap<String, String>,
+}
+
+fn registry() -> &'static ThemeRegistry {
+    static REGISTRY: OnceLock<ThemeRegistry> = OnceLock::new();
+
+    REGISTRY.get_or_init(|| {
+        serde_json::from_str(include_str!("../../resources/js/themes/registry.json"))
+            .expect("the theme registry must be valid JSON")
+    })
+}
+
+const SEED_TEXTS: [(&str, &str); 8] = [
+    ("card-1", "Bienvenue"),
+    ("card-2", "Une idée par jour"),
+    ("card-3", "Focus"),
+    ("card-4", "Le texte s'adapte à l'espace disponible"),
+    ("card-5", "2026"),
+    ("card-6", "Maezik"),
+    ("card-7", "Notes"),
+    ("card-8", "À faire"),
+];
+
+const SEED_MOBILE: [(&str, &str, i32, i32); 8] = [
+    ("card-1", "2x2", 0, 0),
+    ("card-2", "2x4", 2, 0),
+    ("card-3", "2x2", 0, 2),
+    ("card-4", "4x2", 0, 4),
+    ("card-5", "2x2", 0, 6),
+    ("card-6", "4x4", 0, 8),
+    ("card-7", "2x2", 2, 6),
+    ("card-8", "2x2", 0, 12),
+];
+
+const SEED_DESKTOP: [(&str, &str, i32, i32); 8] = [
+    ("card-1", "2x2", 0, 0),
+    ("card-2", "2x4", 2, 0),
+    ("card-3", "2x2", 4, 0),
+    ("card-4", "4x2", 4, 2),
+    ("card-5", "2x2", 6, 0),
+    ("card-6", "4x4", 0, 4),
+    ("card-7", "2x2", 0, 2),
+    ("card-8", "2x2", 4, 4),
+];
+
+impl Default for PageDocument {
+    fn default() -> Self {
+        let registry = registry();
+        let mut widgets = BTreeMap::new();
+
+        for (id, text) in SEED_TEXTS {
+            widgets.insert(id.to_owned(), Widget::Text { text: text.to_owned() });
+        }
+
+        widgets.insert(
+            "card-3".to_owned(),
+            Widget::Link {
+                url: "https://docs.expo.dev".to_owned(),
+                label: "Documentation".to_owned(),
+                image: None,
+            },
+        );
+
+        Self {
+            profile: Profile::default(),
+            theme: ThemeSettings {
+                theme_id: registry.default_theme.clone(),
+                mode: registry.default_mode.clone(),
+                tints: registry.default_tints.clone(),
+                wallpaper: None,
+            },
+            layouts: Layouts {
+                mobile: seed_cards(&SEED_MOBILE),
+                desktop: seed_cards(&SEED_DESKTOP),
+            },
+            widgets,
+        }
+    }
+}
+
+impl ThemeSettings {
+    pub fn boot(&self) -> ThemeBoot {
+        let registry = registry();
+        let theme_id = if registry.themes.iter().any(|id| id == &self.theme_id) {
+            self.theme_id.clone()
+        } else {
+            registry.default_theme.clone()
+        };
+        let mode = registry
+            .fixed_modes
+            .get(&theme_id)
+            .cloned()
+            .unwrap_or_else(|| match self.mode.as_str() {
+                "light" | "dark" => self.mode.clone(),
+                _ => registry.default_mode.clone(),
+            });
+        let tint = self
+            .tints
+            .get(&theme_id)
+            .filter(|tint| registry.tints.iter().any(|id| id == *tint))
+            .cloned()
+            .or_else(|| registry.default_tints.get(&theme_id).cloned());
+
+        ThemeBoot {
+            id: theme_id,
+            tint,
+            mode,
+        }
+    }
+}
+
+impl PageDocument {
+    pub fn validate(&self) -> Result<(), Vec<String>> {
+        let mut errors = Vec::new();
+
+        self.profile.validate(&mut errors);
+        self.theme.validate(&mut errors);
+
+        let mobile_ids = validate_cards(&self.layouts.mobile, "layouts.mobile", &mut errors);
+        let desktop_ids = validate_cards(&self.layouts.desktop, "layouts.desktop", &mut errors);
+
+        if mobile_ids != desktop_ids {
+            errors.push("layouts: card ids must match between mobile and desktop".to_owned());
+        }
+
+        if self.widgets.keys().cloned().collect::<BTreeSet<_>>() != mobile_ids {
+            errors.push("widgets: every card must have exactly one widget".to_owned());
+        }
+
+        for (card_id, widget) in &self.widgets {
+            widget.validate(card_id, &mut errors);
+        }
+
+        if serde_json::to_vec(self).map_or(true, |bytes| bytes.len() > MAX_DOCUMENT_BYTES) {
+            errors.push("document: too large".to_owned());
+        }
+
+        if errors.is_empty() { Ok(()) } else { Err(errors) }
+    }
+}
+
+impl Profile {
+    fn validate(&self, errors: &mut Vec<String>) {
+        if self.name.chars().count() > MAX_NAME {
+            errors.push("profile.name: too long".to_owned());
+        }
+
+        if self.description.chars().count() > MAX_TEXT {
+            errors.push("profile.description: too long".to_owned());
+        }
+
+        if let Some(avatar) = &self.avatar {
+            validate_uri(&avatar.uri, false, "profile.avatar.uri", errors);
+
+            if !(1.0..=4.0).contains(&avatar.scale) {
+                errors.push("profile.avatar.scale: out of range".to_owned());
+            }
+
+            if !(-10.0..=10.0).contains(&avatar.offset_x) || !(-10.0..=10.0).contains(&avatar.offset_y) {
+                errors.push("profile.avatar.offset: out of range".to_owned());
+            }
+
+            if avatar.aspect_ratio.is_some_and(|ratio| !(0.05..=20.0).contains(&ratio)) {
+                errors.push("profile.avatar.aspectRatio: out of range".to_owned());
+            }
+        }
+    }
+}
+
+impl ThemeSettings {
+    fn validate(&self, errors: &mut Vec<String>) {
+        let registry = registry();
+
+        if !registry.themes.iter().any(|id| id == &self.theme_id) {
+            errors.push("theme.themeId: unknown theme".to_owned());
+        }
+
+        if !matches!(self.mode.as_str(), "light" | "dark") {
+            errors.push("theme.mode: must be light or dark".to_owned());
+        }
+
+        if self.tints.len() > registry.themes.len() {
+            errors.push("theme.tints: too many entries".to_owned());
+        }
+
+        for (theme_id, tint_id) in &self.tints {
+            if !registry.themes.iter().any(|id| id == theme_id) {
+                errors.push(format!("theme.tints.{theme_id}: unknown theme"));
+            }
+
+            if !registry.tints.iter().any(|id| id == tint_id) {
+                errors.push(format!("theme.tints.{theme_id}: unknown tint"));
+            }
+        }
+
+        if let Some(wallpaper) = &self.wallpaper {
+            validate_uri(wallpaper, false, "theme.wallpaper", errors);
+        }
+    }
+}
+
+impl Widget {
+    fn validate(&self, card_id: &str, errors: &mut Vec<String>) {
+        let path = |field: &str| format!("widgets.{card_id}.{field}");
+
+        match self {
+            Self::Text { text } => {
+                if text.chars().count() > MAX_TEXT {
+                    errors.push(format!("{}: too long", path("text")));
+                }
+            }
+            Self::Link { url, label, image } => {
+                validate_http_url(url, &path("url"), errors);
+
+                if label.chars().count() > MAX_NAME {
+                    errors.push(format!("{}: too long", path("label")));
+                }
+
+                if let Some(image) = image {
+                    validate_uri(&image.uri, false, &path("image.uri"), errors);
+
+                    if !(1.0..=4.0).contains(&image.scale)
+                        || !(-10.0..=10.0).contains(&image.offset_x)
+                        || !(-10.0..=10.0).contains(&image.offset_y)
+                    {
+                        errors.push(format!("{}: out of range", path("image")));
+                    }
+                }
+            }
+            Self::Image {
+                uri,
+                scale,
+                offset_x,
+                offset_y,
+                aspect_ratio,
+            } => {
+                validate_uri(uri, true, &path("uri"), errors);
+
+                if !(1.0..=4.0).contains(scale)
+                    || !(-10.0..=10.0).contains(offset_x)
+                    || !(-10.0..=10.0).contains(offset_y)
+                    || !(0.05..=20.0).contains(aspect_ratio)
+                {
+                    errors.push(format!("{}: out of range", path("transform")));
+                }
+            }
+            Self::Video { uri } => validate_uri(uri, true, &path("uri"), errors),
+            Self::Youtube { url } | Self::Spotify { url } => {
+                validate_http_url(url, &path("url"), errors);
+            }
+            Self::Bandcamp {
+                url,
+                item_id,
+                item_type: _,
+            } => {
+                validate_http_url(url, &path("url"), errors);
+
+                if item_id.is_empty() || item_id.chars().count() > 128 {
+                    errors.push(format!("{}: invalid item id", path("itemId")));
+                }
+            }
+        }
+    }
+}
+
+fn seed_cards(rows: &[(&str, &str, i32, i32)]) -> Vec<GridCard> {
+    rows.iter()
+        .map(|(id, size, x, y)| GridCard {
+            id: (*id).to_owned(),
+            size: (*size).to_owned(),
+            x: *x,
+            y: *y,
+        })
+        .collect()
+}
+
+fn validate_cards(cards: &[GridCard], label: &str, errors: &mut Vec<String>) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+
+    if cards.len() > MAX_CARDS {
+        errors.push(format!("{label}: too many cards"));
+    }
+
+    for card in cards {
+        if !is_card_id(&card.id) {
+            errors.push(format!("{label}.{}.id: invalid", card.id));
+        }
+
+        if !ids.insert(card.id.clone()) {
+            errors.push(format!("{label}.{}.id: duplicate", card.id));
+        }
+
+        if !CARD_SIZES.contains(&card.size.as_str()) {
+            errors.push(format!("{label}.{}.size: invalid", card.id));
+        }
+
+        if !(0..=64).contains(&card.x) || !(0..=64).contains(&card.y) {
+            errors.push(format!("{label}.{}.position: out of range", card.id));
+        }
+    }
+
+    ids
+}
+
+fn is_card_id(id: &str) -> bool {
+    id.strip_prefix("card-")
+        .is_some_and(|suffix| !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn validate_http_url(value: &str, label: &str, errors: &mut Vec<String>) {
+    if value.chars().count() > MAX_URL || !is_http_url(value) {
+        errors.push(format!("{label}: must be an http(s) URL"));
+    }
+}
+
+fn is_http_url(value: &str) -> bool {
+    Url::parse(value).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
+}
+
+fn validate_uri(value: &str, allow_empty: bool, label: &str, errors: &mut Vec<String>) {
+    if value.is_empty() {
+        if !allow_empty {
+            errors.push(format!("{label}: required"));
+        }
+
+        return;
+    }
+
+    if value.chars().count() > MAX_URL {
+        errors.push(format!("{label}: too long"));
+        return;
+    }
+
+    if !is_media_uri(value) && !is_http_url(value) {
+        errors.push(format!("{label}: must be a media: or http(s) URI"));
+    }
+}
+
+fn is_media_uri(value: &str) -> bool {
+    let Some(key) = value.strip_prefix("media:") else {
+        return false;
+    };
+
+    !key.is_empty()
+        && !key.starts_with('/')
+        && !key.contains("..")
+        && key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '.'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_default_document_is_valid() {
+        assert!(PageDocument::default().validate().is_ok());
+    }
+
+    #[test]
+    fn unknown_themes_are_rejected() {
+        let mut document = PageDocument::default();
+        document.theme.theme_id = "unknown".to_owned();
+
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn widgets_must_match_cards() {
+        let mut document = PageDocument::default();
+        document.widgets.remove("card-1");
+
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn script_urls_are_rejected() {
+        let mut document = PageDocument::default();
+        document.widgets.insert(
+            "card-1".to_owned(),
+            Widget::Youtube {
+                url: "javascript:alert(1)".to_owned(),
+            },
+        );
+
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn the_boot_uses_fixed_theme_modes() {
+        let mut document = PageDocument::default();
+        document.theme.theme_id = "pop-punk".to_owned();
+        document.theme.mode = "light".to_owned();
+
+        assert_eq!(document.theme.boot().mode, "dark");
+    }
+}

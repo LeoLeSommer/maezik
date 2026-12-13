@@ -1,0 +1,12 @@
+target
+node_modules
+.env
+.env.*
+!.env.example
+public/build
+public/hot
+bootstrap/ssr
+storage/*
+.git
+.commandcode
+plans
