@@ -117,9 +117,13 @@ services:
 EOF
   (
     cd "$wt"
-    APP_PORT="$ap" DB_PORT="$dp" S3_PORT="$sp" S3_CONSOLE_PORT="$scp" IMAGE_TAG="pr-$pr" \
-      docker compose -p "$(project_for "$pr")" -f compose.yaml -f .preview-compose.yml \
-      --profile full up -d --build
+    export APP_PORT="$ap" DB_PORT="$dp" S3_PORT="$sp" S3_CONSOLE_PORT="$scp" IMAGE_TAG="pr-$pr"
+    # Build the image once: compose lists build on both migrate and app, and
+    # building both in one `up --build` races the shared cargo cache.
+    docker compose -p "$(project_for "$pr")" -f compose.yaml -f .preview-compose.yml \
+      --profile full build app
+    docker compose -p "$(project_for "$pr")" -f compose.yaml -f .preview-compose.yml \
+      --profile full up -d --no-build
   )
   if ! wait_healthy "$ap"; then
     (cd "$wt" && docker compose -p "$(project_for "$pr")" -f compose.yaml -f .preview-compose.yml --profile full logs --tail=60 app) >&2 || true
