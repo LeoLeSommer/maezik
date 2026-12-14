@@ -1,0 +1,70 @@
+name: Preview
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, closed]
+    schedule:
+        - cron: "*/30 * * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: preview-${{ github.event.pull_request.number || 'reconcile' }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+
+jobs:
+    preview:
+        name: Preview environment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        env:
+            PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
+            PREVIEW_USER: ${{ secrets.PREVIEW_USER }}
+            PREVIEW_SSH_KEY: ${{ secrets.PREVIEW_SSH_KEY }}
+            PR_NUMBER: ${{ github.event.number }}
+            PR_ACTION: ${{ github.event.action }}
+        steps:
+            - name: Set up SSH
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "$PREVIEW_SSH_KEY" > ~/.ssh/preview_key
+                  chmod 600 ~/.ssh/preview_key
+                  ssh-keyscan -H "$PREVIEW_HOST" > ~/.ssh/known_hosts 2>/dev/null
+
+            - name: Deploy or tear down the preview
+              run: |
+                  if [ "$PR_ACTION" = "closed" ]; then verb=down; else verb=up; fi
+                  ssh -i ~/.ssh/preview_key \
+                      -o UserKnownHostsFile=~/.ssh/known_hosts \
+                      -o StrictHostKeyChecking=yes \
+                      -o IdentitiesOnly=yes \
+                      "$PREVIEW_USER@$PREVIEW_HOST" \
+                      "~/maezik/scripts/preview.sh $verb $PR_NUMBER"
+
+    # Safety net for closed PRs whose pull_request workflow did not run.
+    reconcile:
+        name: Reconcile preview environments
+        if: github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        env:
+            PREVIEW_HOST: ${{ secrets.PREVIEW_HOST }}
+            PREVIEW_USER: ${{ secrets.PREVIEW_USER }}
+            PREVIEW_SSH_KEY: ${{ secrets.PREVIEW_SSH_KEY }}
+        steps:
+            - name: Set up SSH
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "$PREVIEW_SSH_KEY" > ~/.ssh/preview_key
+                  chmod 600 ~/.ssh/preview_key
+                  ssh-keyscan -H "$PREVIEW_HOST" > ~/.ssh/known_hosts 2>/dev/null
+
+            - name: Tear down previews whose PR is closed
+              run: |
+                  ssh -i ~/.ssh/preview_key \
+                      -o UserKnownHostsFile=~/.ssh/known_hosts \
+                      -o StrictHostKeyChecking=yes \
+                      -o IdentitiesOnly=yes \
+                      "$PREVIEW_USER@$PREVIEW_HOST" \
+                      "~/maezik/scripts/preview.sh reconcile"
