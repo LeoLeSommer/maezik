@@ -111,6 +111,17 @@
         "empty": "Ajouter un lien Spotify",
         "emptyHint": "Collez un lien Spotify en mode édition",
         "invalid": "Ce lien Spotify n'est pas valide"
+      },
+      "deezer": {
+        "addLabel": "Deezer",
+        "addHint": "Intégrer un titre, un album ou une playlist",
+        "editLink": "Modifier le lien",
+        "urlLabel": "Lien Deezer",
+        "urlPlaceholder": "Collez un lien Deezer",
+        "playerLabel": "Lecteur Deezer",
+        "empty": "Ajouter un lien Deezer",
+        "emptyHint": "Collez un lien Deezer en mode édition",
+        "invalid": "Ce lien Deezer n'est pas valide"
       }
     },
     "imageCropHint": "Pincez pour zoomer, faites glisser pour recadrer",

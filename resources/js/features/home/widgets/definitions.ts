@@ -1,4 +1,5 @@
 import { bandcampDefinition } from "@/features/home/widgets/bandcamp/definition";
+import { deezerDefinition } from "@/features/home/widgets/deezer/definition";
 import type { WidgetDefinition } from "@/features/home/widgets/definition";
 import { imageDefinition } from "@/features/home/widgets/image/definition";
 import { linkDefinition } from "@/features/home/widgets/link/definition";
@@ -25,6 +26,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
   youtube: youtubeDefinition,
   bandcamp: bandcampDefinition,
   spotify: spotifyDefinition,
+  deezer: deezerDefinition,
 };
 
 export function getWidgetDefinition<T extends HomeWidget>(
