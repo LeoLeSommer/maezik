@@ -102,6 +102,18 @@ Run these from the repository root:
   and check that the SSR HTML contains the page content.
 - When the E2E harness exists, run the affected flow before the full suite.
 
+## Workflow
+
+- The backlog lives in GitHub issues; one issue is one logical change, labelled
+  `type:feat|fix|chore` and `area:<module>`.
+- Work happens on a branch in a git worktree under `.worktrees/`; never commit
+  or push directly to `main`.
+- Open the pull request as a draft: what changed, the validation commands and
+  their result, `Closes #<issue>`. Requested changes go on the same branch.
+- The Definition of Done is "Validation before finishing" above plus a green
+  CI run.
+- Only the user merges. Agents never merge a pull request or push to `main`.
+
 ## Test placement
 
 - Frontend tests stay colocated in `__tests__/` folders under
