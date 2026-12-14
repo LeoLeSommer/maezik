@@ -76,6 +76,8 @@ jobs:
               run: npm run check
 
             - name: Test
+              env:
+                  LARAVEL_BYPASS_ENV_CHECK: "1"
               run: npm run test
 
             - name: Build SSR assets
