@@ -73,7 +73,7 @@ services:
 
   migrate:
     profiles: ["full"]
-    image: maezik-app:${IMAGE_TAG:-latest}
+    image: maezik-app:latest
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -88,7 +88,7 @@ services:
 
   app:
     profiles: ["full"]
-    image: maezik-app:${IMAGE_TAG:-latest}
+    image: maezik-app:latest
     build:
       context: .
       dockerfile: docker/Dockerfile

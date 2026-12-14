@@ -94,10 +94,20 @@ cmd_up() {
   ap="$(app_port "$pr")"
   dp="$(db_port "$pr")"
   sp="$(s3_port "$pr")"
+  local override="$WORKTREE_ROOT/preview-pr-$pr.compose.yml"
+  # Each preview builds its own image tag, even when the PR's compose.yaml still
+  # names the shared `maezik-app:latest`.
+  cat >"$override" <<EOF
+services:
+  migrate:
+    image: maezik-app:pr-$pr
+  app:
+    image: maezik-app:pr-$pr
+EOF
   (
     cd "$wt"
-    APP_PORT="$ap" DB_PORT="$dp" S3_PORT="$sp" IMAGE_TAG="pr-$pr" \
-      docker compose -p "$(project_for "$pr")" --profile full up -d --build
+    APP_PORT="$ap" DB_PORT="$dp" S3_PORT="$sp" \
+      docker compose -p "$(project_for "$pr")" -f compose.yaml -f "$override" --profile full up -d --build
   )
   wait_healthy "$ap" || die "preview app did not become healthy on port $ap"
   write_route "$pr" "$ap"
@@ -109,11 +119,8 @@ cmd_down() {
   assert_pr "$pr"
   local wt
   wt="$(worktree_for "$pr")"
-  if [[ -d "$wt" ]]; then
-    (cd "$wt" && docker compose -p "$(project_for "$pr")" --profile full down -v --remove-orphans >/dev/null 2>&1) || true
-  else
-    (cd "$REPO_DIR" && docker compose -p "$(project_for "$pr")" --profile full down -v --remove-orphans >/dev/null 2>&1) || true
-  fi
+  (cd "$REPO_DIR" && docker compose -p "$(project_for "$pr")" --profile full down -v --remove-orphans >/dev/null 2>&1) || true
+  rm -f "$WORKTREE_ROOT/preview-pr-$pr.compose.yml"
   sudo -n rm -f "$TRAEFIK_DYNAMIC_DIR/preview-pr-$pr.yml"
   if [[ -d "$wt" ]]; then
     git -C "$REPO_DIR" worktree remove --force "$wt" >/dev/null 2>&1 || true
