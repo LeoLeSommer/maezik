@@ -3,7 +3,7 @@
 FROM node:24-bookworm-slim AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
 RUN npm run build:ssr
 
@@ -31,9 +31,10 @@ COPY --from=assets /app/public ./public
 COPY --from=assets /app/bootstrap/ssr ./bootstrap/ssr
 COPY resources/views ./resources/views
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+# Only storage is written at runtime; the rest stays root-owned and world-readable.
 RUN chmod +x /usr/local/bin/entrypoint \
     && mkdir -p storage/app/private storage/app/public storage/logs \
-    && chown -R node:node /app
+    && chown -R node:node storage
 USER node
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s \
