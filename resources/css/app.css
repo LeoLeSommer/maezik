@@ -18,6 +18,7 @@
 @import "../js/themes/ambience/rays.css";
 @import "../js/themes/ambience/confetti.css";
 @import "../js/themes/ambience/motion.css";
+@import "../js/themes/chrome.css";
 @import "../js/themes/settings-panel.css";
 
 @custom-variant dark (&:is(.dark *));

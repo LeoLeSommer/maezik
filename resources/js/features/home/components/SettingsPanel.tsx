@@ -49,7 +49,7 @@ export default function SettingsPanel({
   }, [open]);
 
   return (
-    <div className="settings-panel">
+    <div className="settings-panel chrome-neutral">
       {showToggle ? (
         <div
           className="fixed bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] z-50"

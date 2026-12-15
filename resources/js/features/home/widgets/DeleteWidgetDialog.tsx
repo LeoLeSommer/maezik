@@ -55,7 +55,7 @@ export default function DeleteWidgetDialog({
             {t("home.widgets.common.deleteWidgetCancel")}
           </AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive text-white hover:bg-destructive/90"
+            className="bg-destructive text-background hover:bg-destructive/90"
             onClick={onConfirm}
           >
             {t("home.widgets.common.deleteWidgetConfirm")}
