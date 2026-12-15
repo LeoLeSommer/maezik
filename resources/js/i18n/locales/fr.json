@@ -84,6 +84,7 @@
         "emptyHint": "Choisissez une vidéo dans votre galerie",
         "pick": "Choisir une vidéo",
         "replace": "Remplacer la vidéo",
+        "loop": "Lecture en boucle",
         "error": "Cette vidéo ne peut pas être lue",
         "play": "Lire",
         "pause": "Pause",

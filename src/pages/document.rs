@@ -88,6 +88,8 @@ pub enum Widget {
     },
     Video {
         uri: String,
+        #[serde(default, rename = "loop")]
+        loop_video: bool,
     },
     Youtube {
         url: String,
@@ -385,7 +387,7 @@ impl Widget {
                     errors.push(format!("{}: out of range", path("transform")));
                 }
             }
-            Self::Video { uri } => validate_uri(uri, true, &path("uri"), errors),
+            Self::Video { uri, loop_video: _ } => validate_uri(uri, true, &path("uri"), errors),
             Self::Youtube { url } | Self::Spotify { url } | Self::Deezer { url } => {
                 validate_http_url(url, &path("url"), errors);
             }
@@ -548,6 +550,28 @@ mod tests {
         document.theme.mode = "light".to_owned();
 
         assert_eq!(document.theme.boot().mode, "dark");
+    }
+
+    #[test]
+    fn video_widgets_default_loop_to_false() {
+        let widget: Widget = serde_json::from_str(r#"{"type":"video","uri":"media:clip.mp4"}"#)
+            .expect("the widget deserializes without loop");
+        assert_eq!(
+            widget,
+            Widget::Video {
+                uri: "media:clip.mp4".to_owned(),
+                loop_video: false,
+            }
+        );
+
+        let looping = Widget::Video {
+            uri: "media:clip.mp4".to_owned(),
+            loop_video: true,
+        };
+        let json = serde_json::to_string(&looping).expect("the widget serializes");
+        assert!(json.contains("\"loop\":true"));
+        let round_trip: Widget = serde_json::from_str(&json).expect("the widget deserializes");
+        assert_eq!(round_trip, looping);
     }
 
     #[test]

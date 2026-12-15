@@ -84,6 +84,7 @@
         "emptyHint": "Pick a video from your library",
         "pick": "Choose a video",
         "replace": "Replace video",
+        "loop": "Loop",
         "error": "This video cannot be played",
         "play": "Play",
         "pause": "Pause",

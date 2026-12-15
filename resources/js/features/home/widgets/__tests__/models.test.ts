@@ -55,7 +55,7 @@ describe("widget model sizes and widths", () => {
     const sizes = ["2x2", "4x2", "4x4"];
 
     expect(videoModel.sizes).toEqual(sizes);
-    expect(videoModel.toolbarWidth).toBe(252);
+    expect(videoModel.toolbarWidth).toBe(280);
     expect(youtubeModel.sizes).toEqual(sizes);
     expect(youtubeModel.toolbarWidth).toBe(252);
   });
@@ -94,7 +94,11 @@ describe("widget model defaults", () => {
       offsetY: 0,
       aspectRatio: 1,
     });
-    expect(videoModel.createData()).toEqual({ type: "video", uri: "" });
+    expect(videoModel.createData()).toEqual({
+      type: "video",
+      uri: "",
+      loop: false,
+    });
     expect(youtubeModel.createData()).toEqual({ type: "youtube", url: "" });
     expect(bandcampModel.createData()).toEqual({
       type: "bandcamp",
@@ -281,6 +285,12 @@ describe("widget model equality", () => {
       ),
     ).toBe(false);
     expect(
+      videoModel.equals(
+        { type: "video", uri: "file://a.mp4", loop: false },
+        { type: "video", uri: "file://a.mp4", loop: true },
+      ),
+    ).toBe(false);
+    expect(
       youtubeModel.equals(
         { type: "youtube", url: "https://youtu.be/a" },
         { type: "youtube", url: "https://youtu.be/a" },
@@ -395,6 +405,20 @@ describe("widget model validation", () => {
     expect(videoModel.validate({ type: "video", uri: "file://clip.mp4" })).toBe(
       true,
     );
+    expect(
+      videoModel.validate({
+        type: "video",
+        uri: "file://clip.mp4",
+        loop: true,
+      }),
+    ).toBe(true);
+    expect(
+      videoModel.validate({
+        type: "video",
+        uri: "file://clip.mp4",
+        loop: "yes",
+      }),
+    ).toBe(false);
     expect(videoModel.validate({ type: "video" })).toBe(false);
   });
 
