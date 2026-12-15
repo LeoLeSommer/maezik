@@ -108,9 +108,10 @@ Run these from the repository root:
   `type:feat|fix|chore` and `area:<module>`.
 - Work happens on a branch in a git worktree under `.worktrees/`; never commit
   or push directly to `main`.
-- Open the pull request ready for review (never as a draft): what changed, the
-  validation commands and their result, `Closes #<issue>`. Requested changes go
-  on the same branch.
+- Open the pull request as a draft: what changed, the validation commands and
+  their result, `Closes #<issue>`. Wait for CI to be green, then mark the pull
+  request ready for review (`gh pr ready <number>`) and request review. Requested
+  changes go on the same branch.
 - The Definition of Done is "Validation before finishing" above plus a green
   CI run.
 - Only the user merges. Agents never merge a pull request or push to `main`.
@@ -119,11 +120,11 @@ Run these from the repository root:
   design decisions, then create a Hermes kanban task on the `maezik` board
   assigned to the `default` profile. The task body carries the issue link, the
   settled decisions, and the delivery steps: work in the task worktree, run the
-  validation commands, commit and push the branch, open the pull request,
-  comment its URL on the task, then call `kanban_request_review`. Workers never
-  call `kanban_complete` directly. A worker that needs a human decision
-  comments the question, options and a recommendation, then calls
-  `kanban_block`.
+  validation commands, commit and push the branch, open the draft pull request,
+  wait for CI green, mark it ready for review, comment its URL on the task, then
+  call `kanban_request_review`. Workers never call `kanban_complete` directly. A
+  worker that needs a human decision comments the question, options and a
+  recommendation, then calls `kanban_block`.
 
 ## Test placement
 
