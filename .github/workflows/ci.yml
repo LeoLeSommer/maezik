@@ -17,19 +17,6 @@ jobs:
     rust:
         name: Rust
         runs-on: ubuntu-latest
-        services:
-            postgres:
-                image: postgres:18-alpine
-                env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: laravel
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U postgres"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 10
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
@@ -43,15 +30,34 @@ jobs:
               with:
                   components: rustfmt, clippy
 
-            - name: Check formatting
-              run: cargo fmt --check
-
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
 
-            - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
+            - name: Lint, format, and start Postgres
+              run: |
+                  # Pull and boot the test database in the background while clippy and
+                  # rustfmt run, so container startup is not on the critical path.
+                  start_postgres() {
+                      docker run -d --name postgres \
+                          -e POSTGRES_PASSWORD=password \
+                          -e POSTGRES_DB=laravel \
+                          -p 5432:5432 \
+                          postgres:18-alpine >/dev/null
+                      until docker exec postgres pg_isready -U postgres -d laravel >/dev/null 2>&1; do
+                          sleep 0.5
+                      done
+                  }
+                  start_postgres &
+                  postgres_pid=$!
+
+                  cargo fmt --check &
+                  fmt_pid=$!
+
+                  cargo clippy --all-targets -- -D warnings
+
+                  wait "$fmt_pid"
+                  wait "$postgres_pid"
 
             - name: Test
               run: cargo test
@@ -68,11 +74,10 @@ jobs:
                   cache: npm
 
             - name: Install dependencies
-              run: npm ci
+              run: npm ci --no-audit --no-fund --prefer-offline
 
-            - name: Typecheck
-              run: npm run types:check
-
+            # `vp check` runs the formatter, the type-aware linter and the type
+            # check, so the separate `tsc --noEmit` pass was redundant.
             - name: Lint and format
               run: npm run check
 
