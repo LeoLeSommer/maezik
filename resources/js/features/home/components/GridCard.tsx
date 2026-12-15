@@ -1,9 +1,12 @@
 "use client";
 
+import type {
+  DraggableAttributes,
+  DraggableSyntheticListeners,
+} from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 
 import type { GridCard as GridCardModel } from "@/features/home/helpers/gridLayout";
-import type { GridPointerHandlers } from "@/features/home/hooks/useGridDrag";
 import { getWidgetDefinition } from "@/features/home/widgets/definitions";
 import type { HomeWidget } from "@/features/home/widgets/types";
 import WidgetRenderer from "@/features/home/widgets/WidgetRenderer";
@@ -21,7 +24,9 @@ export type GridCardProps = {
   y: number;
   width: number;
   height: number;
-  pointerHandlers?: GridPointerHandlers;
+  cardRef?: (node: HTMLDivElement | null) => void;
+  dragAttributes?: DraggableAttributes;
+  dragListeners?: DraggableSyntheticListeners;
   onChangeWidget?: (widget: HomeWidget) => void;
   onWidgetFitted?: (fontSize: number) => void;
   onActivate?: (cardId: string) => void;
@@ -32,10 +37,8 @@ export type GridCardProps = {
   editing?: boolean;
   active?: boolean;
   disabled?: boolean;
+  ghost?: boolean;
   overlay?: boolean;
-  overlaySettling?: boolean;
-  overlayX?: number;
-  overlayY?: number;
   overlayScale?: number;
 };
 
@@ -47,7 +50,9 @@ export default function GridCard({
   y,
   width,
   height,
-  pointerHandlers,
+  cardRef,
+  dragAttributes,
+  dragListeners,
   onChangeWidget,
   onWidgetFitted,
   onActivate,
@@ -58,10 +63,8 @@ export default function GridCard({
   editing = false,
   active = false,
   disabled = false,
+  ghost = false,
   overlay = false,
-  overlaySettling = false,
-  overlayX = 0,
-  overlayY = 0,
   overlayScale = 1,
 }: GridCardProps) {
   const { t } = useTranslation();
@@ -105,6 +108,8 @@ export default function GridCard({
 
   return (
     <div
+      {...dragAttributes}
+      {...dragListeners}
       className={`theme-card absolute left-0 top-0 rounded-3xl bg-card ${
         overlay ? "pointer-events-none z-50 shadow-2xl" : "shadow-sm"
       } ${disabled ? "pointer-events-none" : ""}`}
@@ -119,19 +124,14 @@ export default function GridCard({
       onFocusCapture={
         editing && onActivate ? () => onActivate(card.id) : undefined
       }
-      onLostPointerCapture={pointerHandlers?.onLostPointerCapture}
-      onPointerCancel={pointerHandlers?.onPointerCancel}
-      onPointerDown={pointerHandlers?.onPointerDown}
-      onPointerMove={pointerHandlers?.onPointerMove}
-      onPointerUp={pointerHandlers?.onPointerUp}
+      ref={cardRef}
       style={
         overlay
           ? {
               width,
               height,
-              transform: `translate(${overlayX}px, ${overlayY}px) scale(${overlayScale})`,
+              transform: `scale(${overlayScale})`,
               transformOrigin: "top left",
-              transition: overlaySettling ? "transform 200ms ease-out" : "none",
               touchAction: "none",
             }
           : {
@@ -139,9 +139,11 @@ export default function GridCard({
               height,
               transform: `translate(${x}px, ${y}px)`,
               transformOrigin: "top left",
-              transition:
-                "transform 200ms ease-out, width 200ms ease-out, height 200ms ease-out",
+              transition: ghost
+                ? "none"
+                : "transform 200ms ease-out, width 200ms ease-out, height 200ms ease-out",
               touchAction: editing ? "none" : "auto",
+              visibility: ghost ? "hidden" : "visible",
             }
       }
     >
