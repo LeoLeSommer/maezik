@@ -52,6 +52,12 @@ export async function saveMedia(file: File): Promise<string> {
       body,
     });
 
+    if (response.status === 401) {
+      window.location.assign("/login");
+
+      return "";
+    }
+
     if (!response.ok) {
       return "";
     }

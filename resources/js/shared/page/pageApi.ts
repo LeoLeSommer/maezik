@@ -3,7 +3,8 @@ import type { PageDocument } from "./types";
 export type SaveResult =
   | { status: "saved"; revision: number }
   | { status: "conflict" }
-  | { status: "invalid"; errors: string[] };
+  | { status: "invalid"; errors: string[] }
+  | { status: "unauthenticated" };
 
 function csrfToken(): string {
   if (typeof document === "undefined") {
@@ -30,6 +31,10 @@ export async function patchPage(
     body: JSON.stringify(body),
     keepalive,
   });
+
+  if (response.status === 401) {
+    return { status: "unauthenticated" };
+  }
 
   if (response.status === 409) {
     return { status: "conflict" };

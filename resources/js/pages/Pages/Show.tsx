@@ -9,10 +9,17 @@ interface Props {
   content: PageDocument;
   revision: number;
   edited: boolean;
+  ownerId: number | null;
   locale: string;
 }
 
-export default function Show({ slug, content, revision, locale }: Props) {
+export default function Show({
+  slug,
+  content,
+  revision,
+  ownerId,
+  locale,
+}: Props) {
   const supportedLocale = locale === "fr" ? "fr" : "en";
 
   return (
@@ -23,7 +30,7 @@ export default function Show({ slug, content, revision, locale }: Props) {
       slug={slug}
     >
       <Providers locale={supportedLocale}>
-        <HomeGrid />
+        <HomeGrid ownerId={ownerId} />
         <SaveIndicator />
       </Providers>
     </PageDocumentProvider>

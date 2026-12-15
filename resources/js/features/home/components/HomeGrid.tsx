@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { canEditPage } from "@/features/home/helpers/editAccess";
 import { pickAvatarAsync } from "@/features/home/helpers/avatarPicker";
 import {
   findFirstFreeCell,
@@ -27,6 +28,7 @@ import WidgetToolbar, {
   TOOLBAR_HEIGHT,
 } from "@/features/home/widgets/WidgetToolbar";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
+import useAuth from "@/shared/hooks/useAuth";
 import usePresence from "@/shared/hooks/usePresence";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
@@ -45,22 +47,24 @@ import SettingsPanel, { SETTINGS_PANEL_WIDTH } from "./SettingsPanel";
 
 const TOOLBAR_GAP = 8;
 
-export default function HomeGrid() {
+export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
   const viewportWidth = useViewportWidth();
   const { theme } = useTheme();
+  const { user } = useAuth();
+  const canEdit = canEditPage(user, ownerId);
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const previewActive = mobilePreview && viewportWidth >= GRID_BREAKPOINT;
   const framePresent = usePresence(previewActive, DEVICE_FRAME_EXIT_MS);
   const windowWidth = framePresent ? PHONE_SCREEN_WIDTH : viewportWidth;
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const isEditing = isPanelOpen;
-  const panelReservedWidth = isPanelOpen ? SETTINGS_PANEL_WIDTH : 0;
+  const isEditing = isPanelOpen && canEdit;
+  const panelReservedWidth = isEditing ? SETTINGS_PANEL_WIDTH : 0;
   const homeLayout = useMemo(
     () => getHomeLayout(windowWidth, panelReservedWidth),
     [panelReservedWidth, windowWidth],
   );
   const isCompact = homeLayout.compact;
-  const panelInset = isPanelOpen && !isCompact ? SETTINGS_PANEL_WIDTH : 0;
+  const panelInset = isEditing && !isCompact ? SETTINGS_PANEL_WIDTH : 0;
   const {
     cards,
     metrics,
@@ -129,7 +133,7 @@ export default function HomeGrid() {
     gridHeight,
     getGridHeight(visibleLayout, metrics),
   );
-  const showAddSlot = !drag.isDragging && !drag.isSettling;
+  const showAddSlot = canEdit && !drag.isDragging && !drag.isSettling;
   const addSlotCell = findFirstFreeCell(visibleLayout, 2, 2);
   const addSlotRect = getCardRect(
     { id: "add-widget", ...addSlotCell, width: 2, height: 2 },
@@ -525,7 +529,7 @@ export default function HomeGrid() {
       {framePresent ? (
         <DevicePreviewFrame
           active={previewActive}
-          reservedWidth={isPanelOpen ? SETTINGS_PANEL_WIDTH : 0}
+          reservedWidth={isEditing ? SETTINGS_PANEL_WIDTH : 0}
         >
           {appShell}
         </DevicePreviewFrame>
@@ -533,11 +537,13 @@ export default function HomeGrid() {
         appShell
       )}
 
-      <SettingsPanel
-        onOpenChange={handlePanelOpenChange}
-        open={isPanelOpen}
-        toggleDisabled={drag.isDragging || drag.isSettling}
-      />
+      {canEdit ? (
+        <SettingsPanel
+          onOpenChange={handlePanelOpenChange}
+          open={isPanelOpen}
+          toggleDisabled={drag.isDragging || drag.isSettling}
+        />
+      ) : null}
     </>
   );
 }

@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::http::locale;
-use crate::models::Page as PageRecord;
+use crate::models::{Page as PageRecord, User};
 use crate::pages::document::PageDocument;
 use crate::pages::{slug, store};
 
@@ -16,12 +16,25 @@ pub struct UpdatePage {
     pub content: PageDocument,
 }
 
-pub async fn home(request: Request) -> Response {
+pub async fn home(request: Request) -> laravel::Result<Response> {
     let locale = locale::from_request(&request);
+    let user: Option<User> = request.user().await?;
+    let dashboard_href = match user {
+        Some(user) => {
+            let page = PageRecord::first_where(PageRecord::owner_id.eq(user.id as i64)).await?;
+            Some(match page {
+                Some(page) => format!("/{}", page.slug),
+                None => "/onboarding/slug".to_owned(),
+            })
+        }
+        None => None,
+    };
 
-    inertia::render("Landing", props! { locale })
-        .with_view_data("locale", locale)
-        .into_response()
+    Ok(
+        inertia::render("Landing", props! { locale, dashboardHref => dashboard_href })
+            .with_view_data("locale", locale)
+            .into_response(),
+    )
 }
 
 pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel::Result<Response> {
@@ -33,7 +46,9 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
         return Ok(Redirect::to(format!("/{slug}")).into_response());
     }
 
-    let page = store::find_or_create(&slug, request.ip()).await?;
+    let page = PageRecord::first_where(PageRecord::slug.eq(&slug))
+        .await?
+        .or_abort(404)?;
     let locale = locale::from_request(&request);
     let theme = page.content.theme.boot();
     let title = if page.content.profile.name.trim().is_empty() {
@@ -68,6 +83,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             content => &page.content,
             revision => page.revision,
             edited => !unedited,
+            ownerId => page.owner_id,
             locale => locale,
         },
     )
@@ -95,6 +111,14 @@ pub async fn update(Params(raw_slug): Params<String>, request: Request) -> larav
     let page = PageRecord::first_where(PageRecord::slug.eq(&slug))
         .await?
         .or_abort(404)?;
+    let Some(user): Option<User> = request.user().await? else {
+        return Ok(Json(json!({ "error": "unauthenticated" })).with_status(401));
+    };
+
+    if page.owner_id != Some(user.id as i64) {
+        return Ok(Json(json!({ "error": "forbidden" })).with_status(403));
+    }
+
     let body = request.content().or_abort(400)?;
     let input: UpdatePage = match serde_json::from_slice(body) {
         Ok(input) => input,

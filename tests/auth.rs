@@ -261,6 +261,55 @@ async fn logging_out_clears_the_session(app: Application) -> laravel::Result<()>
 }
 
 #[laravel::test]
+async fn signed_in_users_visiting_login_are_redirected_to_their_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    create!(Page {
+        slug: "mine",
+        content: PageDocument::default(),
+        owner_id: Some(user.id as i64),
+    })
+    .await?;
+
+    app.get("/login").acting_as(&user).await.assert_redirect_to("/mine");
+
+    let new_user = User::factory().create().await?;
+    app.get("/login")
+        .acting_as(&new_user)
+        .await
+        .assert_redirect_to("/onboarding/slug");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_landing_page_links_signed_in_users_to_their_dashboard(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("dashboardHref", json!("/onboarding/slug"));
+
+    create!(Page {
+        slug: "mine",
+        content: PageDocument::default(),
+        owner_id: Some(user.id as i64),
+    })
+    .await?;
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("dashboardHref", json!("/mine"));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_shared_auth_prop_exposes_the_signed_in_user(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 

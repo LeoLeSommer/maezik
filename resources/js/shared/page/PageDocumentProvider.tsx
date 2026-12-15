@@ -72,6 +72,9 @@ export default function PageDocumentProvider({
           revisionRef.current = result.revision;
           setRevision(result.revision);
           setSaveState("saved");
+        } else if (result.status === "unauthenticated") {
+          dirtyRef.current = false;
+          window.location.assign("/login");
         } else if (result.status === "conflict") {
           setSaveState("conflict");
         } else {
