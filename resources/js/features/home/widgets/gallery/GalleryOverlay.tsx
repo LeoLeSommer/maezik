@@ -239,7 +239,7 @@ export default function GalleryOverlay({
   const isFull = images.length >= GALLERY_MAX_IMAGES;
   const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [fadeRight, setFadeRight] = useState(false);
   const dragRef = useRef<GalleryDrag | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -289,8 +289,6 @@ export default function GalleryOverlay({
   );
 
   useLayoutEffect(() => {
-    const scroller = scrollRef.current;
-
     if (!scroller) {
       return;
     }
@@ -312,7 +310,7 @@ export default function GalleryOverlay({
       scroller.removeEventListener("scroll", update);
       observer.disconnect();
     };
-  }, [images.length]);
+  }, [images.length, scroller]);
 
   const handleAdd = async () => {
     try {
@@ -572,7 +570,7 @@ export default function GalleryOverlay({
           <div className="relative min-w-0 flex-1">
             <div
               className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              ref={scrollRef}
+              ref={setScroller}
             >
               {images.length === 0 ? (
                 <p className="flex min-h-44 items-center justify-center px-3 text-center text-xs text-muted-foreground">
