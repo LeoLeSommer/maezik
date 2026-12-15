@@ -13,7 +13,7 @@ export default function LandingContent({
   const { t } = useTranslation();
 
   return (
-    <main className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-6 bg-surface px-4 py-10 text-center text-foreground">
+    <main className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-4 py-10 text-center text-foreground">
       <div className="flex flex-col gap-3">
         <h1 className="text-4xl font-semibold tracking-tight">
           {t("landing.title")}

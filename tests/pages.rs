@@ -26,6 +26,38 @@ async fn the_home_page_renders_the_landing_page(app: Application) {
 }
 
 #[laravel::test]
+async fn non_canvas_pages_do_not_render_theme_attributes_on_html(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let newcomer = User::factory().create().await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
+
+    for path in ["/", "/login", "/hello"] {
+        app.get(path)
+            .await
+            .assert_ok()
+            .assert_see_html("<html")
+            .assert_dont_see_html("data-theme=")
+            .assert_dont_see_html("data-tint=");
+    }
+
+    app.get("/onboarding/slug")
+        .acting_as(&newcomer)
+        .await
+        .assert_ok()
+        .assert_see_html("<html")
+        .assert_dont_see_html("data-theme=")
+        .assert_dont_see_html("data-tint=");
+
+    // The app shell applies the stored base mode before paint.
+    app.get("/")
+        .await
+        .assert_see_html("maezik:base-mode")
+        .assert_see_html("prefers-color-scheme: dark");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn unknown_slugs_are_not_found(app: Application) {
     app.get("/hello").await.assert_not_found();
     app.assert_database_count("pages", 0).await;

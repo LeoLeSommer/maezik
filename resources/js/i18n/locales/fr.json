@@ -170,6 +170,7 @@
   "theme": {
     "title": "Thème",
     "modeLabel": "Mode",
+    "modeAuto": "Auto",
     "modeLight": "Clair",
     "modeDark": "Sombre",
     "basic": "Basic",
@@ -199,6 +200,7 @@
     "title": "Paramètres",
     "close": "Masquer les paramètres",
     "device": "Affichage",
+    "appearance": "Apparence",
     "deviceDesktop": "Bureau",
     "deviceMobile": "Mobile",
     "deviceHint": "Prévisualise la version mobile dans un téléphone.",

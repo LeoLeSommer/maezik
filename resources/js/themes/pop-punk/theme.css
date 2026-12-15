@@ -3,7 +3,7 @@
  * Sections: 1 tokens · 2 backdrop · 3 accent palette · 4 surfaces · 5 motion */
 
 /* 1. Tokens */
-:root[data-theme="pop-punk"] {
+[data-theme="pop-punk"] {
   --background: #0e0c13;
   --foreground: #f6f2f4;
   --card: #17141d;

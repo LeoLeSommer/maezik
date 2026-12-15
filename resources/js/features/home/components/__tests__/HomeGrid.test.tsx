@@ -12,6 +12,7 @@ vi.mock("@inertiajs/react", () => ({
 
 import HomeGrid from "@/features/home/components/HomeGrid";
 import Providers from "@/shared/components/Providers";
+import ThemeProvider from "@/shared/components/theme/ThemeProvider";
 import PageDocumentProvider from "@/shared/page/PageDocumentProvider";
 import type { PageDocument } from "@/shared/page/types";
 
@@ -33,7 +34,9 @@ function renderPage(ownerId: number | null, onboarding = false): string {
       slug="hello"
     >
       <Providers locale="en">
-        <HomeGrid onboarding={onboarding} ownerId={ownerId} />
+        <ThemeProvider>
+          <HomeGrid onboarding={onboarding} ownerId={ownerId} />
+        </ThemeProvider>
       </Providers>
     </PageDocumentProvider>,
   );

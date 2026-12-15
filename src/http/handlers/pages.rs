@@ -58,7 +58,6 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             .owner_id
             .is_some_and(|owner_id| viewer.as_ref().is_some_and(|user| user.id as i64 == owner_id));
     let locale = locale::from_request(&request);
-    let theme = page.content.theme.boot();
     let title = if page.content.profile.name.trim().is_empty() {
         "Maezik".to_owned()
     } else {
@@ -96,7 +95,6 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             locale => locale,
         },
     )
-    .with_view_data("theme", &theme)
     .with_view_data("locale", locale);
 
     if unedited {

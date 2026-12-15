@@ -1,0 +1,114 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@inertiajs/react", () => ({
+  Link: () => null,
+  useForm: (data: Record<string, unknown>) => ({
+    data,
+    setData: vi.fn(),
+    post: vi.fn(),
+    processing: false,
+    errors: {},
+  }),
+  usePage: () => ({
+    props: { auth: { user: null }, mediaBaseUrl: "", locale: "en" },
+  }),
+  router: { post: vi.fn(), visit: vi.fn(), reload: vi.fn() },
+}));
+
+import ErrorPage from "@/pages/Error";
+import Landing from "@/pages/Landing";
+import Login from "@/pages/Login";
+import Show from "@/pages/Pages/Show";
+import Slug from "@/pages/Slug";
+import type { PageDocument } from "@/shared/page/types";
+
+type PageThemeId = PageDocument["theme"]["themeId"];
+
+const baseDocument: PageDocument = {
+  profile: { name: "Taylor", description: "A few words" },
+  theme: { themeId: "basic", mode: "light", tints: {} },
+  layouts: { mobile: [], desktop: [] },
+  widgets: {},
+};
+
+function documentWithTheme(
+  themeId: PageThemeId,
+  mode: "light" | "dark" = "light",
+): PageDocument {
+  return {
+    ...baseDocument,
+    theme: { themeId, mode, tints: {} },
+  };
+}
+
+function renderShow(content: PageDocument): string {
+  return renderToStaticMarkup(
+    <Show
+      content={content}
+      edited={false}
+      locale="en"
+      onboarding={false}
+      ownerId={null}
+      revision={1}
+      slug="hello"
+    />,
+  );
+}
+
+describe("page theme boundaries", () => {
+  it("does not mount the page theme on non-Show pages", () => {
+    const pages: [string, string][] = [
+      [
+        "Landing",
+        renderToStaticMarkup(<Landing dashboardHref={null} locale="en" />),
+      ],
+      ["Login", renderToStaticMarkup(<Login locale="en" />)],
+      [
+        "Slug",
+        renderToStaticMarkup(
+          <Slug baseUrl="https://maezik.test" locale="en" />,
+        ),
+      ],
+      [
+        "Error",
+        renderToStaticMarkup(
+          <ErrorPage error={{ status: 404, message: "Not found" }} />,
+        ),
+      ],
+    ];
+
+    for (const [name, markup] of pages) {
+      expect(markup, name).not.toContain("page-theme");
+      expect(markup, name).not.toContain("data-theme=");
+      expect(markup, name).not.toContain("data-tint=");
+      expect(markup, name).not.toContain("data-mode=");
+    }
+  });
+
+  it("scopes the Show canvas with wrapper attributes during SSR", () => {
+    const markup = renderShow(documentWithTheme("basic", "light"));
+
+    expect(markup).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="basic"[^>]*data-tint="sage"/,
+    );
+    expect(markup).not.toContain('class="page-theme dark"');
+    expect(markup).not.toContain('class="page-theme light"');
+  });
+
+  it("uses the resolved page mode and omits data-tint for fixed themes", () => {
+    const popPunk = renderShow(documentWithTheme("pop-punk", "light"));
+
+    expect(popPunk).toMatch(
+      /class="page-theme"[^>]*data-mode="dark"[^>]*data-theme="pop-punk"/,
+    );
+    expect(popPunk).not.toContain("data-tint=");
+
+    const hippie = renderShow(documentWithTheme("hippie", "dark"));
+
+    expect(hippie).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="hippie"/,
+    );
+    expect(hippie).not.toContain("data-tint=");
+  });
+});

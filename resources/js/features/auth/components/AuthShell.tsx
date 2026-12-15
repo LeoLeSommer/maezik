@@ -22,7 +22,7 @@ export default function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <main className="relative z-10 flex min-h-dvh items-center justify-center bg-surface px-4 py-10 text-foreground">
+    <main className="relative z-10 flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">{title}</CardTitle>

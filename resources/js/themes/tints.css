@@ -1,7 +1,52 @@
 /*
- * Tint palettes, applied through data-tint on <html>.
- * Sage is the default palette and lives in base.css.
+ * Tint palettes, applied through data-tint on the .page-theme wrapper.
  */
+
+[data-tint="sage"] {
+  --background: #f7f6f2;
+  --foreground: #242a2e;
+  --card: #ffffff;
+  --card-foreground: #242a2e;
+  --popover: #ffffff;
+  --popover-foreground: #242a2e;
+  --primary: #5b7f6b;
+  --primary-foreground: #f7f6f2;
+  --secondary: #e7eae5;
+  --secondary-foreground: #354440;
+  --muted: #efefea;
+  --muted-foreground: #6b716d;
+  --accent: #e7eae5;
+  --accent-foreground: #354440;
+  --destructive: #a9564e;
+  --border: #e1e2dc;
+  --input: #e1e2dc;
+  --ring: #5b7f6b;
+  --surface: #e1e5df;
+  --surface-foreground: #3b4e48;
+}
+
+[data-mode="dark"][data-tint="sage"] {
+  --background: #14191b;
+  --foreground: #f2f1eb;
+  --card: #1c2225;
+  --card-foreground: #f2f1eb;
+  --popover: #1c2225;
+  --popover-foreground: #f2f1eb;
+  --primary: #8fb49c;
+  --primary-foreground: #14191b;
+  --secondary: #232c2a;
+  --secondary-foreground: #d6e0d5;
+  --muted: #252c2f;
+  --muted-foreground: #9aa39e;
+  --accent: #232c2a;
+  --accent-foreground: #d6e0d5;
+  --destructive: #c9796f;
+  --border: #2e3639;
+  --input: #2e3639;
+  --ring: #8fb49c;
+  --surface: #2d3835;
+  --surface-foreground: #cfdccf;
+}
 
 [data-tint="ocean"] {
   --background: #f7f6f2;
@@ -26,7 +71,7 @@
   --surface-foreground: #354d5d;
 }
 
-.dark[data-tint="ocean"] {
+[data-mode="dark"][data-tint="ocean"] {
   --background: #14191b;
   --foreground: #f2f1eb;
   --card: #1c2225;
@@ -72,7 +117,7 @@
   --surface-foreground: #49425b;
 }
 
-.dark[data-tint="plum"] {
+[data-mode="dark"][data-tint="plum"] {
   --background: #14191b;
   --foreground: #f2f1eb;
   --card: #1c2225;
@@ -118,7 +163,7 @@
   --surface-foreground: #5f443a;
 }
 
-.dark[data-tint="terracotta"] {
+[data-mode="dark"][data-tint="terracotta"] {
   --background: #14191b;
   --foreground: #f2f1eb;
   --card: #1c2225;
@@ -164,7 +209,7 @@
   --surface-foreground: #5b4f2e;
 }
 
-.dark[data-tint="amber"] {
+[data-mode="dark"][data-tint="amber"] {
   --background: #14191b;
   --foreground: #f2f1eb;
   --card: #1c2225;
@@ -210,7 +255,7 @@
   --surface-foreground: #5c3f4b;
 }
 
-.dark[data-tint="rose"] {
+[data-mode="dark"][data-tint="rose"] {
   --background: #14191b;
   --foreground: #f2f1eb;
   --card: #1c2225;
