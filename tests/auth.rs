@@ -36,7 +36,7 @@ async fn requesting_a_magic_link_emails_a_sign_in_link(app: Application) -> lara
             && sent
                 .mailable()
                 .url
-                .starts_with("http://localhost:8000/auth/magic-link/")
+                .starts_with(&format!("{}/auth/magic-link/", laravel::config().app.url))
     });
 
     app.assert_database_count("magic_link_tokens", 1).await;
@@ -71,7 +71,7 @@ async fn a_magic_link_creates_the_user_and_onboards_them(app: Application) -> la
     onboarding
         .assert_inertia()
         .component("Slug")
-        .equals("baseUrl", "http://localhost:8000")
+        .equals("baseUrl", laravel::config().app.url.clone())
         .equals("auth.user.id", json!(user.id));
 
     app.post("/onboarding/slug")
