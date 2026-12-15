@@ -221,7 +221,10 @@
     "submit": "Continuer",
     "sentTitle": "Vérifiez votre boîte mail",
     "sentMessage": "Si un compte correspond à cette adresse, un lien de connexion vient d'être envoyé. Il expire dans 15 minutes.",
-    "useAnotherEmail": "Utiliser une autre adresse"
+    "resend": "Renvoyer le lien",
+    "resending": "Envoi…",
+    "resent": "Lien renvoyé",
+    "back": "Revenir à la connexion"
   },
   "slug": {
     "title": "Votre histoire commence ici",

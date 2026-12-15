@@ -221,7 +221,10 @@
     "submit": "Continue",
     "sentTitle": "Check your mailbox",
     "sentMessage": "If an account matches this address, a sign-in link was just sent. It expires in 15 minutes.",
-    "useAnotherEmail": "Use another email address"
+    "resend": "Resend the link",
+    "resending": "Sending…",
+    "resent": "Link sent",
+    "back": "Back to sign in"
   },
   "slug": {
     "title": "Your story starts here",

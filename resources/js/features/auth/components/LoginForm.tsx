@@ -1,7 +1,9 @@
 "use client";
 
-import { Link, useForm, usePage } from "@inertiajs/react";
-import { ArrowRight } from "lucide-react";
+import { router, useForm, usePage } from "@inertiajs/react";
+import { cn } from "cn";
+import { ArrowRight, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getLoginNotice } from "@/features/auth/helpers/login";
@@ -9,36 +11,124 @@ import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import useReducedMotion from "@/shared/hooks/useReducedMotion";
 
 import AuthShell from "./AuthShell";
+
+const STEP_FADE_MS = 240;
+const RESENT_RESET_MS = 3000;
 
 export default function LoginForm() {
   const { t } = useTranslation();
   const page = usePage();
+  const reducedMotion = useReducedMotion();
   const { data, setData, post, processing, errors } = useForm({ email: "" });
-  const { sent, error } = getLoginNotice(
-    page.flash as Record<string, unknown> | undefined,
-  );
+  const {
+    sent,
+    error,
+    email: sentEmail,
+  } = getLoginNotice(page.flash as Record<string, unknown> | undefined);
+  const [step, setStep] = useState<"email" | "sent">(sent ? "sent" : "email");
+  const [leaving, setLeaving] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
 
-  if (sent) {
+  useEffect(() => {
+    if (!sent) {
+      setLeaving(false);
+      if (step !== "email") {
+        setStep("email");
+      }
+      return;
+    }
+
+    if (step !== "email") {
+      return;
+    }
+
+    if (reducedMotion) {
+      setStep("sent");
+      return;
+    }
+
+    setLeaving(true);
+    const timer = setTimeout(() => {
+      setStep("sent");
+      setLeaving(false);
+    }, STEP_FADE_MS);
+
+    return () => clearTimeout(timer);
+  }, [sent, step, reducedMotion]);
+
+  useEffect(() => {
+    if (!resent) {
+      return;
+    }
+
+    const timer = setTimeout(() => setResent(false), RESENT_RESET_MS);
+
+    return () => clearTimeout(timer);
+  }, [resent]);
+
+  const email = sentEmail ?? data.email;
+
+  const resend = () => {
+    if (!email || resending) {
+      return;
+    }
+
+    setResending(true);
+    setResent(false);
+    router.post(
+      "/login",
+      { email },
+      {
+        preserveState: true,
+        preserveScroll: true,
+        onSuccess: () => setResent(true),
+        onFinish: () => setResending(false),
+      },
+    );
+  };
+
+  if (sent && step === "sent") {
     return (
       <AuthShell
-        animate={false}
+        backHref="/login"
+        backLabel={t("login.back")}
         description={t("login.sentMessage")}
+        key="sent"
         title={t("login.sentTitle")}
       >
-        <Link
-          className="text-sm font-medium text-foreground underline underline-offset-4"
-          href="/login"
-        >
-          {t("login.useAnotherEmail")}
-        </Link>
+        <div className="auth-field flex flex-col">
+          <Button
+            className="h-11 w-full rounded-2xl text-sm"
+            disabled={resending || !email}
+            onClick={resend}
+            type="button"
+            variant="outline"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={resending ? "motion-safe:animate-spin" : undefined}
+            />
+            {resending
+              ? t("login.resending")
+              : resent
+                ? t("login.resent")
+                : t("login.resend")}
+          </Button>
+        </div>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title={t("login.title")}>
+    <AuthShell
+      className={cn(leaving && "auth-step-leaving")}
+      key="email"
+      title={t("login.title")}
+    >
       <form
         className="flex flex-col gap-5"
         onSubmit={(event) => {

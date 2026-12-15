@@ -27,6 +27,33 @@
   }
 }
 
+.auth-back {
+  animation: auth-fade 0.35s ease-out both;
+}
+
+@keyframes auth-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.auth-step-leaving {
+  animation: auth-step-out 0.24s ease-in both;
+  pointer-events: none;
+}
+
+@keyframes auth-step-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .auth-reveal {
   animation: auth-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -53,6 +80,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .auth-title-writing .auth-title-char,
+  .auth-back,
+  .auth-step-leaving,
   .auth-reveal,
   .auth-field {
     animation: none;

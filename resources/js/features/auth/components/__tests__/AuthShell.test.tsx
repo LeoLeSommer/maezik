@@ -22,17 +22,29 @@ describe("AuthShell", () => {
     expect(markup).toContain("form");
   });
 
-  it("renders the title as plain text when animate is false", () => {
+  it("renders a back arrow when a back href is given", () => {
     const markup = renderToStaticMarkup(
-      <AuthShell animate={false} title="Check your mailbox">
+      <AuthShell
+        backHref="/login"
+        backLabel="Back to sign in"
+        title="Check your mailbox"
+      >
         <p>form</p>
       </AuthShell>,
     );
 
-    expect(markup).toContain("Check your mailbox");
-    expect(markup).toContain("font-script");
-    expect(markup).not.toContain("auth-title-writing");
-    expect(markup).not.toContain("auth-title-char");
-    expect(markup).not.toContain("auth-reveal");
+    expect(markup).toContain('aria-label="Back to sign in"');
+    expect(markup).toContain('href="/login"');
+    expect(markup).toContain("auth-back");
+  });
+
+  it("does not render a back arrow without a back href", () => {
+    const markup = renderToStaticMarkup(
+      <AuthShell title="Connectez-vous">
+        <p>form</p>
+      </AuthShell>,
+    );
+
+    expect(markup).not.toContain("auth-back");
   });
 });
