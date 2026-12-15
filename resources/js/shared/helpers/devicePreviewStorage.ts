@@ -1,4 +1,4 @@
-export const DEVICE_PREVIEW_STORAGE_KEY = "maezik.device-preview";
+const DEVICE_PREVIEW_STORAGE_KEY = "maezik.device-preview";
 
 type LocalStorageLike = {
   getItem: (key: string) => string | null;

@@ -8,9 +8,7 @@ type LocalStorageLike = {
   setItem: (key: string, value: string) => void;
 };
 
-export function isBaseModePreference(
-  value: unknown,
-): value is BaseModePreference {
+function isBaseModePreference(value: unknown): value is BaseModePreference {
   return value === "auto" || value === "light" || value === "dark";
 }
 

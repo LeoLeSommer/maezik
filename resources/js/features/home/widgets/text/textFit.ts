@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 export const MAX_WIDGET_FONT_SIZE = 48;
 export const MIN_WIDGET_FONT_SIZE = 10;
 export const EMPTY_WIDGET_FONT_SIZE = 16;
-export const WIDGET_LINE_HEIGHT_RATIO = 1.2;
+const WIDGET_LINE_HEIGHT_RATIO = 1.2;
 export const FIT_TOLERANCE = 0.5;
 export const MAX_FIT_ATTEMPTS = 7;
 

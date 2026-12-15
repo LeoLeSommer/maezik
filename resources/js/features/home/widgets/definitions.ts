@@ -19,7 +19,7 @@ type WidgetDefinitionMap = {
   [K in WidgetType]: WidgetDefinition<WidgetOfType<K>>;
 };
 
-export const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
+const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
   text: textDefinition,
   link: linkDefinition,
   image: imageDefinition,

@@ -115,14 +115,14 @@ export function OnboardingProfileEntry({ onSelect }: { onSelect: () => void }) {
   );
 }
 
-export type OnboardingAddSlotProps = {
+type OnboardingAddSlotProps = {
   compact: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelectProfile: () => void;
 };
 
-export function OnboardingAddSlot({
+function OnboardingAddSlot({
   compact,
   open,
   onOpenChange,

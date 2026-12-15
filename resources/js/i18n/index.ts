@@ -4,7 +4,7 @@ import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 
-export const supportedLanguages = ["en", "fr"] as const;
+const supportedLanguages = ["en", "fr"] as const;
 export type SupportedLanguage = (typeof supportedLanguages)[number];
 
 export function createI18n(locale: SupportedLanguage) {

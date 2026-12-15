@@ -9,7 +9,7 @@ import useViewportHeight from "@/shared/hooks/useViewportHeight";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 
 export const PHONE_SCREEN_WIDTH = 390;
-export const PHONE_SCREEN_HEIGHT = 844;
+const PHONE_SCREEN_HEIGHT = 844;
 export const DEVICE_FRAME_EXIT_MS = 220;
 
 const PHONE_BEZEL = 10;
