@@ -5,7 +5,11 @@ import { useTranslation } from "react-i18next";
 
 import { buttonVariants } from "@/shared/components/ui/button";
 
-export default function LandingContent() {
+export default function LandingContent({
+  dashboardHref,
+}: {
+  dashboardHref: string | null;
+}) {
   const { t } = useTranslation();
 
   return (
@@ -22,8 +26,11 @@ export default function LandingContent() {
         </p>
       </div>
 
-      <Link className={buttonVariants({ size: "lg" })} href="/login">
-        {t("landing.signIn")}
+      <Link
+        className={buttonVariants({ size: "lg" })}
+        href={dashboardHref ?? "/login"}
+      >
+        {t(dashboardHref ? "landing.dashboard" : "landing.signIn")}
       </Link>
     </main>
   );

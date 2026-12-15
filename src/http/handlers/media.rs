@@ -2,9 +2,10 @@ use laravel::http::IntoResponse;
 use laravel::http::UploadedFile;
 use laravel::prelude::*;
 use laravel::storage;
+use laravel::validation::ValidRequest;
 use serde_json::json;
 
-use crate::models::Page;
+use crate::models::{Page, User};
 use crate::pages::slug;
 
 #[laravel::input]
@@ -14,13 +15,21 @@ pub struct UploadMedia {
     file: UploadedFile,
 }
 
-pub async fn store(Params(raw_slug): Params<String>, Valid(form): Valid<UploadMedia>) -> laravel::Result<Response> {
+pub async fn store(Params(raw_slug): Params<String>, request: ValidRequest<UploadMedia>) -> laravel::Result<Response> {
     let Some(slug) = slug::normalize(&raw_slug) else {
         return Err(laravel::abort(404));
     };
 
     let page = Page::first_where(Page::slug.eq(&slug)).await?.or_abort(404)?;
-    let content_type = form.file.content_type().unwrap_or_default();
+    let Some(user): Option<User> = request.request().user().await? else {
+        return Ok(Json(json!({ "error": "unauthenticated" })).with_status(401));
+    };
+
+    if page.owner_id != Some(user.id as i64) {
+        return Ok(Json(json!({ "error": "forbidden" })).with_status(403));
+    }
+
+    let content_type = request.file.content_type().unwrap_or_default();
     let allowed =
         content_type.starts_with("image/") || matches!(content_type, "video/mp4" | "video/webm" | "video/quicktime");
 
@@ -28,7 +37,7 @@ pub async fn store(Params(raw_slug): Params<String>, Valid(form): Valid<UploadMe
         return Ok(Json(json!({ "error": "unsupported_type" })).with_status(422));
     }
 
-    let key = form.file.store(format!("pages/{}", page.id)).disk("s3").await?;
+    let key = request.file.store(format!("pages/{}", page.id)).disk("s3").await?;
     let url = storage::disk("s3")?.url(&key).await?;
 
     Ok(Json(json!({ "key": key, "url": url })).into_response())

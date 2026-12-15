@@ -179,7 +179,8 @@
     "title": "Maezik",
     "tagline": "Votre espace personnel, en une page.",
     "description": "Rassemblez vos liens, vos images et vos musiques sur une grille personnalisée.",
-    "signIn": "Se connecter / S'inscrire"
+    "signIn": "Se connecter / S'inscrire",
+    "dashboard": "Mon dashboard"
   },
   "login": {
     "title": "Se connecter",

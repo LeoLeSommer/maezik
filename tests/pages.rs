@@ -1,6 +1,16 @@
-use app::models::Page;
-use app::pages::document::Widget;
+use app::models::{Page, User};
+use app::pages::document::{PageDocument, Widget};
+use laravel::model::create;
 use laravel::testing::prelude::*;
+
+async fn seed_page(slug: &str, owner_id: Option<i64>) -> laravel::Result<Page> {
+    create!(Page {
+        slug,
+        content: PageDocument::default(),
+        owner_id,
+    })
+    .await
+}
 
 #[laravel::test]
 async fn the_home_page_renders_the_landing_page(app: Application) {
@@ -9,24 +19,16 @@ async fn the_home_page_renders_the_landing_page(app: Application) {
         .assert_inertia()
         .component("Landing")
         .equals("locale", "en")
-        .equals("auth.user", json!(null));
+        .equals("auth.user", json!(null))
+        .equals("dashboardHref", json!(null));
 
     app.assert_database_count("pages", 0).await;
 }
 
 #[laravel::test]
-async fn pages_are_created_on_first_visit(app: Application) {
-    app.get("/hello")
-        .await
-        .assert_inertia()
-        .component("Pages/Show")
-        .equals("slug", "hello")
-        .has("content");
-
-    app.assert_database_count("pages", 1).await;
-
-    app.get("/hello").await.assert_ok();
-    app.assert_database_count("pages", 1).await;
+async fn unknown_slugs_are_not_found(app: Application) {
+    app.get("/hello").await.assert_not_found();
+    app.assert_database_count("pages", 0).await;
 }
 
 #[laravel::test]
@@ -36,16 +38,47 @@ async fn reserved_slugs_are_not_created(app: Application) {
 }
 
 #[laravel::test]
-async fn pages_can_be_updated(app: Application) -> laravel::Result<()> {
-    app.get("/hello").await.assert_ok();
+async fn guest_visitors_can_read_an_owned_page(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
 
-    let page = Page::first_where(Page::slug.eq("hello"))
-        .await?
-        .expect("the page was created");
+    app.get("/hello")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("slug", "hello")
+        .equals("ownerId", json!(owner.id as i64))
+        .has("content");
+
+    app.get("/hello").await.assert_ok();
+    app.assert_database_count("pages", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn orphan_pages_are_readable(app: Application) -> laravel::Result<()> {
+    seed_page("orphan", None).await?;
+
+    app.get("/orphan")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("slug", "orphan")
+        .equals("ownerId", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn owners_can_update_their_pages(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
     let mut content = page.content.clone();
     content.profile.name = "Taylor".to_owned();
 
     app.patch("/hello")
+        .acting_as(&owner)
         .json(json!({ "revision": page.revision, "content": content }))
         .await
         .assert_ok();
@@ -59,14 +92,75 @@ async fn pages_can_be_updated(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn stale_revisions_are_rejected(app: Application) -> laravel::Result<()> {
-    app.get("/hello").await.assert_ok();
-
-    let page = Page::first_where(Page::slug.eq("hello"))
-        .await?
-        .expect("the page was created");
+async fn guests_cannot_update_pages(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Intruder".to_owned();
 
     app.patch("/hello")
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_status(401)
+        .assert_json(json!({ "error": "unauthenticated" }));
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content.profile.name, "");
+    assert_eq!(unchanged.revision, page.revision);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn non_owners_cannot_update_pages(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let intruder = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Intruder".to_owned();
+
+    app.patch("/hello")
+        .acting_as(&intruder)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_status(403)
+        .assert_json(json!({ "error": "forbidden" }));
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content.profile.name, "");
+    assert_eq!(unchanged.revision, page.revision);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn orphan_pages_cannot_be_updated(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let page = seed_page("orphan", None).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Claimed".to_owned();
+
+    app.patch("/orphan")
+        .acting_as(&user)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_status(403)
+        .assert_json(json!({ "error": "forbidden" }));
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content.profile.name, "");
+    assert!(unchanged.owner_id.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn stale_revisions_are_rejected(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+
+    app.patch("/hello")
+        .acting_as(&owner)
         .json(json!({ "revision": page.revision + 1, "content": page.content }))
         .await
         .assert_status(409);
@@ -76,15 +170,13 @@ async fn stale_revisions_are_rejected(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn invalid_documents_are_rejected(app: Application) -> laravel::Result<()> {
-    app.get("/hello").await.assert_ok();
-
-    let page = Page::first_where(Page::slug.eq("hello"))
-        .await?
-        .expect("the page was created");
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
     let mut content = page.content.clone();
     content.theme.theme_id = "unknown".to_owned();
 
     app.patch("/hello")
+        .acting_as(&owner)
         .json(json!({ "revision": page.revision, "content": content }))
         .await
         .assert_unprocessable();
@@ -94,11 +186,8 @@ async fn invalid_documents_are_rejected(app: Application) -> laravel::Result<()>
 
 #[laravel::test]
 async fn deezer_widgets_round_trip_and_validate(app: Application) -> laravel::Result<()> {
-    app.get("/hello").await.assert_ok();
-
-    let page = Page::first_where(Page::slug.eq("hello"))
-        .await?
-        .expect("the page was created");
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
     let mut content = page.content.clone();
     let widget = Widget::Deezer {
         url: "https://www.deezer.com/fr/track/3135556".to_owned(),
@@ -106,6 +195,7 @@ async fn deezer_widgets_round_trip_and_validate(app: Application) -> laravel::Re
     content.widgets.insert("card-1".to_owned(), widget.clone());
 
     app.patch("/hello")
+        .acting_as(&owner)
         .json(json!({ "revision": page.revision, "content": content }))
         .await
         .assert_ok();
@@ -122,6 +212,7 @@ async fn deezer_widgets_round_trip_and_validate(app: Application) -> laravel::Re
     );
 
     app.patch("/hello")
+        .acting_as(&owner)
         .json(json!({ "revision": updated.revision, "content": content }))
         .await
         .assert_unprocessable();

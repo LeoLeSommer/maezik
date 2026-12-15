@@ -179,7 +179,8 @@
     "title": "Maezik",
     "tagline": "Your personal space, on one page.",
     "description": "Gather your links, images and music on a personalized grid.",
-    "signIn": "Sign in / Sign up"
+    "signIn": "Sign in / Sign up",
+    "dashboard": "My dashboard"
   },
   "login": {
     "title": "Sign in",
