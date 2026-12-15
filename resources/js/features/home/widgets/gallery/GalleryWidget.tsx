@@ -72,6 +72,7 @@ function GallerySlides({
   images,
   index,
   slide,
+  fade,
   alt,
   className,
   imageClassName,
@@ -80,6 +81,7 @@ function GallerySlides({
   images: string[];
   index: number;
   slide: GallerySlide | null;
+  fade?: boolean;
   alt: string;
   className: string;
   imageClassName: string;
@@ -95,9 +97,11 @@ function GallerySlides({
         <span
           className={cn(
             "pointer-events-none absolute inset-0 flex items-center justify-center animate__animated",
-            slide.direction > 0
-              ? "animate__slideOutLeft"
-              : "animate__slideOutRight",
+            fade
+              ? "animate__fadeOut"
+              : slide.direction > 0
+                ? "animate__slideOutLeft"
+                : "animate__slideOutRight",
           )}
           style={duration}
         >
@@ -114,9 +118,11 @@ function GallerySlides({
           "absolute inset-0 flex items-center justify-center",
           slide && "animate__animated",
           slide &&
-            (slide.direction > 0
-              ? "animate__slideInRight"
-              : "animate__slideInLeft"),
+            (fade
+              ? "animate__fadeIn"
+              : slide.direction > 0
+                ? "animate__slideInRight"
+                : "animate__slideInLeft"),
         )}
         key={index}
         style={slide ? duration : undefined}
@@ -434,6 +440,7 @@ export default function GalleryWidget({
             <GallerySlides
               alt={t("home.widgets.gallery.viewerLabel")}
               className="absolute inset-0"
+              fade
               imageClassName="max-h-full max-w-full object-contain"
               images={widget.images}
               index={safeIndex}

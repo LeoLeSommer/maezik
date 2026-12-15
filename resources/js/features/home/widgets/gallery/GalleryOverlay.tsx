@@ -540,14 +540,14 @@ export default function GalleryOverlay({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative">
-          <div className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="min-w-0 flex-1 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {images.length === 0 ? (
               <p className="flex min-h-44 items-center justify-center px-3 text-center text-xs text-muted-foreground">
                 {t("home.widgets.gallery.emptyHint")}
               </p>
             ) : (
-              <ul className="relative flex w-max gap-3 pr-20" ref={listRef}>
+              <ul className="relative flex w-max gap-3" ref={listRef}>
                 {items.map((item) => {
                   const position = positions.get(item.key) ?? 0;
                   const isDragging = drag !== null && drag.key === item.key;
@@ -647,7 +647,7 @@ export default function GalleryOverlay({
 
           <button
             aria-label={t("home.widgets.gallery.addImages")}
-            className="absolute right-1 top-1/2 flex size-16 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-primary/25 bg-popover shadow-md transition hover:scale-105 hover:border-primary/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            className="flex aspect-square w-40 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-primary/25 bg-popover shadow-md transition hover:scale-[1.02] hover:border-primary/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 sm:w-44"
             disabled={isFull}
             onClick={() => void handleAdd()}
             type="button"
