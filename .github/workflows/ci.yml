@@ -26,9 +26,10 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            - uses: dtolnay/rust-toolchain@stable
-              with:
-                  components: rustfmt, clippy
+            - name: Set up Rust
+              run: |
+                  rustup default stable
+                  rustup component add clippy rustfmt
 
             - uses: Swatinem/rust-cache@v2
               with:
