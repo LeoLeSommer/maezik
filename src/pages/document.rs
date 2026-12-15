@@ -99,6 +99,9 @@ pub enum Widget {
     Spotify {
         url: String,
     },
+    Deezer {
+        url: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -379,7 +382,7 @@ impl Widget {
                 }
             }
             Self::Video { uri } => validate_uri(uri, true, &path("uri"), errors),
-            Self::Youtube { url } | Self::Spotify { url } => {
+            Self::Youtube { url } | Self::Spotify { url } | Self::Deezer { url } => {
                 validate_http_url(url, &path("url"), errors);
             }
             Self::Bandcamp {

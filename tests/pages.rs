@@ -1,4 +1,5 @@
 use app::models::Page;
+use app::pages::document::Widget;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -78,6 +79,43 @@ async fn invalid_documents_are_rejected(app: Application) -> laravel::Result<()>
 
     app.patch("/hello")
         .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_unprocessable();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deezer_widgets_round_trip_and_validate(app: Application) -> laravel::Result<()> {
+    app.get("/hello").await.assert_ok();
+
+    let page = Page::first_where(Page::slug.eq("hello"))
+        .await?
+        .expect("the page was created");
+    let mut content = page.content.clone();
+    let widget = Widget::Deezer {
+        url: "https://www.deezer.com/fr/track/3135556".to_owned(),
+    };
+    content.widgets.insert("card-1".to_owned(), widget.clone());
+
+    app.patch("/hello")
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    assert_eq!(updated.content.widgets.get("card-1"), Some(&widget));
+
+    let mut content = updated.content.clone();
+    content.widgets.insert(
+        "card-1".to_owned(),
+        Widget::Deezer {
+            url: "not-a-url".to_owned(),
+        },
+    );
+
+    app.patch("/hello")
+        .json(json!({ "revision": updated.revision, "content": content }))
         .await
         .assert_unprocessable();
 

@@ -1,4 +1,5 @@
 import { bandcampModel } from "@/features/home/widgets/bandcamp/model";
+import { deezerModel } from "@/features/home/widgets/deezer/model";
 import { imageModel } from "@/features/home/widgets/image/model";
 import { linkModel } from "@/features/home/widgets/link/model";
 import {
@@ -21,6 +22,7 @@ describe("WIDGET_MODELS", () => {
       "youtube",
       "bandcamp",
       "spotify",
+      "deezer",
     ]);
   });
 
@@ -67,6 +69,12 @@ describe("widget model sizes and widths", () => {
     expect(spotifyModel.toolbarWidth).toBe(208);
     expect(spotifyModel.defaultSize).toBe("4x4");
   });
+
+  it("restricts Deezer widgets to their allowed sizes", () => {
+    expect(deezerModel.sizes).toEqual(["2x2", "4x2", "2x4", "4x4"]);
+    expect(deezerModel.toolbarWidth).toBe(208);
+    expect(deezerModel.defaultSize).toBe("4x4");
+  });
 });
 
 describe("widget model defaults", () => {
@@ -94,6 +102,7 @@ describe("widget model defaults", () => {
       itemType: "album",
     });
     expect(spotifyModel.createData()).toEqual({ type: "spotify", url: "" });
+    expect(deezerModel.createData()).toEqual({ type: "deezer", url: "" });
   });
 
   it("focuses the URL field only when creating a link", () => {
@@ -104,9 +113,10 @@ describe("widget model defaults", () => {
     expect(youtubeModel.focusOnCreate).toBeUndefined();
     expect(bandcampModel.focusOnCreate).toBeUndefined();
     expect(spotifyModel.focusOnCreate).toBeUndefined();
+    expect(deezerModel.focusOnCreate).toBeUndefined();
   });
 
-  it("opens the URL editor for empty YouTube, Bandcamp, and Spotify widgets", () => {
+  it("opens the URL editor for empty YouTube, Bandcamp, Spotify, and Deezer widgets", () => {
     expect(
       youtubeModel.autoOpenUrlEditor?.({ type: "youtube", url: "" }, "2x2"),
     ).toBe(true);
@@ -136,6 +146,15 @@ describe("widget model defaults", () => {
           type: "spotify",
           url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
         },
+        "4x4",
+      ),
+    ).toBe(false);
+    expect(
+      deezerModel.autoOpenUrlEditor?.({ type: "deezer", url: "" }, "4x4"),
+    ).toBe(true);
+    expect(
+      deezerModel.autoOpenUrlEditor?.(
+        { type: "deezer", url: "https://www.deezer.com/fr/track/3135556" },
         "4x4",
       ),
     ).toBe(false);
@@ -185,6 +204,9 @@ describe("widget model defaults", () => {
       ),
     ).toBe(true);
     expect(spotifyModel.isFullBleed({ type: "spotify", url: "" }, "4x4")).toBe(
+      true,
+    );
+    expect(deezerModel.isFullBleed({ type: "deezer", url: "" }, "4x4")).toBe(
       true,
     );
   });
@@ -320,6 +342,21 @@ describe("widget model equality", () => {
       ),
     ).toBe(false);
   });
+
+  it("compares Deezer fields", () => {
+    expect(
+      deezerModel.equals(
+        { type: "deezer", url: "https://www.deezer.com/track/3135556" },
+        { type: "deezer", url: "https://www.deezer.com/track/3135556" },
+      ),
+    ).toBe(true);
+    expect(
+      deezerModel.equals(
+        { type: "deezer", url: "https://www.deezer.com/track/3135556" },
+        { type: "deezer", url: "https://www.deezer.com/track/3135557" },
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("widget model validation", () => {
@@ -419,6 +456,16 @@ describe("widget model validation", () => {
     ).toBe(true);
     expect(spotifyModel.validate({ type: "spotify", url: 42 })).toBe(false);
   });
+
+  it("validates Deezer widgets", () => {
+    expect(
+      deezerModel.validate({
+        type: "deezer",
+        url: "https://www.deezer.com/fr/track/3135556",
+      }),
+    ).toBe(true);
+    expect(deezerModel.validate({ type: "deezer", url: 42 })).toBe(false);
+  });
 });
 
 describe("widget model normalization", () => {
@@ -462,6 +509,15 @@ describe("widget model normalization", () => {
     ).toEqual({
       type: "spotify",
       url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+    });
+    expect(
+      deezerModel.normalize({
+        type: "deezer",
+        url: " https://www.deezer.com/fr/track/3135556 ",
+      }),
+    ).toEqual({
+      type: "deezer",
+      url: "https://www.deezer.com/fr/track/3135556",
     });
     expect(
       bandcampModel.normalize({

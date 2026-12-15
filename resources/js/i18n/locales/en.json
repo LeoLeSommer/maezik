@@ -111,6 +111,17 @@
         "empty": "Add a Spotify link",
         "emptyHint": "Paste a Spotify link in edit mode",
         "invalid": "This Spotify link is not valid"
+      },
+      "deezer": {
+        "addLabel": "Deezer",
+        "addHint": "Embed a track, album, or playlist",
+        "editLink": "Edit link",
+        "urlLabel": "Deezer link",
+        "urlPlaceholder": "Paste a Deezer link",
+        "playerLabel": "Deezer player",
+        "empty": "Add a Deezer link",
+        "emptyHint": "Paste a Deezer link in edit mode",
+        "invalid": "This Deezer link is not valid"
       }
     },
     "imageCropHint": "Pinch to zoom, drag to crop",
