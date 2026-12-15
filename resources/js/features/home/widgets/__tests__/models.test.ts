@@ -71,7 +71,7 @@ describe("widget model sizes and widths", () => {
   });
 
   it("restricts Deezer widgets to their allowed sizes", () => {
-    expect(deezerModel.sizes).toEqual(["4x2", "2x4", "4x4"]);
+    expect(deezerModel.sizes).toEqual(["2x2", "4x2", "2x4", "4x4"]);
     expect(deezerModel.toolbarWidth).toBe(208);
     expect(deezerModel.defaultSize).toBe("4x4");
   });

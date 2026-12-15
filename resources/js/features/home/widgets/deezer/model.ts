@@ -1,7 +1,7 @@
 import type { WidgetModel } from "@/features/home/widgets/definition";
 import type { DeezerWidgetData } from "@/features/home/widgets/deezer/types";
 
-const DEEZER_CARD_SIZES = ["4x2", "2x4", "4x4"] as const;
+const DEEZER_CARD_SIZES = ["2x2", "4x2", "2x4", "4x4"] as const;
 
 export const deezerModel: WidgetModel<DeezerWidgetData> = {
   type: "deezer",
