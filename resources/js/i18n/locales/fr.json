@@ -57,6 +57,25 @@
         "editorTitle": "Cadrage de l’image",
         "error": "Cette image ne peut pas être affichée"
       },
+      "gallery": {
+        "addLabel": "Galerie",
+        "addHint": "Faites défiler des images",
+        "empty": "Ajouter une galerie",
+        "emptyHint": "Choisissez des images dans votre galerie",
+        "addImages": "Ajouter des images",
+        "editImages": "Modifier la galerie",
+        "editorTitle": "Images de la galerie",
+        "editorDescription": "Ajoutez, supprimez et réordonnez les images",
+        "removeImage": "Supprimer l’image",
+        "moveImageUp": "Monter l’image",
+        "moveImageDown": "Descendre l’image",
+        "previousImage": "Image précédente",
+        "nextImage": "Image suivante",
+        "goToImage": "Aller à l’image {{index}}",
+        "open": "Ouvrir l’image",
+        "viewerLabel": "Visionneuse d’images",
+        "done": "Terminé"
+      },
       "video": {
         "addLabel": "Vidéo",
         "addHint": "Depuis votre galerie",

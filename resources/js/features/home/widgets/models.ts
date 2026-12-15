@@ -1,6 +1,7 @@
 import { bandcampModel } from "@/features/home/widgets/bandcamp/model";
 import { deezerModel } from "@/features/home/widgets/deezer/model";
 import type { WidgetModel } from "@/features/home/widgets/definition";
+import { galleryModel } from "@/features/home/widgets/gallery/model";
 import { imageModel } from "@/features/home/widgets/image/model";
 import { linkModel } from "@/features/home/widgets/link/model";
 import { spotifyModel } from "@/features/home/widgets/spotify/model";
@@ -19,6 +20,7 @@ export const WIDGET_MODELS: WidgetModelMap = {
   text: textModel,
   link: linkModel,
   image: imageModel,
+  gallery: galleryModel,
   video: videoModel,
   youtube: youtubeModel,
   bandcamp: bandcampModel,
@@ -30,6 +32,7 @@ export const WIDGET_MODEL_ORDER: readonly WidgetType[] = [
   "text",
   "link",
   "image",
+  "gallery",
   "video",
   "youtube",
   "bandcamp",

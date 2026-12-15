@@ -11,6 +11,7 @@ const MAX_CARDS: usize = 64;
 const MAX_TEXT: usize = 2_000;
 const MAX_NAME: usize = 200;
 const MAX_URL: usize = 2_048;
+const MAX_GALLERY_IMAGES: usize = 24;
 const CARD_SIZES: &[&str] = &["1x1", "2x2", "2x4", "4x2", "4x4"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, laravel::db::Json)]
@@ -101,6 +102,9 @@ pub enum Widget {
     },
     Deezer {
         url: String,
+    },
+    Gallery {
+        images: Vec<String>,
     },
 }
 
@@ -396,6 +400,19 @@ impl Widget {
                     errors.push(format!("{}: invalid item id", path("itemId")));
                 }
             }
+            Self::Gallery { images } => {
+                if images.is_empty() {
+                    errors.push(format!("{}: required", path("images")));
+                }
+
+                if images.len() > MAX_GALLERY_IMAGES {
+                    errors.push(format!("{}: too many images", path("images")));
+                }
+
+                for (index, uri) in images.iter().enumerate() {
+                    validate_uri(uri, false, &path(&format!("images.{index}")), errors);
+                }
+            }
         }
     }
 }
@@ -531,5 +548,63 @@ mod tests {
         document.theme.mode = "light".to_owned();
 
         assert_eq!(document.theme.boot().mode, "dark");
+    }
+
+    #[test]
+    fn gallery_widgets_accept_valid_image_uris() {
+        let mut document = PageDocument::default();
+        let widget = Widget::Gallery {
+            images: vec![
+                "media:photos/one.jpg".to_owned(),
+                "https://example.com/two.png".to_owned(),
+            ],
+        };
+        document.widgets.insert("card-1".to_owned(), widget.clone());
+
+        assert!(document.validate().is_ok());
+
+        let json = serde_json::to_string(&widget).expect("the widget serializes");
+        assert!(json.contains("\"type\":\"gallery\""));
+        let round_trip: Widget = serde_json::from_str(&json).expect("the widget deserializes");
+        assert_eq!(round_trip, widget);
+    }
+
+    #[test]
+    fn gallery_widgets_reject_an_empty_image_list() {
+        let mut document = PageDocument::default();
+        document.widgets.insert(
+            "card-1".to_owned(),
+            Widget::Gallery { images: Vec::new() },
+        );
+
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn gallery_widgets_reject_more_than_twenty_four_images() {
+        let mut document = PageDocument::default();
+        let images = (0..=MAX_GALLERY_IMAGES)
+            .map(|index| format!("media:photos/{index}.jpg"))
+            .collect();
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images });
+
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn gallery_widgets_reject_invalid_image_uris() {
+        for uri in ["javascript:alert(1)", "", "media:../secret.jpg"] {
+            let mut document = PageDocument::default();
+            document.widgets.insert(
+                "card-1".to_owned(),
+                Widget::Gallery {
+                    images: vec![uri.to_owned()],
+                },
+            );
+
+            assert!(document.validate().is_err(), "{uri} must be rejected");
+        }
     }
 }

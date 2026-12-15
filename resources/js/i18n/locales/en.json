@@ -57,6 +57,25 @@
         "editorTitle": "Image framing",
         "error": "This image cannot be displayed"
       },
+      "gallery": {
+        "addLabel": "Gallery",
+        "addHint": "Cycle through images",
+        "empty": "Add a gallery",
+        "emptyHint": "Pick images from your library",
+        "addImages": "Add images",
+        "editImages": "Edit gallery",
+        "editorTitle": "Gallery images",
+        "editorDescription": "Add, remove and reorder images",
+        "removeImage": "Remove image",
+        "moveImageUp": "Move image up",
+        "moveImageDown": "Move image down",
+        "previousImage": "Previous image",
+        "nextImage": "Next image",
+        "goToImage": "Go to image {{index}}",
+        "open": "Open image",
+        "viewerLabel": "Image viewer",
+        "done": "Done"
+      },
       "video": {
         "addLabel": "Video",
         "addHint": "From your library",
