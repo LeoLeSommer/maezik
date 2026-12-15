@@ -196,7 +196,7 @@
     "title": "Choisissez votre adresse",
     "description": "Votre page sera publiée à cette adresse. Vous pourrez la partager ensuite.",
     "label": "Adresse de la page",
-    "placeholder": "mon-profil",
+    "placeholder": "mon-url",
     "submit": "Créer ma page",
     "preview": "Votre page :"
   },
