@@ -1,6 +1,7 @@
 "use client";
 
 import { useForm } from "@inertiajs/react";
+import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { slugPreviewUrl } from "@/features/auth/helpers/slug";
@@ -21,37 +22,53 @@ export default function SlugForm({ baseUrl }: SlugFormProps) {
   return (
     <AuthShell description={t("slug.description")} title={t("slug.title")}>
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
           post("/onboarding/slug");
         }}
       >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="slug">{t("slug.label")}</Label>
-          <Input
-            aria-invalid={errors.slug ? true : undefined}
-            autoCapitalize="none"
-            autoComplete="off"
-            id="slug"
-            name="slug"
-            onChange={(event) => setData("slug", event.target.value)}
-            placeholder={t("slug.placeholder")}
-            spellCheck={false}
-            type="text"
-            value={data.slug}
-          />
+        <div className="auth-field flex flex-col gap-2 text-left">
+          <Label
+            className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase"
+            htmlFor="slug"
+          >
+            {t("slug.label")}
+          </Label>
+          <div className="relative">
+            <Input
+              aria-invalid={errors.slug ? true : undefined}
+              autoCapitalize="none"
+              autoComplete="off"
+              className="h-12 rounded-2xl bg-transparent pr-14 pl-4 text-base md:text-base"
+              id="slug"
+              name="slug"
+              onChange={(event) => setData("slug", event.target.value)}
+              placeholder={t("slug.placeholder")}
+              spellCheck={false}
+              type="text"
+              value={data.slug}
+            />
+            <Button
+              aria-label={t("slug.submit")}
+              className="absolute top-1/2 right-1.5 size-9 -translate-y-1/2 rounded-[10px]"
+              disabled={processing}
+              size="icon"
+              type="submit"
+            >
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          </div>
           {errors.slug ? (
             <p className="text-sm text-destructive">{errors.slug}</p>
           ) : null}
-          <p className="text-xs break-all text-muted-foreground">
-            {t("slug.preview")} {slugPreviewUrl(baseUrl, data.slug)}
+          <p className="text-xs leading-relaxed break-all text-muted-foreground">
+            {t("slug.preview")}{" "}
+            <span className="text-foreground">
+              {slugPreviewUrl(baseUrl, data.slug)}
+            </span>
           </p>
         </div>
-
-        <Button disabled={processing} type="submit">
-          {t("slug.submit")}
-        </Button>
       </form>
     </AuthShell>
   );

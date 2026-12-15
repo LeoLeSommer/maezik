@@ -216,7 +216,6 @@
   },
   "login": {
     "title": "Sign in",
-    "description": "Enter your email address to receive a sign-in link.",
     "emailLabel": "Email address",
     "emailPlaceholder": "you@example.com",
     "submit": "Continue",
@@ -225,8 +224,8 @@
     "useAnotherEmail": "Use another email address"
   },
   "slug": {
-    "title": "Choose your address",
-    "description": "Your page will be published at this address. You can share it afterwards.",
+    "title": "Your story starts here",
+    "description": "Choose your page link",
     "label": "Page address",
     "placeholder": "my-url",
     "submit": "Create my page",

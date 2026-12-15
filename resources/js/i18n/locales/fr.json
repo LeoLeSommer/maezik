@@ -215,8 +215,7 @@
     "dashboard": "Mon dashboard"
   },
   "login": {
-    "title": "Se connecter",
-    "description": "Entrez votre adresse e-mail pour recevoir un lien de connexion.",
+    "title": "Connectez-vous",
     "emailLabel": "Adresse e-mail",
     "emailPlaceholder": "vous@exemple.com",
     "submit": "Continuer",
@@ -225,8 +224,8 @@
     "useAnotherEmail": "Utiliser une autre adresse"
   },
   "slug": {
-    "title": "Choisissez votre adresse",
-    "description": "Votre page sera publiée à cette adresse. Vous pourrez la partager ensuite.",
+    "title": "Votre histoire commence ici",
+    "description": "Choisissez le lien de votre page",
     "label": "Adresse de la page",
     "placeholder": "mon-url",
     "submit": "Créer ma page",

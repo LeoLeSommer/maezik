@@ -21,6 +21,7 @@
 @import "../js/themes/ambience/motion.css";
 @import "../js/themes/chrome.css";
 @import "../js/themes/settings-panel.css";
+@import "./auth.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -45,6 +46,7 @@
   --color-ring: var(--ring);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
+  --font-script: "Fuzzy Bubbles", ui-rounded, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
