@@ -108,12 +108,16 @@ cmd_up() {
   scp="$(s3_console_port "$pr")"
   # Older PR branches still name the shared `maezik-app:latest` image; the
   # override gives every preview its own tag even before compose.yaml lands.
+  # The production build rejects hosts other than APP_URL's (TrustHosts), so
+  # point APP_URL at this preview's own host.
   cat >"$ov" <<EOF
 services:
   migrate:
     image: maezik-app:pr-$pr
   app:
     image: maezik-app:pr-$pr
+    environment:
+      APP_URL: $(preview_url "$pr")
 EOF
   (
     cd "$wt"
