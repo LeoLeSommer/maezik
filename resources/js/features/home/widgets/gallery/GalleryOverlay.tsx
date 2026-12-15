@@ -288,7 +288,7 @@ export default function GalleryOverlay({
     [],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroller = scrollRef.current;
 
     if (!scroller) {
