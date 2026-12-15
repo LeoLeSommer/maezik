@@ -159,9 +159,11 @@
     "onboarding": {
       "profileLabel": "Profile",
       "profileHint": "Your name and photo",
+      "tooltip": "Create your first widget with +",
       "nameLabel": "Your name",
       "namePlaceholder": "Your name",
       "nameRequired": "Enter your name to continue.",
+      "nameTooltip": "Enter your name to get started",
       "nameTooLong": "Your name must be 200 characters or fewer.",
       "confirm": "Create my profile",
       "saveError": "Could not save. Please try again."

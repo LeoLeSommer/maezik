@@ -22,6 +22,7 @@
 @import "../js/themes/chrome.css";
 @import "../js/themes/settings-panel.css";
 @import "./auth.css";
+@import "./onboarding.css";
 
 @custom-variant dark (&:is(.dark *));
 

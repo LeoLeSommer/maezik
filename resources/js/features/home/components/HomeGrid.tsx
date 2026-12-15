@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
 import { canEditPage } from "@/features/home/helpers/editAccess";
@@ -16,6 +17,7 @@ import useProfile from "@/features/home/hooks/useProfile";
 import useAuth from "@/shared/hooks/useAuth";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import usePresence from "@/shared/hooks/usePresence";
+import useReducedMotion from "@/shared/hooks/useReducedMotion";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 import { usePageDocument } from "@/shared/page/PageDocumentProvider";
@@ -30,6 +32,8 @@ import OnboardingTutorial from "./OnboardingTutorial";
 import ProfileCard from "./ProfileCard";
 import { SETTINGS_PANEL_WIDTH } from "./SettingsPanel";
 
+const PROFILE_CARD_FADE_MS = 300;
+
 export type HomeGridProps = {
   ownerId: number | null;
   onboarding?: boolean;
@@ -43,14 +47,16 @@ export default function HomeGrid({
   const { theme } = useTheme();
   const { user } = useAuth();
   const { completeOnboarding } = usePageDocument();
+  const reducedMotion = useReducedMotion();
   const canEdit = canEditPage(user, ownerId);
   const [onboardingActive, setOnboardingActive] = useState(onboarding);
+  const [leavingProfile, setLeavingProfile] = useState(false);
   const showOnboarding = canEdit && onboarding && onboardingActive;
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const previewActive = mobilePreview && viewportWidth >= GRID_BREAKPOINT;
   const framePresent = usePresence(previewActive, DEVICE_FRAME_EXIT_MS);
   const windowWidth = framePresent ? PHONE_SCREEN_WIDTH : viewportWidth;
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(canEdit);
   const isEditing = isPanelOpen && canEdit && !showOnboarding;
   const panelReservedWidth = isEditing ? SETTINGS_PANEL_WIDTH : 0;
   const homeLayout = getHomeLayout(windowWidth, panelReservedWidth);
@@ -97,20 +103,62 @@ export default function HomeGrid({
     showOnboarding,
     isEditing,
   });
+  useEffect(() => {
+    if (!leavingProfile) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setLeavingProfile(false);
+      setOnboardingActive(false);
+    }, PROFILE_CARD_FADE_MS);
+
+    return () => clearTimeout(timer);
+  }, [leavingProfile]);
+
+  const handleOnboardingDone = () => {
+    if (reducedMotion) {
+      setOnboardingActive(false);
+      return;
+    }
+
+    setLeavingProfile(true);
+  };
   const fitted = useFittedFontSizes();
-  const profileCard = showOnboarding ? (
-    <OnboardingTutorial
-      compact={isCompact}
-      onDone={() => setOnboardingActive(false)}
-      onSave={completeOnboarding}
-    />
-  ) : (
-    <ProfileCard
-      editing={isEditing}
-      onChange={profile.updateProfile}
-      onPickAvatar={editor.handlePickAvatar}
-      profile={profile.profile}
-    />
+  const profileCard = (
+    <div className="relative w-full">
+      {showOnboarding ? (
+        <div
+          className={cn(
+            "relative w-full",
+            leavingProfile && "profile-card-leaving",
+          )}
+        >
+          <OnboardingTutorial
+            compact={isCompact}
+            leaving={leavingProfile}
+            onDone={handleOnboardingDone}
+            onSave={completeOnboarding}
+          />
+        </div>
+      ) : null}
+      {!showOnboarding || leavingProfile ? (
+        <div
+          className={cn(
+            leavingProfile
+              ? "profile-card-entering absolute inset-0"
+              : "relative w-full",
+          )}
+        >
+          <ProfileCard
+            editing={isEditing || leavingProfile}
+            onChange={profile.updateProfile}
+            onPickAvatar={editor.handlePickAvatar}
+            profile={profile.profile}
+          />
+        </div>
+      ) : null}
+    </div>
   );
   const gridContent = (
     <HomeCanvas
@@ -136,7 +184,10 @@ export default function HomeGrid({
       {showOnboarding ? (
         <div
           aria-hidden
-          className="fixed inset-0 z-20 bg-background/70 backdrop-blur-[2px]"
+          className={cn(
+            "fixed inset-0 z-20 bg-background/70 backdrop-blur-[2px]",
+            leavingProfile && "onboarding-backdrop-leaving",
+          )}
         />
       ) : null}
       <div
