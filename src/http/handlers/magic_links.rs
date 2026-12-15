@@ -1,5 +1,4 @@
 use laravel::auth::Auth;
-use laravel::hash;
 use laravel::inertia;
 use laravel::mail;
 use laravel::model::create;
@@ -8,6 +7,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::str::random;
 use laravel::validation::ValidRequest;
+use sha2::{Digest, Sha256};
 
 use crate::mail::MagicLink;
 use crate::models::{MagicLinkToken, Page, User};
@@ -28,7 +28,7 @@ pub async fn store(request: ValidRequest<RequestMagicLink>) -> laravel::Result<R
     rate_limit::attempt(&format!("magic-link:ip:{ip}"), Limit::per_minute(10)).await??;
 
     let token = random(64);
-    let token_hash: String = hash::make(&token).await?.into();
+    let token_hash = hash_token(&token);
 
     create!(MagicLinkToken {
         email: &email,
@@ -85,17 +85,14 @@ pub async fn show(Params(token): Params<String>, auth: Auth<User>) -> laravel::R
 }
 
 async fn find_valid_token(raw_token: &str) -> laravel::Result<Option<MagicLinkToken>> {
-    let candidates = MagicLinkToken::query()
+    MagicLinkToken::query()
+        .filter(MagicLinkToken::token_hash.eq(hash_token(raw_token)))
         .filter(MagicLinkToken::used_at.is_null())
         .filter(MagicLinkToken::expires_at.gt(laravel::now()))
-        .get()
-        .await?;
+        .first()
+        .await
+}
 
-    for candidate in candidates {
-        if hash::check(raw_token, &candidate.token_hash).await {
-            return Ok(Some(candidate));
-        }
-    }
-
-    Ok(None)
+fn hash_token(raw_token: &str) -> String {
+    hex::encode(Sha256::digest(raw_token))
 }

@@ -45,7 +45,8 @@ async fn requesting_a_magic_link_emails_a_sign_in_link(app: Application) -> lara
         .await?
         .expect("the token was stored");
     assert!(token.used_at.is_none());
-    assert!(token.token_hash.starts_with("$2"));
+    assert_eq!(token.token_hash.len(), 64);
+    assert!(token.token_hash.chars().all(|c| c.is_ascii_hexdigit()));
 
     let url = mail_fake.sent::<MagicLink>()[0].mailable().url.clone();
     assert!(!url.ends_with(&token.token_hash));
@@ -165,6 +166,17 @@ async fn magic_link_requests_are_rate_limited_per_email(app: Application) {
         .form([("email", "rate@example.com")])
         .await
         .assert_status(429);
+}
+
+#[laravel::test]
+async fn magic_link_redemptions_are_rate_limited_per_ip(app: Application) {
+    for _ in 0..30 {
+        app.get("/auth/magic-link/not-a-real-token")
+            .await
+            .assert_redirect_to("/login");
+    }
+
+    app.get("/auth/magic-link/not-a-real-token").await.assert_status(429);
 }
 
 #[laravel::test]
