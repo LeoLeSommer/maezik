@@ -9,6 +9,7 @@ on:
 
 permissions:
     contents: read
+    pull-requests: write
 
 concurrency:
     group: preview-${{ github.event.pull_request.number || 'reconcile' }}
@@ -25,6 +26,7 @@ jobs:
             PREVIEW_SSH_KEY: ${{ secrets.PREVIEW_SSH_KEY }}
             PR_NUMBER: ${{ github.event.number }}
             PR_ACTION: ${{ github.event.action }}
+            PREVIEW_BASE_DOMAIN: ${{ vars.PREVIEW_BASE_DOMAIN || 'preview.sauve-ton-spot.fr' }}
         steps:
             - name: Set up SSH
               run: |
@@ -34,6 +36,7 @@ jobs:
                   ssh-keyscan -H "$PREVIEW_HOST" > ~/.ssh/known_hosts 2>/dev/null
 
             - name: Deploy or tear down the preview
+              id: deploy
               run: |
                   if [ "$PR_ACTION" = "closed" ]; then verb=down; else verb=up; fi
                   ssh -i ~/.ssh/preview_key \
@@ -42,6 +45,27 @@ jobs:
                       -o IdentitiesOnly=yes \
                       "$PREVIEW_USER@$PREVIEW_HOST" \
                       "~/maezik/scripts/preview.sh $verb $PR_NUMBER"
+
+            - name: Update the preview link on the PR
+              if: steps.deploy.outcome == 'success'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  marker="<!-- preview-environment -->"
+                  url="https://pr-$PR_NUMBER.$PREVIEW_BASE_DOMAIN"
+                  if [ "$PR_ACTION" = "closed" ]; then
+                      body=$(printf '%s\nPreview environment removed (PR closed).' "$marker")
+                  else
+                      body=$(printf '%s\n**Preview environment:** %s\n\nDeployed by the Preview workflow; removed automatically when the PR closes.' "$marker" "$url")
+                  fi
+                  comment_id="$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+                      --jq ".[] | select(.body | contains(\"$marker\")) | .id" | head -n 1)"
+                  if [ -n "$comment_id" ]; then
+                      gh api --method PATCH "repos/$GH_REPO/issues/comments/$comment_id" -f body="$body" >/dev/null
+                  elif [ "$PR_ACTION" != "closed" ]; then
+                      gh api --method POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -f body="$body" >/dev/null
+                  fi
 
     # Safety net for closed PRs whose pull_request workflow did not run.
     reconcile:
