@@ -87,6 +87,174 @@ async fn owners_can_update_their_pages(app: Application) -> laravel::Result<()> 
     assert_eq!(updated.content.profile.name, "Taylor");
     assert_eq!(updated.revision, page.revision + 1);
     assert!(updated.edited_at.is_some());
+    assert!(updated.onboarded_at.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn onboarding_is_needed_only_for_the_owner_of_a_new_page(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let visitor = User::factory().create().await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
+
+    app.get("/hello")
+        .await
+        .assert_inertia()
+        .equals("onboarding", json!(false));
+
+    app.get("/hello")
+        .acting_as(&visitor)
+        .await
+        .assert_inertia()
+        .equals("onboarding", json!(false));
+
+    app.get("/hello")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("onboarding", json!(true));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn onboarding_is_not_needed_once_completed(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Taylor".to_owned();
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({
+            "revision": page.revision,
+            "content": content,
+            "onboardingComplete": true,
+        }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    assert!(updated.onboarded_at.is_some());
+
+    app.get("/hello")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("onboarding", json!(false));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn completing_onboarding_saves_the_name_and_stamps_onboarded_at(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "  Taylor  ".to_owned();
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({
+            "revision": page.revision,
+            "content": content,
+            "onboardingComplete": true,
+        }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    assert_eq!(updated.content.profile.name, "Taylor");
+    assert!(updated.onboarded_at.is_some());
+    assert_eq!(updated.content.widgets, page.content.widgets);
+    assert_eq!(updated.content.layouts, page.content.layouts);
+    assert_eq!(updated.revision, page.revision + 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn onboarding_rejects_missing_or_invalid_names(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let long_name = "a".repeat(201);
+
+    for name in ["", "   ", long_name.as_str()] {
+        let mut content = page.content.clone();
+        content.profile.name = name.to_owned();
+
+        app.patch("/hello")
+            .acting_as(&owner)
+            .json(json!({
+                "revision": page.revision,
+                "content": content,
+                "onboardingComplete": true,
+            }))
+            .await
+            .assert_unprocessable();
+    }
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert!(unchanged.onboarded_at.is_none());
+    assert_eq!(unchanged.revision, page.revision);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn onboarding_completion_requires_the_owner(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let visitor = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Intruder".to_owned();
+
+    app.patch("/hello")
+        .json(json!({
+            "revision": page.revision,
+            "content": content,
+            "onboardingComplete": true,
+        }))
+        .await
+        .assert_status(401);
+
+    app.patch("/hello")
+        .acting_as(&visitor)
+        .json(json!({
+            "revision": page.revision,
+            "content": content,
+            "onboardingComplete": true,
+        }))
+        .await
+        .assert_status(403);
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert!(unchanged.onboarded_at.is_none());
+    assert_eq!(unchanged.content.profile.name, "");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn onboarding_completion_respects_revision_conflicts(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Taylor".to_owned();
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({
+            "revision": page.revision + 1,
+            "content": content,
+            "onboardingComplete": true,
+        }))
+        .await
+        .assert_status(409);
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert!(unchanged.onboarded_at.is_none());
 
     Ok(())
 }

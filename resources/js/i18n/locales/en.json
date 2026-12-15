@@ -155,7 +155,17 @@
     "profileNameLabel": "Profile name",
     "profileNamePlaceholder": "Your name",
     "profileDescriptionLabel": "Profile description",
-    "profileDescriptionPlaceholder": "A few words about you"
+    "profileDescriptionPlaceholder": "A few words about you",
+    "onboarding": {
+      "profileLabel": "Profile",
+      "profileHint": "Your name and photo",
+      "nameLabel": "Your name",
+      "namePlaceholder": "Your name",
+      "nameRequired": "Enter your name to continue.",
+      "nameTooLong": "Your name must be 200 characters or fewer.",
+      "confirm": "Create my profile",
+      "saveError": "Could not save. Please try again."
+    }
   },
   "theme": {
     "title": "Theme",

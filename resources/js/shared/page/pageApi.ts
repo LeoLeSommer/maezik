@@ -19,7 +19,11 @@ function csrfToken(): string {
 
 export async function patchPage(
   slug: string,
-  body: { revision: number; content: PageDocument },
+  body: {
+    revision: number;
+    content: PageDocument;
+    onboardingComplete?: boolean;
+  },
   keepalive = false,
 ): Promise<SaveResult> {
   const response = await fetch(`/${encodeURIComponent(slug)}`, {

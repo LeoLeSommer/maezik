@@ -27,6 +27,38 @@ describe("patchPage", () => {
     vi.unstubAllGlobals();
   });
 
+  it("sends the onboarding completion flag when provided", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ revision: 2, edited: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      patchPage("hello", {
+        revision: 1,
+        content: document,
+        onboardingComplete: true,
+      }),
+    ).resolves.toEqual({ status: "saved", revision: 2 });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/hello",
+      expect.objectContaining({
+        body: JSON.stringify({
+          revision: 1,
+          content: document,
+          onboardingComplete: true,
+        }),
+        method: "PATCH",
+      }),
+    );
+
+    vi.unstubAllGlobals();
+  });
+
   it("reports a forbidden response as an error", async () => {
     vi.stubGlobal(
       "fetch",

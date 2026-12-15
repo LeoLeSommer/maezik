@@ -25,7 +25,7 @@ const pageDocument: PageDocument = {
   widgets: {},
 };
 
-function renderPage(ownerId: number | null): string {
+function renderPage(ownerId: number | null, onboarding = false): string {
   return renderToStaticMarkup(
     <PageDocumentProvider
       initialContent={pageDocument}
@@ -33,7 +33,7 @@ function renderPage(ownerId: number | null): string {
       slug="hello"
     >
       <Providers locale="en">
-        <HomeGrid ownerId={ownerId} />
+        <HomeGrid onboarding={onboarding} ownerId={ownerId} />
       </Providers>
     </PageDocumentProvider>,
   );
@@ -74,5 +74,41 @@ describe("HomeGrid page ownership", () => {
     expect(markup).toContain("Taylor");
     expect(markup).toContain(">Edit<");
     expect(markup).toContain("Add a widget");
+  });
+});
+
+describe("HomeGrid onboarding", () => {
+  beforeEach(() => {
+    pageState.user = null;
+  });
+
+  it("shows the tutorial in place of the ProfileCard for the owner", () => {
+    pageState.user = owner;
+    const markup = renderPage(owner.id, true);
+
+    expect(markup).toContain('data-onboarding="add-widget"');
+    expect(markup).not.toContain("Taylor");
+    expect(markup).not.toContain(">Edit<");
+    expect(markup).not.toContain("settings-panel");
+  });
+
+  it("does not show the tutorial to guests or non-owners", () => {
+    const guestMarkup = renderPage(owner.id, true);
+    pageState.user = visitor;
+    const visitorMarkup = renderPage(owner.id, true);
+
+    for (const markup of [guestMarkup, visitorMarkup]) {
+      expect(markup).not.toContain('data-onboarding="add-widget"');
+      expect(markup).toContain("Taylor");
+    }
+  });
+
+  it("shows the real ProfileCard once onboarding is complete", () => {
+    pageState.user = owner;
+    const markup = renderPage(owner.id, false);
+
+    expect(markup).not.toContain('data-onboarding="add-widget"');
+    expect(markup).toContain("Taylor");
+    expect(markup).toContain(">Edit<");
   });
 });

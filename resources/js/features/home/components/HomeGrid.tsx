@@ -32,6 +32,7 @@ import useAuth from "@/shared/hooks/useAuth";
 import usePresence from "@/shared/hooks/usePresence";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
+import { usePageDocument } from "@/shared/page/PageDocumentProvider";
 
 import AddWidgetMenu from "./AddWidgetMenu";
 import AddWidgetSlot from "./AddWidgetSlot";
@@ -41,23 +42,33 @@ import DevicePreviewFrame, {
 } from "./DevicePreviewFrame";
 import GridCard from "./GridCard";
 import GridPlaceholder from "./GridPlaceholder";
+import OnboardingTutorial from "./OnboardingTutorial";
 import ProfileAvatarEditor from "./ProfileAvatarEditor";
 import ProfileCard from "./ProfileCard";
 import SettingsPanel, { SETTINGS_PANEL_WIDTH } from "./SettingsPanel";
 
 const TOOLBAR_GAP = 8;
 
-export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
+export default function HomeGrid({
+  ownerId,
+  onboarding = false,
+}: {
+  ownerId: number | null;
+  onboarding?: boolean;
+}) {
   const viewportWidth = useViewportWidth();
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { completeOnboarding } = usePageDocument();
   const canEdit = canEditPage(user, ownerId);
+  const [onboardingActive, setOnboardingActive] = useState(onboarding);
+  const showOnboarding = canEdit && onboarding && onboardingActive;
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const previewActive = mobilePreview && viewportWidth >= GRID_BREAKPOINT;
   const framePresent = usePresence(previewActive, DEVICE_FRAME_EXIT_MS);
   const windowWidth = framePresent ? PHONE_SCREEN_WIDTH : viewportWidth;
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const isEditing = isPanelOpen && canEdit;
+  const isEditing = isPanelOpen && canEdit && !showOnboarding;
   const panelReservedWidth = isEditing ? SETTINGS_PANEL_WIDTH : 0;
   const homeLayout = useMemo(
     () => getHomeLayout(windowWidth, panelReservedWidth),
@@ -133,7 +144,8 @@ export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
     gridHeight,
     getGridHeight(visibleLayout, metrics),
   );
-  const showAddSlot = canEdit && !drag.isDragging && !drag.isSettling;
+  const showAddSlot =
+    canEdit && !showOnboarding && !drag.isDragging && !drag.isSettling;
   const addSlotCell = findFirstFreeCell(visibleLayout, 2, 2);
   const addSlotRect = getCardRect(
     { id: "add-widget", ...addSlotCell, width: 2, height: 2 },
@@ -349,7 +361,13 @@ export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
     setOverlayCardId(null);
   }, [deleteCardId, removeCard, removeWidget]);
 
-  const profileCard = (
+  const profileCard = showOnboarding ? (
+    <OnboardingTutorial
+      compact={isCompact}
+      onDone={() => setOnboardingActive(false)}
+      onSave={completeOnboarding}
+    />
+  ) : (
     <ProfileCard
       editing={isEditing}
       onChange={updateProfile}
@@ -360,7 +378,7 @@ export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
 
   const gridContent = (
     <div
-      className="relative"
+      className={`relative${showOnboarding ? " pointer-events-none" : ""}`}
       style={{ width: contentWidth, height: canvasHeight }}
     >
       {drag.previewRect ? <GridPlaceholder rect={drag.previewRect} /> : null}
@@ -451,19 +469,34 @@ export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
           : "app-backdrop h-dvh pt-[env(safe-area-inset-top)]")
       }
     >
+      {showOnboarding ? (
+        <div
+          aria-hidden
+          className="fixed inset-0 z-20 bg-background/70 backdrop-blur-[2px]"
+        />
+      ) : null}
       <div
-        className="relative z-10 flex min-h-0 flex-1 justify-center"
+        className={
+          "relative flex min-h-0 flex-1 justify-center" +
+          (showOnboarding ? "" : " z-10")
+        }
         style={{ paddingRight: panelInset }}
       >
         <div
-          className="h-full overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom)+7.5rem)]"
+          className={
+            "h-full overflow-y-auto overflow-x-hidden pb-[calc(env(safe-area-inset-bottom)+7.5rem)]" +
+            (showOnboarding ? " pointer-events-none select-none" : "")
+          }
           ref={scrollRef}
           style={{ width: scrollWidth }}
         >
           {isCompact ? (
             <>
               <div
-                className="relative z-10 mx-auto"
+                className={
+                  "relative mx-auto" +
+                  (showOnboarding ? " z-30 pointer-events-auto" : " z-10")
+                }
                 style={{
                   width: homeLayout.profileWidth + metrics.padding * 2,
                   paddingTop: metrics.padding,
@@ -481,7 +514,12 @@ export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
               style={{ width: homeLayout.pageWidth }}
             >
               <div
-                className="sticky top-0 z-10 shrink-0 pt-4"
+                className={
+                  "sticky top-0 shrink-0 pt-4" +
+                  (showOnboarding
+                    ? " relative z-30 pointer-events-auto"
+                    : " z-10")
+                }
                 style={{ width: homeLayout.profileWidth }}
               >
                 {profileCard}
@@ -537,7 +575,7 @@ export default function HomeGrid({ ownerId }: { ownerId: number | null }) {
         appShell
       )}
 
-      {canEdit ? (
+      {canEdit && !showOnboarding ? (
         <SettingsPanel
           onOpenChange={handlePanelOpenChange}
           open={isPanelOpen}

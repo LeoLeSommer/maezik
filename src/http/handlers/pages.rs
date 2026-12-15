@@ -11,9 +11,12 @@ use crate::pages::document::PageDocument;
 use crate::pages::{slug, store};
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdatePage {
     pub revision: i32,
     pub content: PageDocument,
+    #[serde(default)]
+    pub onboarding_complete: bool,
 }
 
 pub async fn home(request: Request) -> laravel::Result<Response> {
@@ -49,6 +52,11 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
     let page = PageRecord::first_where(PageRecord::slug.eq(&slug))
         .await?
         .or_abort(404)?;
+    let viewer: Option<User> = request.user().await?;
+    let onboarding = page.onboarded_at.is_none()
+        && page
+            .owner_id
+            .is_some_and(|owner_id| viewer.as_ref().is_some_and(|user| user.id as i64 == owner_id));
     let locale = locale::from_request(&request);
     let theme = page.content.theme.boot();
     let title = if page.content.profile.name.trim().is_empty() {
@@ -84,6 +92,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             revision => page.revision,
             edited => !unedited,
             ownerId => page.owner_id,
+            onboarding => onboarding,
             locale => locale,
         },
     )
@@ -127,11 +136,24 @@ pub async fn update(Params(raw_slug): Params<String>, request: Request) -> larav
         }
     };
 
-    if let Err(errors) = input.content.validate() {
+    let mut content = input.content;
+    let onboarding_complete = input.onboarding_complete;
+
+    if onboarding_complete {
+        content.profile.name = content.profile.name.trim().to_owned();
+
+        if content.profile.name.is_empty() {
+            return Ok(
+                Json(json!({ "error": "invalid_document", "errors": ["profile.name: required"] })).with_status(422),
+            );
+        }
+    }
+
+    if let Err(errors) = content.validate() {
         return Ok(Json(json!({ "error": "invalid_document", "errors": errors })).with_status(422));
     }
 
-    match store::save_document(page, input.content, input.revision).await? {
+    match store::save_document(page, content, input.revision, onboarding_complete).await? {
         Some(updated) => Ok(Json(json!({
             "revision": updated.revision,
             "edited": true,
