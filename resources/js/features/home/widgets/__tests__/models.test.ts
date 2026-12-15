@@ -18,6 +18,7 @@ describe("WIDGET_MODELS", () => {
       "text",
       "link",
       "image",
+      "gallery",
       "video",
       "youtube",
       "bandcamp",

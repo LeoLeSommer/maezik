@@ -1,6 +1,7 @@
 import { bandcampDefinition } from "@/features/home/widgets/bandcamp/definition";
 import { deezerDefinition } from "@/features/home/widgets/deezer/definition";
 import type { WidgetDefinition } from "@/features/home/widgets/definition";
+import { galleryDefinition } from "@/features/home/widgets/gallery/definition";
 import { imageDefinition } from "@/features/home/widgets/image/definition";
 import { linkDefinition } from "@/features/home/widgets/link/definition";
 import { WIDGET_MODEL_ORDER } from "@/features/home/widgets/models";
@@ -22,6 +23,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
   text: textDefinition,
   link: linkDefinition,
   image: imageDefinition,
+  gallery: galleryDefinition,
   video: videoDefinition,
   youtube: youtubeDefinition,
   bandcamp: bandcampDefinition,
