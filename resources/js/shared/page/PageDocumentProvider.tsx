@@ -20,6 +20,7 @@ export type PageDocumentContextValue = {
   revision: number;
   saveState: SaveState;
   update: (updater: (document: PageDocument) => PageDocument) => void;
+  completeOnboarding: (name: string) => Promise<boolean>;
   retry: () => void;
 };
 
@@ -49,30 +50,40 @@ export default function PageDocumentProvider({
   const revisionRef = useRef(initialRevision);
   const dirtyRef = useRef(false);
   const sendingRef = useRef(false);
+  const onboardingPendingRef = useRef(false);
   const timerRef = useRef<number | null>(null);
 
   const flush = useCallback(
-    async (keepalive = false) => {
+    async (keepalive = false, onboardingComplete = false): Promise<boolean> => {
       if (sendingRef.current || !dirtyRef.current) {
-        return;
+        return false;
       }
 
       sendingRef.current = true;
       dirtyRef.current = false;
       setSaveState("saving");
+      const complete = onboardingComplete || onboardingPendingRef.current;
 
       try {
         const result = await patchPage(
           slug,
-          { revision: revisionRef.current, content: documentRef.current },
+          {
+            revision: revisionRef.current,
+            content: documentRef.current,
+            ...(complete ? { onboardingComplete: true } : {}),
+          },
           keepalive,
         );
 
         if (result.status === "saved") {
+          onboardingPendingRef.current = false;
           revisionRef.current = result.revision;
           setRevision(result.revision);
           setSaveState("saved");
-        } else if (result.status === "unauthenticated") {
+          return true;
+        }
+
+        if (result.status === "unauthenticated") {
           dirtyRef.current = false;
           window.location.assign("/login");
         } else if (result.status === "conflict") {
@@ -94,6 +105,8 @@ export default function PageDocumentProvider({
           }, SAVE_DELAY_MS);
         }
       }
+
+      return false;
     },
     [slug],
   );
@@ -119,6 +132,29 @@ export default function PageDocumentProvider({
         timerRef.current = null;
         void flush();
       }, SAVE_DELAY_MS);
+    },
+    [flush],
+  );
+
+  const completeOnboarding = useCallback(
+    async (name: string): Promise<boolean> => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+
+      const next = {
+        ...documentRef.current,
+        profile: { ...documentRef.current.profile, name },
+      };
+
+      documentRef.current = next;
+      dirtyRef.current = true;
+      onboardingPendingRef.current = true;
+      setPageDocument(next);
+      setSaveState("saving");
+
+      return flush(false, true);
     },
     [flush],
   );
@@ -155,8 +191,15 @@ export default function PageDocumentProvider({
   }, [flush]);
 
   const value = useMemo(
-    () => ({ document: pageDocument, revision, saveState, update, retry }),
-    [pageDocument, revision, saveState, update, retry],
+    () => ({
+      document: pageDocument,
+      revision,
+      saveState,
+      update,
+      completeOnboarding,
+      retry,
+    }),
+    [pageDocument, revision, saveState, update, completeOnboarding, retry],
   );
 
   return (

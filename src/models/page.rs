@@ -14,6 +14,7 @@ pub struct Page {
     #[default]
     pub revision: i32,
     pub edited_at: Option<Timestamp>,
+    pub onboarded_at: Option<Timestamp>,
     pub owner_id: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

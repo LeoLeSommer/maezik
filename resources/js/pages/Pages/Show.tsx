@@ -10,6 +10,7 @@ interface Props {
   revision: number;
   edited: boolean;
   ownerId: number | null;
+  onboarding: boolean;
   locale: string;
 }
 
@@ -18,6 +19,7 @@ export default function Show({
   content,
   revision,
   ownerId,
+  onboarding,
   locale,
 }: Props) {
   const supportedLocale = locale === "fr" ? "fr" : "en";
@@ -30,7 +32,7 @@ export default function Show({
       slug={slug}
     >
       <Providers locale={supportedLocale}>
-        <HomeGrid ownerId={ownerId} />
+        <HomeGrid onboarding={onboarding} ownerId={ownerId} />
         <SaveIndicator />
       </Providers>
     </PageDocumentProvider>
