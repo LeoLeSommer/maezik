@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import laravel from "laravel-vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import svgr from "vite-plugin-svgr";
 
 export default defineConfig({
   resolve: {
@@ -47,6 +48,7 @@ export default defineConfig({
     inertia(),
     react(),
     tailwindcss(),
+    svgr({ include: "**/*.svg?react" }),
   ]),
   server: {
     host: "localhost",

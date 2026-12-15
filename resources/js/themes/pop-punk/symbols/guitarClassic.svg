@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g transform="scale(0.09375)">
+    <path d="M48.937,463.059c51.026,51.028,133.755,51.028,184.78,0c25.089-25.088,38.256-57.835,38.253-90.713c0-14.318,3.263-19.587,19.564-32.058c7.147-5.469,15.443-12.881,25.5-22.938c24.644-24.644,20.99-60.226-1.191-91.068l-30.13-30.126c-30.835-22.188-66.421-25.842-91.068-1.194c-10.054,10.057-17.47,18.351-22.939,25.499c-12.469,16.298-17.737,19.562-32.056,19.562c-32.879,0-65.627,13.165-90.714,38.255C-2.09,329.304-2.09,412.034,48.937,463.059z" fill="var(--symbol-outer, #FF2D8A)" stroke="var(--symbol-ink, #0F0D14)" stroke-linejoin="round" stroke-width="26" />
+    <rect fill="var(--symbol-core, #FFE600)" height="85.215" stroke="var(--symbol-ink, #0F0D14)" stroke-linejoin="round" stroke-width="26" transform="matrix(-0.7071 -0.7071 0.7071 -0.7071 720.9433 425.4206)" width="63.912" x="416.623" y="20.79" />
+    <path d="M433.54,108.588l-30.129-30.13l-255.41,255.409c7.574,0.429,15.026,3.533,20.81,9.318c5.788,5.79,8.892,13.237,9.318,20.812L433.54,108.588z" fill="var(--symbol-inner, #FFFFFF)" stroke="var(--symbol-ink, #0F0D14)" stroke-linejoin="round" stroke-width="26" />
+    <circle cx="146.187" cy="365.813" fill="var(--symbol-core, #FFE600)" r="32" stroke="var(--symbol-ink, #0F0D14)" stroke-width="26" />
+  </g>
+</svg>

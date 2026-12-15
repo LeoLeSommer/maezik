@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path d="M21 43.5C10.5 43.5 4 35.5 4 26.5 4 16.5 11 8 20 8c6.5 0 10.5 3.5 12 8.5 1.4 4.5 5.5 6 11 3-.5 8-4 15-9.5 19-3.5 3-8 5-12.5 5Z" fill="var(--symbol-outer, #FF2E88)" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2.6" />
+  <path d="M21 43.5C10.5 43.5 4 35.5 4 26.5 4 16.5 11 8 20 8c6.5 0 10.5 3.5 12 8.5 1.4 4.5 5.5 6 11 3-.5 8-4 15-9.5 19-3.5 3-8 5-12.5 5Z" fill="var(--symbol-inner, #B6D93C)" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="4" transform="translate(22.5 27) scale(0.58) translate(-22.5 -27)" />
+  <circle cx="21.5" cy="27.5" fill="var(--symbol-core, #2ED3C6)" r="3.6" stroke="var(--symbol-ink, #3B2412)" stroke-width="2" />
+  <circle cx="8" cy="28" fill="var(--symbol-paper, #FFF6DC)" r="1.4" />
+  <circle cx="7.8" cy="22" fill="var(--symbol-paper, #FFF6DC)" r="1.4" />
+  <circle cx="11.4" cy="15.6" fill="var(--symbol-paper, #FFF6DC)" r="1.4" />
+  <circle cx="17.4" cy="11.8" fill="var(--symbol-paper, #FFF6DC)" r="1.4" />
+  <circle cx="36.4" cy="29.4" fill="var(--symbol-paper, #FFF6DC)" r="1.4" />
+</svg>

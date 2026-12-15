@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g transform="scale(0.09375)">
+    <polygon fill="var(--symbol-outer, #FF2D8A)" points="503.872,15.246 423.216,71.132 401.111,55.883 398.111,40.005" stroke="var(--symbol-ink, #0F0D14)" stroke-linejoin="round" stroke-width="26" />
+    <polygon fill="var(--symbol-inner, #FFFFFF)" points="423.216,71.132 311.521,238.064 273.592,294.751 246.971,276.382 285.289,221.569 401.111,55.883" stroke="var(--symbol-ink, #0F0D14)" stroke-linejoin="round" stroke-width="26" />
+    <polygon fill="var(--symbol-outer, #FF2D8A)" points="311.976,238.367 250.014,496.752 190.966,397.598 8.124,411.678 284.943,221.33 285.289,221.569 246.971,276.382 273.592,294.751 311.521,238.064" stroke="var(--symbol-ink, #0F0D14)" stroke-linejoin="round" stroke-width="26" />
+    <path d="M102.488,386.465c-2.585,0-5.125-1.23-6.701-3.521c-2.542-3.696-1.605-8.754,2.091-11.295l110.229-75.797c3.698-2.542,8.754-1.605,11.296,2.09c2.542,3.696,1.605,8.754-2.091,11.295l-110.229,75.797C105.677,386.002,104.074,386.465,102.488,386.465z" fill="var(--symbol-core, #FFE600)" />
+  </g>
+</svg>

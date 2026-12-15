@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path d="M24 41.5C11 31.5 4.5 24 4.5 16c0-6.4 4.9-10.5 10.1-10.5 4 0 7.2 2.1 9.4 5.7 2.2-3.6 5.4-5.7 9.4-5.7 5.2 0 10.1 4.1 10.1 10.5 0 8-6.5 15.5-19.5 25.5Z" fill="var(--symbol-outer, #FF2E88)" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2.6" />
+  <path d="M24 41.5C11 31.5 4.5 24 4.5 16c0-6.4 4.9-10.5 10.1-10.5 4 0 7.2 2.1 9.4 5.7 2.2-3.6 5.4-5.7 9.4-5.7 5.2 0 10.1 4.1 10.1 10.5 0 8-6.5 15.5-19.5 25.5Z" fill="var(--symbol-inner, #B6D93C)" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="4" transform="translate(24 22.5) scale(0.55) translate(-24 -22.5)" />
+  <circle cx="24" cy="21.5" fill="var(--symbol-core, #2ED3C6)" r="3" stroke="var(--symbol-ink, #3B2412)" stroke-width="2" />
+  <path d="M11.6 15.4c0-3 2.2-5 5-5" fill="none" stroke="var(--symbol-paper, #FFF6DC)" stroke-linecap="round" stroke-width="2.4" />
+</svg>

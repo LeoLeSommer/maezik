@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path d="M3 17A21 21 0 0 0 45 17Z" fill="var(--symbol-lime, #B6D93C)" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2.6" />
+  <path d="M7.6 17A16.4 16.4 0 0 0 40.4 17Z" fill="var(--symbol-outer, #FF2E88)" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2" />
+  <ellipse cx="15.6" cy="23.4" fill="var(--symbol-ink, #3B2412)" rx="1.2" ry="1.9" transform="rotate(24 15.6 23.4)" />
+  <ellipse cx="24" cy="25.4" fill="var(--symbol-ink, #3B2412)" rx="1.2" ry="1.9" transform="rotate(0 24 25.4)" />
+  <ellipse cx="32.4" cy="23.4" fill="var(--symbol-ink, #3B2412)" rx="1.2" ry="1.9" transform="rotate(-24 32.4 23.4)" />
+  <ellipse cx="19.6" cy="30.6" fill="var(--symbol-ink, #3B2412)" rx="1.2" ry="1.9" transform="rotate(24 19.6 30.6)" />
+  <ellipse cx="28.4" cy="30.6" fill="var(--symbol-ink, #3B2412)" rx="1.2" ry="1.9" transform="rotate(-24 28.4 30.6)" />
+</svg>
