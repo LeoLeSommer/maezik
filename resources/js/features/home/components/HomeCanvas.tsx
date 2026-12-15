@@ -1,7 +1,23 @@
 "use client";
 
+import {
+  DndContext,
+  DragOverlay,
+  useDraggable,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+  type DropAnimation,
+  type SensorDescriptor,
+  type SensorOptions,
+} from "@dnd-kit/core";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+
 import AddWidgetSlot from "@/features/home/components/AddWidgetSlot";
-import GridCard from "@/features/home/components/GridCard";
+import GridCard, {
+  type GridCardProps,
+} from "@/features/home/components/GridCard";
 import GridPlaceholder from "@/features/home/components/GridPlaceholder";
 import {
   getCardRect,
@@ -10,11 +26,11 @@ import {
   type GridMetrics,
   type Rect,
 } from "@/features/home/helpers/gridLayout";
-import type { HomeEditor } from "@/features/home/hooks/useHomeEditor";
-import type {
-  DragOverlay,
-  GridPointerHandlers,
+import {
+  guardDragListeners,
+  type GridDragOverlay,
 } from "@/features/home/hooks/useGridDrag";
+import type { HomeEditor } from "@/features/home/hooks/useHomeEditor";
 import type { GridView } from "@/features/home/hooks/useGridView";
 import { getWidget } from "@/features/home/widgets/homeWidget";
 import WidgetToolbar from "@/features/home/widgets/WidgetToolbar";
@@ -22,11 +38,17 @@ import type { HomeWidget, WidgetMap } from "@/features/home/widgets/types";
 
 export type HomeCanvasDrag = {
   previewRect: Rect | null;
-  overlay: DragOverlay | null;
+  overlay: GridDragOverlay | null;
+  liftScale: number;
   isDragging: boolean;
   isSettling: boolean;
   shouldIgnoreClick: () => boolean;
-  getPointerHandlers: (cardId: string, size: CardSize) => GridPointerHandlers;
+  sensors: SensorDescriptor<SensorOptions>[];
+  dropAnimation: DropAnimation;
+  onDragStart: (event: DragStartEvent) => void;
+  onDragMove: (event: DragMoveEvent) => void;
+  onDragEnd: (event: DragEndEvent) => void;
+  onDragCancel: () => void;
 };
 
 export type HomeCanvasEditor = Pick<
@@ -64,6 +86,26 @@ export type HomeCanvasProps = {
   };
 };
 
+type DraggableGridCardProps = GridCardProps & {
+  dragDisabled: boolean;
+};
+
+function DraggableGridCard({ dragDisabled, ...props }: DraggableGridCardProps) {
+  const { attributes, listeners, setNodeRef } = useDraggable({
+    id: props.card.id,
+    disabled: dragDisabled,
+  });
+
+  return (
+    <GridCard
+      {...props}
+      cardRef={setNodeRef}
+      dragAttributes={props.editing ? attributes : undefined}
+      dragListeners={props.editing ? guardDragListeners(listeners) : undefined}
+    />
+  );
+}
+
 export default function HomeCanvas({
   accents,
   drag,
@@ -93,87 +135,116 @@ export default function HomeCanvas({
     toolbarX,
     toolbarY,
   } = view;
+  const overlayCard = drag.overlay?.card ?? null;
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setPortalTarget(document.querySelector<HTMLElement>(".page-theme"));
+  }, []);
+
+  const overlay = (
+    <DragOverlay dropAnimation={drag.dropAnimation}>
+      {overlayCard ? (
+        <GridCard
+          accentIndex={Number(overlayCard.id.replace("card-", "")) % accents}
+          card={overlayCard}
+          editing={isEditing}
+          height={drag.overlay?.height ?? 0}
+          overlay
+          overlayScale={drag.liftScale}
+          widget={getWidget(widgets.widgets, overlayCard.id)}
+          width={drag.overlay?.width ?? 0}
+          x={0}
+          y={0}
+        />
+      ) : null}
+    </DragOverlay>
+  );
 
   return (
-    <div
-      className={`relative${showOnboarding ? " pointer-events-none" : ""}`}
-      style={{ width: contentWidth, height: canvasHeight }}
+    <DndContext
+      autoScroll={false}
+      onDragCancel={drag.onDragCancel}
+      onDragEnd={drag.onDragEnd}
+      onDragMove={drag.onDragMove}
+      onDragStart={drag.onDragStart}
+      sensors={drag.sensors}
     >
-      {drag.previewRect ? <GridPlaceholder rect={drag.previewRect} /> : null}
+      <div
+        className={`relative${showOnboarding ? " pointer-events-none" : ""}`}
+        style={{ width: contentWidth, height: canvasHeight }}
+      >
+        {drag.previewRect ? <GridPlaceholder rect={drag.previewRect} /> : null}
 
-      {showAddSlot ? (
-        <AddWidgetSlot
-          compact={isCompact}
-          onPressAdd={editor.handleOpenAddMenu}
-          onSelect={editor.handleSelectWidget}
-          rect={addSlotRect}
-        />
-      ) : null}
-
-      {cards.map((card) => {
-        const placement = placements.get(card.id);
-
-        if (!placement) {
-          return null;
-        }
-
-        const rect = getCardRect(placement, metrics);
-        const isDragged = drag.overlay?.card.id === card.id;
-        const accentIndex = Number(card.id.replace("card-", "")) % accents;
-
-        return (
-          <GridCard
-            accentIndex={accentIndex}
-            key={card.id}
-            active={isEditing && card.id === editor.activeCardId}
-            card={card}
-            disabled={drag.isDragging || drag.isSettling}
-            editing={isEditing}
-            focusUrlRequest={
-              editor.focusUrlRequest?.cardId === card.id
-                ? editor.focusUrlRequest.token
-                : undefined
-            }
-            height={rect.height}
-            initialWidgetFontSize={fittedFontSizes[card.id]}
-            onChangeWidget={(next) => updateWidget(card.id, next)}
-            onClickShouldIgnore={drag.shouldIgnoreClick}
-            onActivate={editor.handleActivateCard}
-            onOpenOverlay={editor.handleOpenOverlay}
-            onWidgetFitted={(fontSize) => handleWidgetFitted(card.id, fontSize)}
-            overlay={isDragged}
-            overlayScale={drag.overlay?.scale ?? 1}
-            overlaySettling={drag.overlay?.settling ?? false}
-            overlayX={drag.overlay?.x ?? 0}
-            overlayY={drag.overlay?.y ?? 0}
-            pointerHandlers={
-              isEditing
-                ? drag.getPointerHandlers(card.id, card.size)
-                : undefined
-            }
-            widget={getWidget(widgets.widgets, card.id)}
-            width={rect.width}
-            x={rect.x}
-            y={rect.y}
+        {showAddSlot ? (
+          <AddWidgetSlot
+            compact={isCompact}
+            onPressAdd={editor.handleOpenAddMenu}
+            onSelect={editor.handleSelectWidget}
+            rect={addSlotRect}
           />
-        );
-      })}
+        ) : null}
 
-      {showToolbar && activeCard && activeWidget && activeRect ? (
-        <WidgetToolbar
-          key={activeCard.id}
-          card={activeCard}
-          onChange={(next) => updateWidget(activeCard.id, next)}
-          onOpenOverlay={() => editor.handleOpenOverlay(activeCard.id)}
-          onPressDelete={() => editor.handleRequestDelete(activeCard.id)}
-          onRequestFocusUrl={editor.handlePressLink}
-          onResize={(size) => setCardSize(activeCard.id, size)}
-          width={toolbarWidth}
-          widget={activeWidget}
-          x={toolbarX}
-          y={toolbarY}
-        />
-      ) : null}
-    </div>
+        {cards.map((card) => {
+          const placement = placements.get(card.id);
+
+          if (!placement) {
+            return null;
+          }
+
+          const rect = getCardRect(placement, metrics);
+          const accentIndex = Number(card.id.replace("card-", "")) % accents;
+
+          return (
+            <DraggableGridCard
+              accentIndex={accentIndex}
+              key={card.id}
+              active={isEditing && card.id === editor.activeCardId}
+              card={card}
+              disabled={drag.isDragging || drag.isSettling}
+              dragDisabled={!isEditing || drag.isDragging || drag.isSettling}
+              editing={isEditing}
+              focusUrlRequest={
+                editor.focusUrlRequest?.cardId === card.id
+                  ? editor.focusUrlRequest.token
+                  : undefined
+              }
+              ghost={overlayCard?.id === card.id}
+              height={rect.height}
+              initialWidgetFontSize={fittedFontSizes[card.id]}
+              onChangeWidget={(next) => updateWidget(card.id, next)}
+              onClickShouldIgnore={drag.shouldIgnoreClick}
+              onActivate={editor.handleActivateCard}
+              onOpenOverlay={editor.handleOpenOverlay}
+              onWidgetFitted={(fontSize) =>
+                handleWidgetFitted(card.id, fontSize)
+              }
+              widget={getWidget(widgets.widgets, card.id)}
+              width={rect.width}
+              x={rect.x}
+              y={rect.y}
+            />
+          );
+        })}
+
+        {showToolbar && activeCard && activeWidget && activeRect ? (
+          <WidgetToolbar
+            key={activeCard.id}
+            card={activeCard}
+            onChange={(next) => updateWidget(activeCard.id, next)}
+            onOpenOverlay={() => editor.handleOpenOverlay(activeCard.id)}
+            onPressDelete={() => editor.handleRequestDelete(activeCard.id)}
+            onRequestFocusUrl={editor.handlePressLink}
+            onResize={(size) => setCardSize(activeCard.id, size)}
+            width={toolbarWidth}
+            widget={activeWidget}
+            x={toolbarX}
+            y={toolbarY}
+          />
+        ) : null}
+      </div>
+
+      {portalTarget ? createPortal(overlay, portalTarget) : overlay}
+    </DndContext>
   );
 }
