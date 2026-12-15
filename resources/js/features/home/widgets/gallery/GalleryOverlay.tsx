@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -228,14 +229,11 @@ export default function GalleryOverlay({
   const isFull = images.length >= GALLERY_MAX_IMAGES;
   const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    from: number;
-    to: number;
-  } | null>(null);
+  const dragRef = useRef<GalleryDrag | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [drag, setDrag] = useState<GalleryDrag | null>(null);
   const [settle, setSettle] = useState<GallerySettle | null>(null);
+  const dragging = drag !== null;
   const previousCountRef = useRef(images.length);
 
   const items = galleryItems(images);
@@ -347,16 +345,13 @@ export default function GalleryOverlay({
       ?.getBoundingClientRect();
 
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { pointerId: event.pointerId, from: index, to: index };
 
     if (settleTimerRef.current !== null) {
       clearTimeout(settleTimerRef.current);
       settleTimerRef.current = null;
     }
 
-    setSettle(null);
-    setDrag({
+    const started: GalleryDrag = {
       pointerId: event.pointerId,
       from: index,
       to: index,
@@ -368,81 +363,118 @@ export default function GalleryOverlay({
       offsetY: rect ? event.clientY - rect.top : 0,
       x: event.clientX,
       y: event.clientY,
-    });
+    };
+
+    dragRef.current = started;
+    setSettle(null);
+    setDrag(started);
   };
 
-  const handleDragMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const current = dragRef.current;
+  const finishDrag = useCallback(
+    (current: GalleryDrag, dropped: boolean) => {
+      dragRef.current = null;
+      const geometry = listGeometry(listRef.current);
 
-    if (!current || current.pointerId !== event.pointerId) {
-      return;
-    }
+      setDrag(null);
 
-    const target = targetIndexAtPoint(
-      listRef.current,
-      event.clientX,
-      widget.images.length,
-    );
+      if (dropped && current.to !== current.from) {
+        const next = moveGalleryImage(widget.images, current.from, current.to);
 
-    if (target === null) {
-      return;
-    }
-
-    if (target !== current.to) {
-      current.to = target;
-    }
-
-    setDrag((previous) => {
-      if (
-        !previous ||
-        (previous.to === target &&
-          previous.x === event.clientX &&
-          previous.y === event.clientY)
-      ) {
-        return previous;
+        if (next !== widget.images) {
+          onChange({ ...widget, images: next });
+        }
       }
 
-      return { ...previous, to: target, x: event.clientX, y: event.clientY };
-    });
-  };
+      if (dropped && geometry && !reducedMotion) {
+        setSettle({
+          uri: current.uri,
+          width: current.width,
+          height: current.height,
+          x: geometry.left + current.to * geometry.step,
+          y: geometry.top,
+        });
+        settleTimerRef.current = setTimeout(() => {
+          settleTimerRef.current = null;
+          setSettle(null);
+        }, SETTLE_DURATION_MS);
+      }
+    },
+    [onChange, reducedMotion, widget],
+  );
 
-  const handleDragEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const current = dragRef.current;
-
-    if (!current || current.pointerId !== event.pointerId) {
+  // The dragged <li> moves in the DOM on every slot change, which drops
+  // pointer capture, so track the pointer on window for the whole drag.
+  useLayoutEffect(() => {
+    if (!dragging) {
       return;
     }
 
-    dragRef.current = null;
+    const handlePointerMove = (event: PointerEvent) => {
+      const current = dragRef.current;
 
-    const active = drag;
-    const geometry = listGeometry(listRef.current);
+      if (!current || current.pointerId !== event.pointerId) {
+        return;
+      }
 
-    setDrag(null);
+      const target = targetIndexAtPoint(
+        listRef.current,
+        event.clientX,
+        widget.images.length,
+      );
 
-    if (current.to !== current.from) {
-      handleMove(current.from, current.to);
-    }
+      if (target === null) {
+        return;
+      }
 
-    if (active && geometry && !reducedMotion) {
-      setSettle({
-        uri: active.uri,
-        width: active.width,
-        height: active.height,
-        x: geometry.left + current.to * geometry.step,
-        y: geometry.top,
-      });
-      settleTimerRef.current = setTimeout(() => {
-        settleTimerRef.current = null;
-        setSettle(null);
-      }, SETTLE_DURATION_MS);
-    }
-  };
+      if (
+        target === current.to &&
+        current.x === event.clientX &&
+        current.y === event.clientY
+      ) {
+        return;
+      }
 
-  const handleDragCancel = () => {
-    dragRef.current = null;
-    setDrag(null);
-  };
+      const next = {
+        ...current,
+        to: target,
+        x: event.clientX,
+        y: event.clientY,
+      };
+
+      dragRef.current = next;
+      setDrag(next);
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      const current = dragRef.current;
+
+      if (!current || current.pointerId !== event.pointerId) {
+        return;
+      }
+
+      finishDrag(current, true);
+    };
+
+    const handlePointerCancel = (event: PointerEvent) => {
+      const current = dragRef.current;
+
+      if (!current || current.pointerId !== event.pointerId) {
+        return;
+      }
+
+      finishDrag(current, false);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+    };
+  }, [dragging, finishDrag, widget.images.length]);
 
   const ghost = drag
     ? {
@@ -540,12 +572,9 @@ export default function GalleryOverlay({
                         <button
                           aria-label={t("home.widgets.gallery.dragImage")}
                           className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95"
-                          onPointerCancel={handleDragCancel}
                           onPointerDown={(event) =>
                             handleDragStart(event, index)
                           }
-                          onPointerMove={handleDragMove}
-                          onPointerUp={handleDragEnd}
                           type="button"
                         >
                           <GripVertical className="size-4" />
