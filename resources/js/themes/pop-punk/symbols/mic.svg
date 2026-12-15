@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <g transform="rotate(35 24 24)">
+    <path d="M13.5 19a10.5 10.5 0 0 0 21 0" fill="none" stroke="var(--symbol-inner, #FFFFFF)" stroke-linecap="round" stroke-width="3.2" />
+    <path d="M24 29.5v7.5" fill="none" stroke="var(--symbol-inner, #FFFFFF)" stroke-linecap="round" stroke-width="3.2" />
+    <rect fill="var(--symbol-outer, #FF2D8A)" height="19" rx="6" stroke="var(--symbol-ink, #0F0D14)" stroke-width="2.6" width="12" x="18" y="3.5" />
+    <path d="M18.6 9.5h10.8M18.6 13.5h10.8" fill="none" stroke="var(--symbol-ink, #0F0D14)" stroke-width="2" />
+    <rect fill="var(--symbol-core, #FFE600)" height="5.5" rx="2.2" stroke="var(--symbol-ink, #0F0D14)" stroke-width="2.6" width="15" x="16.5" y="37" />
+  </g>
+</svg>

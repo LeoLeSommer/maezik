@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path d="M4.199999999999999 34A19.8 19.8 0 0 1 43.8 34" fill="none" stroke="var(--symbol-ink, #3B2412)" stroke-width="6.8" />
+  <path d="M4.199999999999999 34A19.8 19.8 0 0 1 43.8 34" fill="none" stroke="var(--symbol-pink, #FF2E88)" stroke-width="4.4" />
+  <path d="M8.6 34A15.4 15.4 0 0 1 39.4 34" fill="none" stroke="var(--symbol-ink, #3B2412)" stroke-width="6.8" />
+  <path d="M8.6 34A15.4 15.4 0 0 1 39.4 34" fill="none" stroke="var(--symbol-orange, #FF8A1E)" stroke-width="4.4" />
+  <path d="M13.0 34A11.0 11.0 0 0 1 35.0 34" fill="none" stroke="var(--symbol-ink, #3B2412)" stroke-width="6.8" />
+  <path d="M13.0 34A11.0 11.0 0 0 1 35.0 34" fill="none" stroke="var(--symbol-yellow, #FFD23F)" stroke-width="4.4" />
+  <path d="M17.4 34A6.6 6.6 0 0 1 30.6 34" fill="none" stroke="var(--symbol-ink, #3B2412)" stroke-width="6.8" />
+  <path d="M17.4 34A6.6 6.6 0 0 1 30.6 34" fill="none" stroke="var(--symbol-lime, #B6D93C)" stroke-width="4.4" />
+  <path d="M21.8 34A2.1999999999999993 2.1999999999999993 0 0 1 26.2 34" fill="none" stroke="var(--symbol-ink, #3B2412)" stroke-width="6.8" />
+  <path d="M21.8 34A2.1999999999999993 2.1999999999999993 0 0 1 26.2 34" fill="none" stroke="var(--symbol-teal, #2ED3C6)" stroke-width="4.4" />
+  <path d="M0.8 34H47.2" stroke="var(--symbol-ink, #3B2412)" stroke-width="2.4" />
+</svg>

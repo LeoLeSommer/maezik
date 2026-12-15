@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <circle cx="24" cy="13.8" fill="var(--symbol-ink, #3B2412)" r="8.4" stroke="var(--symbol-ink, #3B2412)" stroke-width="4.6" transform="rotate(0 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-ink, #3B2412)" r="8.4" stroke="var(--symbol-ink, #3B2412)" stroke-width="4.6" transform="rotate(72 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-ink, #3B2412)" r="8.4" stroke="var(--symbol-ink, #3B2412)" stroke-width="4.6" transform="rotate(144 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-ink, #3B2412)" r="8.4" stroke="var(--symbol-ink, #3B2412)" stroke-width="4.6" transform="rotate(216 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-ink, #3B2412)" r="8.4" stroke="var(--symbol-ink, #3B2412)" stroke-width="4.6" transform="rotate(288 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-outer, #FF2E88)" r="8.4" transform="rotate(0 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-outer, #FF2E88)" r="8.4" transform="rotate(72 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-outer, #FF2E88)" r="8.4" transform="rotate(144 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-outer, #FF2E88)" r="8.4" transform="rotate(216 24 24)" />
+  <circle cx="24" cy="13.8" fill="var(--symbol-outer, #FF2E88)" r="8.4" transform="rotate(288 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-ink, #3B2412)" r="4.8" stroke="var(--symbol-ink, #3B2412)" stroke-width="3.6" transform="rotate(36 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-ink, #3B2412)" r="4.8" stroke="var(--symbol-ink, #3B2412)" stroke-width="3.6" transform="rotate(108 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-ink, #3B2412)" r="4.8" stroke="var(--symbol-ink, #3B2412)" stroke-width="3.6" transform="rotate(180 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-ink, #3B2412)" r="4.8" stroke="var(--symbol-ink, #3B2412)" stroke-width="3.6" transform="rotate(252 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-ink, #3B2412)" r="4.8" stroke="var(--symbol-ink, #3B2412)" stroke-width="3.6" transform="rotate(324 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-inner, #B6D93C)" r="4.8" transform="rotate(36 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-inner, #B6D93C)" r="4.8" transform="rotate(108 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-inner, #B6D93C)" r="4.8" transform="rotate(180 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-inner, #B6D93C)" r="4.8" transform="rotate(252 24 24)" />
+  <circle cx="24" cy="18.2" fill="var(--symbol-inner, #B6D93C)" r="4.8" transform="rotate(324 24 24)" />
+  <circle cx="24" cy="24" fill="var(--symbol-core, #2ED3C6)" r="4.6" stroke="var(--symbol-ink, #3B2412)" stroke-width="2.2" />
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <polygon fill="var(--symbol-outer, #FF2E88)" points="24.00 3.40 29.53 16.40 43.59 17.63 32.94 26.90 36.11 40.67 24.00 33.40 11.89 40.67 15.06 26.90 4.41 17.63 18.47 16.40" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2.6" />
+  <polygon fill="var(--symbol-inner, #B6D93C)" points="24.00 10.60 27.64 18.98 36.74 19.86 29.90 25.92 31.88 34.84 24.00 30.20 16.12 34.84 18.10 25.92 11.26 19.86 20.36 18.98" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2.2" />
+  <polygon fill="var(--symbol-core, #2ED3C6)" points="24.00 17.20 25.88 21.41 30.47 21.90 27.04 24.99 28.00 29.50 24.00 27.20 20.00 29.50 20.96 24.99 17.53 21.90 22.12 21.41" stroke="var(--symbol-ink, #3B2412)" stroke-linejoin="round" stroke-width="2" />
+</svg>

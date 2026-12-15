@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <circle cx="24" cy="24" fill="var(--symbol-ink, #0F0D14)" r="20.6" stroke="var(--symbol-paper, #FFFFFF)" stroke-width="2.8" />
+  <circle cx="24" cy="24" fill="none" opacity="0.6" r="16.4" stroke="var(--symbol-outer, #FF2D8A)" stroke-width="1.4" />
+  <circle cx="24" cy="24" fill="none" opacity="0.6" r="12.2" stroke="var(--symbol-outer, #FF2D8A)" stroke-width="1.4" />
+  <path d="M24 24 41.5 12.2A21 21 0 0 1 45 24Z" fill="var(--symbol-paper, #FFFFFF)" opacity="0.22" />
+  <circle cx="24" cy="24" fill="var(--symbol-inner, #FFFFFF)" r="8.2" stroke="var(--symbol-ink, #0F0D14)" stroke-width="2.4" />
+  <circle cx="24" cy="24" fill="var(--symbol-core, #FFE600)" r="2.6" stroke="var(--symbol-ink, #0F0D14)" stroke-width="1.8" />
+</svg>
