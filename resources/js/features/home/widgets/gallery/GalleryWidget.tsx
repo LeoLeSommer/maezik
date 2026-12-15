@@ -7,13 +7,7 @@ import {
   Image as ImageIcon,
   Images,
 } from "lucide-react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -32,16 +26,11 @@ import {
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
 import useReducedMotion from "@/shared/hooks/useReducedMotion";
+import useSwipe from "@/shared/hooks/useSwipe";
 
 export type GalleryWidgetProps = WidgetBodyProps<GalleryWidgetData>;
 
 const SLIDE_DURATION_MS = 320;
-
-type SwipeStart = {
-  pointerId: number;
-  x: number;
-  y: number;
-};
 
 type GallerySlide = {
   from: number;
@@ -145,8 +134,6 @@ export default function GalleryWidget({
   const [viewerOpen, setViewerOpen] = useState(false);
   const [slide, setSlide] = useState<GallerySlide | null>(null);
   const slideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const swipeRef = useRef<SwipeStart | null>(null);
-  const swipedRef = useRef(false);
   const count = widget.images.length;
   const safeIndex = normalizeGalleryIndex(index, count);
   const currentUri = widget.images[safeIndex] ?? "";
@@ -196,47 +183,13 @@ export default function GalleryWidget({
     goTo(stepGalleryIndex(safeIndex, count, delta), delta);
   };
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    swipedRef.current = false;
-
-    if (editing || event.pointerType === "mouse") {
-      return;
-    }
-
-    swipeRef.current = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-  };
-
-  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const start = swipeRef.current;
-
-    if (!start || start.pointerId !== event.pointerId) {
-      return;
-    }
-
-    swipeRef.current = null;
-
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
-
-    if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) {
-      return;
-    }
-
-    swipedRef.current = true;
-    step(deltaX < 0 ? 1 : -1);
-  };
-
-  const handlePointerCancel = () => {
-    swipeRef.current = null;
-  };
+  const { handlers: swipeHandlers, consumeSwipe } = useSwipe({
+    enabled: !editing,
+    onSwipe: (direction) => step(direction),
+  });
 
   const handleOpenViewer = () => {
-    if (swipedRef.current) {
-      swipedRef.current = false;
+    if (consumeSwipe()) {
       return;
     }
 
@@ -309,9 +262,7 @@ export default function GalleryWidget({
     content = (
       <div
         className="relative flex flex-1 touch-pan-y overflow-hidden bg-muted"
-        onPointerCancel={handlePointerCancel}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
+        {...swipeHandlers}
       >
         <button
           aria-label={t("home.widgets.gallery.open")}
