@@ -13,8 +13,8 @@ const PAGE_HREF_PATTERN =
   /href=["']([^"']*bandcamp\.com\/(?:album|track)\/[^"']*)["']/i;
 const ITEM_ID_PATTERN = /^\d+$/;
 
-export const BANDCAMP_DARK_BACKGROUND = "#303030";
-export const BANDCAMP_LIGHT_BACKGROUND = "#FFFFFF";
+const BANDCAMP_DARK_BACKGROUND = "#303030";
+const BANDCAMP_LIGHT_BACKGROUND = "#FFFFFF";
 
 export type BandcampPage = {
   url: string;

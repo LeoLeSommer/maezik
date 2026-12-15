@@ -6,8 +6,8 @@ import {
   type Rect,
 } from "@/features/home/helpers/gridLayout";
 
-export const ADD_SLOT_WIDTH = 2;
-export const ADD_SLOT_HEIGHT = 2;
+const ADD_SLOT_WIDTH = 2;
+const ADD_SLOT_HEIGHT = 2;
 export const TOOLBAR_GAP = 8;
 export const TOOLBAR_SPACE_GAP = 24;
 

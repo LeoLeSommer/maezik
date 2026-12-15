@@ -14,7 +14,7 @@ export type AuthProps = {
   };
 };
 
-export function getAuthUser(props: AuthProps): AuthUser | null {
+function getAuthUser(props: AuthProps): AuthUser | null {
   return props.auth?.user ?? null;
 }
 

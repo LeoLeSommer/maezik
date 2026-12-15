@@ -17,10 +17,6 @@ export const THEME_UI_LOADERS: Record<ThemeId, () => Promise<ThemeUiModule>> = {
 const cache = new Map<ThemeId, ThemeUi>();
 const pending = new Map<ThemeId, Promise<ThemeUi>>();
 
-export function getCachedThemeUi(themeId: ThemeId): ThemeUi | undefined {
-  return cache.get(themeId);
-}
-
 export function loadThemeUi(themeId: ThemeId): Promise<ThemeUi> {
   const cached = cache.get(themeId);
 

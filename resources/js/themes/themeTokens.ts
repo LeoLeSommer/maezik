@@ -61,7 +61,7 @@ export const TINTS = [
 
 export type TintId = (typeof TINTS)[number]["id"];
 
-export const LIGHT_NEUTRALS = {
+const LIGHT_NEUTRALS = {
   background: "#F7F6F2",
   foreground: "#242A2E",
   card: "#FFFFFF",
@@ -72,7 +72,7 @@ export const LIGHT_NEUTRALS = {
   shadow: "#242A2E",
 } as const satisfies NeutralColors;
 
-export const DARK_NEUTRALS = {
+const DARK_NEUTRALS = {
   background: "#14191B",
   foreground: "#F2F1EB",
   card: "#1C2225",

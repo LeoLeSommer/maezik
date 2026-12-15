@@ -143,9 +143,7 @@ export function getSpotifyBackgroundColor(
   return `rgb(${scaleChannel(background.red, brightness)}, ${scaleChannel(background.green, brightness)}, ${scaleChannel(background.blue, brightness)})`;
 }
 
-export function isSpotifyBackground(
-  value: unknown,
-): value is SpotifyBackground {
+function isSpotifyBackground(value: unknown): value is SpotifyBackground {
   return (
     isRecord(value) &&
     isChannel(value.red) &&

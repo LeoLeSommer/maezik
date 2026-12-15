@@ -2,7 +2,7 @@
 
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 
-export const DEFAULT_SWIPE_THRESHOLD = 40;
+const DEFAULT_SWIPE_THRESHOLD = 40;
 
 export type SwipeDirection = 1 | -1;
 

@@ -1,6 +1,6 @@
 import type { Rect } from "@/features/home/helpers/gridLayout";
 
-export const REVEAL_MARGIN = 16;
+const REVEAL_MARGIN = 16;
 
 export function getScrollOffsetToReveal(
   rect: Rect,

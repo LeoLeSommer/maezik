@@ -1,6 +1,6 @@
 const MEDIA_PREFIX = "media:";
 
-export function isMediaRef(uri: string): boolean {
+function isMediaRef(uri: string): boolean {
   return uri.startsWith(MEDIA_PREFIX);
 }
 

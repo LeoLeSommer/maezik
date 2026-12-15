@@ -1,7 +1,7 @@
 import { getLinkHost } from "@/features/home/widgets/link/link";
 
 // Keys mirror the network ids supported by react-social-icons.
-export const BRAND_DOMAINS = {
+const BRAND_DOMAINS = {
   "bsky.app": ["bsky.app"],
   behance: ["behance.net"],
   discord: ["discord.com", "discord.gg"],
