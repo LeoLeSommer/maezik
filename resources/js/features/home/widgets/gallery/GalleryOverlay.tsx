@@ -239,6 +239,8 @@ export default function GalleryOverlay({
   const isFull = images.length >= GALLERY_MAX_IMAGES;
   const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [fadeRight, setFadeRight] = useState(false);
   const dragRef = useRef<GalleryDrag | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [drag, setDrag] = useState<GalleryDrag | null>(null);
@@ -285,6 +287,32 @@ export default function GalleryOverlay({
     },
     [],
   );
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+
+    if (!scroller) {
+      return;
+    }
+
+    const update = () => {
+      setFadeRight(
+        scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1,
+      );
+    };
+
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+
+    const observer = new ResizeObserver(update);
+
+    observer.observe(scroller);
+
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [images.length]);
 
   const handleAdd = async () => {
     try {
@@ -541,108 +569,121 @@ export default function GalleryOverlay({
         </DialogHeader>
 
         <div className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0 flex-1 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {images.length === 0 ? (
-              <p className="flex min-h-44 items-center justify-center px-3 text-center text-xs text-muted-foreground">
-                {t("home.widgets.gallery.emptyHint")}
-              </p>
-            ) : (
-              <ul className="relative flex w-max gap-3" ref={listRef}>
-                {items.map((item) => {
-                  const position = positions.get(item.key) ?? 0;
-                  const isDragging = drag !== null && drag.key === item.key;
-                  const entering =
-                    !reducedMotion && !seenKeysRef.current.has(item.key);
+          <div className="relative min-w-0 flex-1">
+            <div
+              className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              ref={scrollRef}
+            >
+              {images.length === 0 ? (
+                <p className="flex min-h-44 items-center justify-center px-3 text-center text-xs text-muted-foreground">
+                  {t("home.widgets.gallery.emptyHint")}
+                </p>
+              ) : (
+                <ul className="relative flex w-max gap-3" ref={listRef}>
+                  {items.map((item) => {
+                    const position = positions.get(item.key) ?? 0;
+                    const isDragging = drag !== null && drag.key === item.key;
+                    const entering =
+                      !reducedMotion && !seenKeysRef.current.has(item.key);
 
-                  return (
-                    <li
-                      className={cn(
-                        "relative aspect-square w-40 shrink-0 overflow-hidden rounded-2xl bg-muted ring-2 transition-[opacity,box-shadow] duration-200 sm:w-44",
-                        isDragging
-                          ? "opacity-35 ring-primary/50"
-                          : "ring-transparent hover:shadow-lg",
-                        entering && "animate__animated animate__bounceIn",
-                      )}
-                      data-gallery-dragging={isDragging ? "true" : undefined}
-                      data-gallery-index={position}
-                      data-gallery-key={item.key}
-                      data-gallery-slot=""
-                      key={item.key}
-                      style={{
-                        order: position,
-                        ...(entering
-                          ? {
-                              animationDelay: `${Math.min(position, 8) * ENTER_STAGGER_MS}ms`,
-                              animationDuration: `${ENTER_DURATION_MS}ms`,
-                              animationFillMode: "backwards",
-                            }
-                          : {}),
-                      }}
-                    >
-                      <div
+                    return (
+                      <li
                         className={cn(
-                          "h-full w-full transition-transform duration-200",
-                          !reducedMotion && "hover:scale-[1.02]",
+                          "relative aspect-square w-40 shrink-0 overflow-hidden rounded-2xl bg-muted ring-2 transition-opacity duration-200 sm:w-44",
+                          isDragging
+                            ? "opacity-35 ring-primary/50"
+                            : "ring-transparent",
+                          entering && "animate__animated animate__bounceIn",
                         )}
+                        data-gallery-dragging={isDragging ? "true" : undefined}
+                        data-gallery-index={position}
+                        data-gallery-key={item.key}
+                        data-gallery-slot=""
+                        key={item.key}
+                        style={{
+                          order: position,
+                          ...(entering
+                            ? {
+                                animationDelay: `${Math.min(position, 8) * ENTER_STAGGER_MS}ms`,
+                                animationDuration: `${ENTER_DURATION_MS}ms`,
+                                animationFillMode: "backwards",
+                              }
+                            : {}),
+                        }}
                       >
-                        <GalleryThumb uri={item.uri} />
-                      </div>
-                      <span className="absolute left-2 top-2 flex min-w-6 items-center justify-center rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">
-                        {position + 1}
-                      </span>
-                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/75 via-black/45 to-transparent p-1.5">
-                        <button
-                          aria-label={t("home.widgets.gallery.dragImage")}
-                          className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95"
-                          onPointerDown={(event) =>
-                            handleDragStart(event, position)
-                          }
-                          type="button"
+                        <div
+                          className={cn(
+                            "h-full w-full transition-transform duration-200",
+                            !reducedMotion && "hover:scale-[1.02]",
+                          )}
                         >
-                          <GripVertical className="size-4" />
-                        </button>
-                        <div className="flex items-center gap-0.5">
-                          <Button
-                            aria-label={t("home.widgets.gallery.moveImageLeft")}
-                            className="text-white hover:bg-black/50 hover:text-white"
-                            disabled={position === 0}
-                            onClick={() => handleMove(position, position - 1)}
-                            size="icon-sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            <ArrowLeft />
-                          </Button>
-                          <Button
-                            aria-label={t(
-                              "home.widgets.gallery.moveImageRight",
-                            )}
-                            className="text-white hover:bg-black/50 hover:text-white"
-                            disabled={position === orderedItems.length - 1}
-                            onClick={() => handleMove(position, position + 1)}
-                            size="icon-sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            <ArrowRight />
-                          </Button>
-                          <Button
-                            aria-label={t("home.widgets.gallery.removeImage")}
-                            className="text-white hover:bg-black/50 hover:text-white"
-                            onClick={() => handleRemove(position)}
-                            size="icon-sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            <Trash2 />
-                          </Button>
+                          <GalleryThumb uri={item.uri} />
                         </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                        <span className="absolute left-2 top-2 flex min-w-6 items-center justify-center rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">
+                          {position + 1}
+                        </span>
+                        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/75 via-black/45 to-transparent p-1.5">
+                          <button
+                            aria-label={t("home.widgets.gallery.dragImage")}
+                            className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95"
+                            onPointerDown={(event) =>
+                              handleDragStart(event, position)
+                            }
+                            type="button"
+                          >
+                            <GripVertical className="size-4" />
+                          </button>
+                          <div className="flex items-center gap-0.5">
+                            <Button
+                              aria-label={t(
+                                "home.widgets.gallery.moveImageLeft",
+                              )}
+                              className="text-white hover:bg-black/50 hover:text-white"
+                              disabled={position === 0}
+                              onClick={() => handleMove(position, position - 1)}
+                              size="icon-sm"
+                              type="button"
+                              variant="ghost"
+                            >
+                              <ArrowLeft />
+                            </Button>
+                            <Button
+                              aria-label={t(
+                                "home.widgets.gallery.moveImageRight",
+                              )}
+                              className="text-white hover:bg-black/50 hover:text-white"
+                              disabled={position === orderedItems.length - 1}
+                              onClick={() => handleMove(position, position + 1)}
+                              size="icon-sm"
+                              type="button"
+                              variant="ghost"
+                            >
+                              <ArrowRight />
+                            </Button>
+                            <Button
+                              aria-label={t("home.widgets.gallery.removeImage")}
+                              className="text-white hover:bg-black/50 hover:text-white"
+                              onClick={() => handleRemove(position)}
+                              size="icon-sm"
+                              type="button"
+                              variant="ghost"
+                            >
+                              <Trash2 />
+                            </Button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            {fadeRight ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-popover to-transparent"
+              />
+            ) : null}
           </div>
 
           <button

@@ -449,26 +449,30 @@ export default function GalleryWidget({
             />
             {count > 1 ? (
               <>
-                <Button
-                  aria-label={t("home.widgets.gallery.previousImage")}
-                  className="absolute left-4 top-1/2 z-10 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white"
-                  onClick={() => step(-1)}
-                  size="icon"
-                  type="button"
-                  variant="ghost"
-                >
-                  <ChevronLeft />
-                </Button>
-                <Button
-                  aria-label={t("home.widgets.gallery.nextImage")}
-                  className="absolute right-4 top-1/2 z-10 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white"
-                  onClick={() => step(1)}
-                  size="icon"
-                  type="button"
-                  variant="ghost"
-                >
-                  <ChevronRight />
-                </Button>
+                <div className="pointer-events-none absolute inset-y-0 left-4 z-10 flex items-center">
+                  <Button
+                    aria-label={t("home.widgets.gallery.previousImage")}
+                    className="pointer-events-auto bg-black/60 text-white hover:bg-black/80 hover:text-white"
+                    onClick={() => step(-1)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <ChevronLeft />
+                  </Button>
+                </div>
+                <div className="pointer-events-none absolute inset-y-0 right-4 z-10 flex items-center">
+                  <Button
+                    aria-label={t("home.widgets.gallery.nextImage")}
+                    className="pointer-events-auto bg-black/60 text-white hover:bg-black/80 hover:text-white"
+                    onClick={() => step(1)}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <ChevronRight />
+                  </Button>
+                </div>
               </>
             ) : null}
           </div>
