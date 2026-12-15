@@ -1,0 +1,16 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Sign in to Maezik</h1>
+    <p>
+        Click the button below to sign in. This link expires in 15 minutes and can only be
+        used once.
+    </p>
+    {{ mail.button("Sign in", url) }}
+{% endblock %}
+
+{% block subcopy %}
+    <p>If the button doesn't work, copy and paste this link into your browser:</p>
+    <p>{{ url }}</p>
+{% endblock %}

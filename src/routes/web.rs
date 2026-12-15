@@ -1,10 +1,20 @@
-use laravel::http::middleware::LimitUploads;
+use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{media, pages};
+use crate::http::handlers::{magic_links, media, onboarding, pages, sessions};
 
 pub fn routes(route: &mut Router) {
     route.get("/", pages::home);
+    route.get("/login", sessions::create);
+    route.post("/login", magic_links::store);
+    route
+        .get("/auth/magic-link/{token}", magic_links::show)
+        .middleware(Throttle::per_minute(30));
+    route.post("/logout", sessions::destroy);
+    route.middleware(laravel::auth::Authenticate).group(|route| {
+        route.get("/onboarding/slug", onboarding::create);
+        route.post("/onboarding/slug", onboarding::store);
+    });
     route.get("/{slug}", pages::show);
     route.patch("/{slug}", pages::update);
     route

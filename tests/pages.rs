@@ -3,8 +3,15 @@ use app::pages::document::Widget;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn the_home_page_redirects_to_the_default_page(app: Application) {
-    app.get("/").await.assert_redirect_to("/home");
+async fn the_home_page_renders_the_landing_page(app: Application) {
+    app.get("/")
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("locale", "en")
+        .equals("auth.user", json!(null));
+
+    app.assert_database_count("pages", 0).await;
 }
 
 #[laravel::test]

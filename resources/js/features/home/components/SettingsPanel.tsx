@@ -1,6 +1,16 @@
 "use client";
 
-import { Check, Monitor, Moon, Pencil, Smartphone, Sun, X } from "lucide-react";
+import { router } from "@inertiajs/react";
+import {
+  Check,
+  LogOut,
+  Monitor,
+  Moon,
+  Pencil,
+  Smartphone,
+  Sun,
+  X,
+} from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,6 +22,7 @@ import TintSwatch from "@/shared/components/theme/TintSwatch";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
+import useAuth from "@/shared/hooks/useAuth";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 import { THEMES, TINTS } from "@/themes/themeTokens";
@@ -34,6 +45,7 @@ export default function SettingsPanel({
   toggleDisabled,
 }: SettingsPanelProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { theme, themeId, tints, preferredMode, setThemeId, setMode, setTint } =
     useTheme();
   const viewportWidth = useViewportWidth();
@@ -200,6 +212,28 @@ export default function SettingsPanel({
             ) : null}
 
             {theme.wallpaper ? <WallpaperPicker /> : null}
+
+            {user ? (
+              <>
+                <Separator />
+
+                <section className="flex flex-col gap-3">
+                  <p className="truncate text-sm text-muted-foreground">
+                    {user.email}
+                  </p>
+
+                  <Button
+                    className="w-full"
+                    onClick={() => router.post("/logout")}
+                    type="button"
+                    variant="outline"
+                  >
+                    <LogOut />
+                    {t("settings.signOut")}
+                  </Button>
+                </section>
+              </>
+            ) : null}
           </div>
         </aside>
       ) : null}

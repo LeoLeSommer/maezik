@@ -1,4 +1,3 @@
-use laravel::config::Section;
 use laravel::head::{self, Head};
 use laravel::http::IntoResponse;
 use laravel::inertia::{self, props};
@@ -6,7 +5,6 @@ use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::config::services::AppSettings;
 use crate::http::locale;
 use crate::models::Page as PageRecord;
 use crate::pages::document::PageDocument;
@@ -18,8 +16,12 @@ pub struct UpdatePage {
     pub content: PageDocument,
 }
 
-pub async fn home(settings: Section<AppSettings>) -> Redirect {
-    Redirect::to(format!("/{}", settings.default_page_slug))
+pub async fn home(request: Request) -> Response {
+    let locale = locale::from_request(&request);
+
+    inertia::render("Landing", props! { locale })
+        .with_view_data("locale", locale)
+        .into_response()
 }
 
 pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel::Result<Response> {
