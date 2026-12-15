@@ -12,6 +12,7 @@ import {
   applyBaseMode,
   loadBaseMode,
   resolveBaseMode,
+  resolveUiMode,
   saveBaseMode,
   type BaseMode,
   type BaseModePreference,
@@ -20,7 +21,9 @@ import {
 export type BaseModeContextValue = {
   preference: BaseModePreference;
   mode: BaseMode;
+  pageMode: BaseMode | null;
   setPreference: (preference: BaseModePreference) => void;
+  setPageMode: (mode: BaseMode | null) => void;
 };
 
 export const BaseModeContext = createContext<BaseModeContextValue | null>(null);
@@ -43,6 +46,7 @@ export default function BaseModeProvider({ children }: BaseModeProviderProps) {
   const [preference, setPreferenceState] = useState<BaseModePreference>("auto");
   const [prefersDark, setPrefersDark] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [pageMode, setPageModeState] = useState<BaseMode | null>(null);
 
   useEffect(() => {
     setPreferenceState(loadBaseMode());
@@ -69,7 +73,10 @@ export default function BaseModeProvider({ children }: BaseModeProviderProps) {
     return () => query.removeEventListener("change", onChange);
   }, []);
 
-  const mode = resolveBaseMode(preference, prefersDark);
+  const mode = resolveUiMode(
+    resolveBaseMode(preference, prefersDark),
+    pageMode,
+  );
 
   useEffect(() => {
     if (loaded) {
@@ -88,9 +95,19 @@ export default function BaseModeProvider({ children }: BaseModeProviderProps) {
     }
   }, [loaded, preference]);
 
+  const setPageMode = useCallback((next: BaseMode | null) => {
+    setPageModeState(next);
+  }, []);
+
   const value = useMemo(
-    () => ({ preference, mode, setPreference }),
-    [mode, preference, setPreference],
+    () => ({
+      preference,
+      mode,
+      pageMode,
+      setPreference,
+      setPageMode,
+    }),
+    [mode, pageMode, preference, setPageMode, setPreference],
   );
 
   return (

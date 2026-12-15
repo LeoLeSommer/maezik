@@ -3,6 +3,7 @@
 import { createContext, useCallback, useEffect, useMemo } from "react";
 
 import { usePageDocument } from "@/shared/page/PageDocumentProvider";
+import useBaseMode from "@/shared/hooks/useBaseMode";
 import {
   DEFAULT_THEME_ID,
   DEFAULT_TINTS,
@@ -35,6 +36,7 @@ export type ThemeProviderProps = {
 
 export default function ThemeProvider({ children }: ThemeProviderProps) {
   const { document: pageDocument, update } = usePageDocument();
+  const { setPageMode } = useBaseMode();
   const themeId = (pageDocument.theme.themeId || DEFAULT_THEME_ID) as ThemeId;
   const preferredMode = (pageDocument.theme.mode || "light") as ThemeMode;
   const tints = (pageDocument.theme.tints ?? {}) as ThemeTintPreference;
@@ -100,6 +102,12 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
     preloadThemeUi(themeId);
   }, [themeId]);
+
+  useEffect(() => {
+    setPageMode(mode);
+
+    return () => setPageMode(null);
+  }, [mode, setPageMode]);
 
   const theme = getTheme(themeId);
   const tintId = theme.tint

@@ -25,6 +25,13 @@ export function resolveBaseMode(
   return preference;
 }
 
+export function resolveUiMode(
+  baseMode: BaseMode,
+  pageMode: BaseMode | null,
+): BaseMode {
+  return pageMode ?? baseMode;
+}
+
 export function loadBaseMode(): BaseModePreference {
   const storage = getLocalStorage();
 

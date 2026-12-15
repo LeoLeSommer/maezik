@@ -6,6 +6,7 @@ import {
   BASE_MODE_STORAGE_KEY,
   loadBaseMode,
   resolveBaseMode,
+  resolveUiMode,
   saveBaseMode,
 } from "@/shared/helpers/baseMode";
 
@@ -33,6 +34,14 @@ describe("base mode helper", () => {
   it("lets light and dark override the system preference", () => {
     expect(resolveBaseMode("light", true)).toBe("light");
     expect(resolveBaseMode("dark", false)).toBe("dark");
+  });
+
+  it("lets the page theme mode drive the chrome mode", () => {
+    expect(resolveUiMode("light", "dark")).toBe("dark");
+    expect(resolveUiMode("dark", "light")).toBe("light");
+    expect(resolveUiMode("light", "light")).toBe("light");
+    expect(resolveUiMode("dark", null)).toBe("dark");
+    expect(resolveUiMode("light", null)).toBe("light");
   });
 
   it("round-trips the stored preference under maezik:base-mode", () => {
@@ -110,5 +119,6 @@ describe("base mode helper", () => {
 
     expect(source).not.toContain("document.documentElement");
     expect(source).not.toContain("dataset.theme");
+    expect(source).toContain("setPageMode(mode)");
   });
 });
