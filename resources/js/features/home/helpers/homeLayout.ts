@@ -1,4 +1,3 @@
-import { MaxContentWidth } from "@/constants/theme";
 import {
   getVisualCellSize,
   getVisualSpanSize,
@@ -8,6 +7,7 @@ import {
 } from "@/features/home/helpers/gridLayout";
 
 export const PAGE_MAX_WIDTH = 1200;
+export const MAX_CONTENT_WIDTH = 800;
 
 const PROFILE_VISUAL_SPAN = 2;
 const GRID_VISUAL_SPAN = 4;
@@ -29,7 +29,7 @@ export function getHomeLayout(
   const safeWidth = Math.max(0, windowWidth);
 
   if (safeWidth < GRID_BREAKPOINT) {
-    const contentWidth = Math.min(safeWidth, MaxContentWidth);
+    const contentWidth = Math.min(safeWidth, MAX_CONTENT_WIDTH);
     const visualCellSize = getVisualCellSize(contentWidth, PROFILE_VISUAL_SPAN);
 
     return {

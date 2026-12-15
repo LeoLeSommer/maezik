@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo } from "react";
 
-import { MaxContentWidth } from "@/constants/theme";
 import {
   addCardToGrid,
   DESKTOP_COLUMNS,
@@ -14,11 +13,12 @@ import {
   type CardSize,
   type GridCard,
 } from "@/features/home/helpers/gridLayout";
+import { MAX_CONTENT_WIDTH } from "@/features/home/helpers/homeLayout";
 import { usePageDocument } from "@/shared/page/PageDocumentProvider";
 
 export default function useCardGrid(
   windowWidth: number,
-  maxContentWidth: number = MaxContentWidth,
+  maxContentWidth: number = MAX_CONTENT_WIDTH,
 ) {
   const { document, update } = usePageDocument();
   const metrics = useMemo(

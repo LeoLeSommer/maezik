@@ -1,7 +1,29 @@
 import {
   EMPTY_PROFILE,
+  getProfileInitials,
   trimProfileText,
 } from "@/features/home/helpers/profile";
+
+describe("getProfileInitials", () => {
+  it("returns an empty string for a blank or whitespace name", () => {
+    expect(getProfileInitials("")).toBe("");
+    expect(getProfileInitials("   ")).toBe("");
+  });
+
+  it("returns up to two characters for a single word", () => {
+    expect(getProfileInitials("Léa")).toBe("LÉ");
+    expect(getProfileInitials("A")).toBe("A");
+  });
+
+  it("returns the first and last initials for a multi-word name with extra spaces", () => {
+    expect(getProfileInitials("  Léa   Marie  Le Sommer ")).toBe("LS");
+  });
+
+  it("does not split emoji surrogate pairs", () => {
+    expect(getProfileInitials("😀😀😀")).toBe("😀😀");
+    expect(getProfileInitials("🦊 Léa")).toBe("🦊L");
+  });
+});
 
 describe("trimProfileText", () => {
   it("trims trailing whitespace on the name and description", () => {
