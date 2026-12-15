@@ -4,7 +4,7 @@ import { useForm } from "@inertiajs/react";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { slugPreviewUrl } from "@/features/auth/helpers/slug";
+import { slugErrorKey, slugPreviewUrl } from "@/features/auth/helpers/slug";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -60,7 +60,9 @@ export default function SlugForm({ baseUrl }: SlugFormProps) {
             </Button>
           </div>
           {errors.slug ? (
-            <p className="text-sm text-destructive">{errors.slug}</p>
+            <p className="text-sm text-destructive">
+              {t(slugErrorKey(errors.slug) ?? errors.slug)}
+            </p>
           ) : null}
           <p className="text-xs leading-relaxed break-all text-muted-foreground">
             {t("slug.preview")}{" "}

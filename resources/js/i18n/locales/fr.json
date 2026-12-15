@@ -232,7 +232,11 @@
     "label": "Adresse de la page",
     "placeholder": "mon-url",
     "submit": "Créer ma page",
-    "preview": "Votre page :"
+    "preview": "Votre page :",
+    "errors": {
+      "unavailable": "Cette adresse n'est pas disponible.",
+      "taken": "Cette adresse est déjà prise."
+    }
   },
   "page": {
     "saving": "Enregistrement…",
