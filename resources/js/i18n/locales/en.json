@@ -172,7 +172,32 @@
     "deviceDesktop": "Desktop",
     "deviceMobile": "Mobile",
     "deviceHint": "Preview the mobile layout inside a phone frame.",
-    "mobilePreview": "Mobile preview"
+    "mobilePreview": "Mobile preview",
+    "signOut": "Sign out"
+  },
+  "landing": {
+    "title": "Maezik",
+    "tagline": "Your personal space, on one page.",
+    "description": "Gather your links, images and music on a personalized grid.",
+    "signIn": "Sign in / Sign up"
+  },
+  "login": {
+    "title": "Sign in",
+    "description": "Enter your email address to receive a sign-in link.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "submit": "Continue",
+    "sentTitle": "Check your mailbox",
+    "sentMessage": "If an account matches this address, a sign-in link was just sent. It expires in 15 minutes.",
+    "useAnotherEmail": "Use another email address"
+  },
+  "slug": {
+    "title": "Choose your address",
+    "description": "Your page will be published at this address. You can share it afterwards.",
+    "label": "Page address",
+    "placeholder": "my-profile",
+    "submit": "Create my page",
+    "preview": "Your page:"
   },
   "page": {
     "saving": "Saving…",

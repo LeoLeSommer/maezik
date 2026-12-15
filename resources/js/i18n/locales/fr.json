@@ -172,7 +172,32 @@
     "deviceDesktop": "Bureau",
     "deviceMobile": "Mobile",
     "deviceHint": "Prévisualise la version mobile dans un téléphone.",
-    "mobilePreview": "Aperçu mobile"
+    "mobilePreview": "Aperçu mobile",
+    "signOut": "Se déconnecter"
+  },
+  "landing": {
+    "title": "Maezik",
+    "tagline": "Votre espace personnel, en une page.",
+    "description": "Rassemblez vos liens, vos images et vos musiques sur une grille personnalisée.",
+    "signIn": "Se connecter / S'inscrire"
+  },
+  "login": {
+    "title": "Se connecter",
+    "description": "Entrez votre adresse e-mail pour recevoir un lien de connexion.",
+    "emailLabel": "Adresse e-mail",
+    "emailPlaceholder": "vous@exemple.com",
+    "submit": "Continuer",
+    "sentTitle": "Vérifiez votre boîte mail",
+    "sentMessage": "Si un compte correspond à cette adresse, un lien de connexion vient d'être envoyé. Il expire dans 15 minutes.",
+    "useAnotherEmail": "Utiliser une autre adresse"
+  },
+  "slug": {
+    "title": "Choisissez votre adresse",
+    "description": "Votre page sera publiée à cette adresse. Vous pourrez la partager ensuite.",
+    "label": "Adresse de la page",
+    "placeholder": "mon-profil",
+    "submit": "Créer ma page",
+    "preview": "Votre page :"
   },
   "page": {
     "saving": "Enregistrement…",

@@ -1,8 +1,10 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
+use serde_json::json;
 
 use crate::config::services::{AppSettings, Media};
 use crate::http::locale;
+use crate::models::User;
 
 pub struct HandleInertiaRequests;
 
@@ -11,6 +13,14 @@ impl inertia::Middleware for HandleInertiaRequests {
         let config = laravel::config();
         let settings = config.section::<AppSettings>();
         let media = config.section::<Media>();
+        let user: Option<User> = request.user().await?;
+        let auth = json!({
+            "user": user.map(|user| json!({
+                "id": user.id,
+                "email": user.email,
+                "name": user.name,
+            })),
+        });
 
         Ok(props! {
             name => laravel::config().app.name.clone(),
@@ -18,6 +28,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             locale => locale::from_request(request),
             mediaBaseUrl => media.base_url.clone(),
             defaultSlug => settings.default_page_slug.clone(),
+            auth => auth,
         })
     }
 
