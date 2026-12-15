@@ -54,7 +54,7 @@ export default function WidgetToolbar({
 
   return (
     <div
-      className="theme-toolbar absolute z-50 flex h-12 items-center gap-1 rounded-2xl border border-border bg-card px-2 shadow-lg"
+      className="chrome-neutral absolute z-50 flex h-12 items-center gap-1 rounded-2xl border border-border bg-card px-2 shadow-lg"
       style={{ left: x, top: y, width }}
     >
       {UrlEditor && isUrlEditorOpen ? (

@@ -208,17 +208,6 @@
   background-color: color-mix(in srgb, var(--card-accent) 40%, transparent);
 }
 
-[data-theme="hippie"] .theme-toolbar {
-  background-color: var(--hippie-cream);
-  box-shadow: inset 0 0 0 3px var(--hippie-ink);
-}
-
-[data-theme="hippie"] .theme-toolbar [data-slot="button"]:hover,
-[data-theme="hippie"] .theme-toolbar [data-slot="toggle-group-item"]:hover {
-  background-color: #ffd23f;
-  color: var(--hippie-ink);
-}
-
 [data-theme="hippie"] .theme-option {
   border: 3px solid var(--hippie-ink);
   box-shadow: 3px 4px 0 var(--hippie-ink);

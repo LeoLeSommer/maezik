@@ -37,8 +37,26 @@ const PALETTE_TOKENS = Object.keys(
 const AMBIENCE_CLASS_PATTERN =
   /\b(ambience-[a-z-]+|theme-preview-(?:dots|stripes|cracks)|theme-profile-(?:dots|stripes|cracks))\b/g;
 
+const CHROME_SELECTOR_PATTERN =
+  /\b(theme-toolbar|chrome-neutral|dialog|alert-dialog|popover|sheet|tooltip)\b/i;
+
 function readCss(path: string): string {
   return readFileSync(path, "utf8");
+}
+
+function cssSelectors(css: string): string[] {
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors: string[] = [];
+
+  for (const match of withoutComments.matchAll(/([^{}]+)\{/g)) {
+    const prelude = match[1].trim();
+
+    if (prelude.length > 0 && !prelude.startsWith("@")) {
+      selectors.push(prelude);
+    }
+  }
+
+  return selectors;
 }
 
 function themeCss(themeId: string): string {
@@ -174,5 +192,17 @@ describe("theme CSS", () => {
     for (const className of classNames) {
       expect(AMBIENCE_CSS).toContain(`.${className}`);
     }
+  });
+
+  it.each(THEME_IDS)("keeps the app chrome out of %s/theme.css", (themeId) => {
+    const selectors = cssSelectors(themeCss(themeId));
+
+    expect(selectors.length).toBeGreaterThan(0);
+
+    const chromeSelectors = selectors.filter((selector) =>
+      CHROME_SELECTOR_PATTERN.test(selector),
+    );
+
+    expect(chromeSelectors).toEqual([]);
   });
 });
