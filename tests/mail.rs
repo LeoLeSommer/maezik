@@ -1,0 +1,92 @@
+use laravel::Application;
+use laravel::http::{Method, client};
+use laravel::mail::{self, Message};
+use serde_json::json;
+
+fn app_with_brevo() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("MAIL_MAILER", "brevo"),
+            ("BREVO_API_KEY", "xkeysib-test"),
+            ("MAIL_FROM_ADDRESS", "hello@maezik.fr"),
+            ("MAIL_FROM_NAME", "Maezik"),
+        ])
+        .create()
+}
+
+fn app_without_brevo_key() -> Application {
+    app::testing::configure()
+        .with_envs([("MAIL_MAILER", "brevo"), ("BREVO_API_KEY", "")])
+        .create()
+}
+
+#[laravel::test(app = app_with_brevo)]
+async fn brevo_sends_the_email_through_its_api(_app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "api.brevo.com/v3/smtp/email",
+        client::response()
+            .status(201)
+            .json(json!({ "messageId": "<201@smtp-relay.mailin.fr>" })),
+    );
+
+    let sent = mail::to("taylor@example.com")
+        .send(
+            Message::new()
+                .subject("Your Maezik sign-in link")
+                .html("<p>Sign in</p>")
+                .text("Sign in"),
+        )
+        .await?;
+
+    assert_eq!(sent.id(), Some("<201@smtp-relay.mailin.fr>"));
+    http.assert_sent_count(1);
+    http.assert_sent(|request| {
+        request.method() == Method::POST
+            && request.url() == "https://api.brevo.com/v3/smtp/email"
+            && request.has_header("api-key", "xkeysib-test")
+            && request.data()["sender"]["email"] == "hello@maezik.fr"
+            && request.data()["sender"]["name"] == "Maezik"
+            && request.data()["to"][0]["email"] == "taylor@example.com"
+            && request.data()["subject"] == "Your Maezik sign-in link"
+            && request.data()["htmlContent"] == "<p>Sign in</p>"
+            && request.data()["textContent"] == "Sign in"
+    });
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_brevo)]
+async fn brevo_reports_a_provider_rejection(_app: Application) {
+    let http = client::fake().with(
+        "api.brevo.com/v3/smtp/email",
+        client::response().status(400).json(json!({
+            "code": "invalid_parameter",
+            "message": "Sender is not valid",
+        })),
+    );
+
+    let error = mail::to("taylor@example.com")
+        .send(Message::new().subject("Hello").text("Hello"))
+        .await
+        .unwrap_err();
+
+    let error = format!("{error:#}");
+    assert!(
+        error.contains("Sender is not valid"),
+        "the error carries Brevo's message: {error}"
+    );
+    http.assert_sent_count(1);
+}
+
+#[laravel::test(app = app_without_brevo_key)]
+async fn a_missing_brevo_key_fails_the_send_not_the_startup(_app: Application) {
+    let error = mail::to("taylor@example.com")
+        .send(Message::new().subject("Hello").text("Hello"))
+        .await
+        .unwrap_err();
+
+    assert!(
+        error.to_string().contains("BREVO_API_KEY"),
+        "the error names the missing variable: {error}"
+    );
+}
