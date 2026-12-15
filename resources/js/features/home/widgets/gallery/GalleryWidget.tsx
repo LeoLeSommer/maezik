@@ -243,14 +243,14 @@ export default function GalleryWidget({
         ) : null}
 
         {count > 1 && showThumbnails ? (
-          <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-gradient-to-t from-black/70 to-transparent p-2">
+          <div className="absolute inset-x-0 bottom-0 z-10 flex gap-1.5 overflow-x-auto bg-gradient-to-t from-black/70 to-transparent p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {widget.images.map((uri, imageIndex) => (
               <button
                 aria-current={imageIndex === safeIndex ? "true" : undefined}
                 aria-label={t("home.widgets.gallery.goToImage", {
                   index: imageIndex + 1,
                 })}
-                className={`relative size-10 overflow-hidden rounded-md ring-2 transition ${
+                className={`relative size-10 shrink-0 overflow-hidden rounded-md ring-2 transition ${
                   imageIndex === safeIndex
                     ? "ring-white"
                     : "opacity-70 ring-transparent hover:opacity-100"
@@ -271,23 +271,25 @@ export default function GalleryWidget({
         ) : null}
 
         {count > 1 && !showThumbnails ? (
-          <div className="absolute inset-x-0 bottom-2 z-10 flex justify-center gap-1.5">
-            {widget.images.map((uri, imageIndex) => (
-              <button
-                aria-current={imageIndex === safeIndex ? "true" : undefined}
-                aria-label={t("home.widgets.gallery.goToImage", {
-                  index: imageIndex + 1,
-                })}
-                className={`size-2.5 rounded-full transition ${
-                  imageIndex === safeIndex
-                    ? "bg-white"
-                    : "bg-white/50 hover:bg-white/75"
-                }`}
-                key={`${uri}-${imageIndex}`}
-                onClick={() => setIndex(imageIndex)}
-                type="button"
-              />
-            ))}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-2 pb-1">
+            <div className="pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {widget.images.map((uri, imageIndex) => (
+                <button
+                  aria-current={imageIndex === safeIndex ? "true" : undefined}
+                  aria-label={t("home.widgets.gallery.goToImage", {
+                    index: imageIndex + 1,
+                  })}
+                  className={`size-2.5 shrink-0 rounded-full transition ${
+                    imageIndex === safeIndex
+                      ? "bg-white"
+                      : "bg-white/50 hover:bg-white/75"
+                  }`}
+                  key={`${uri}-${imageIndex}`}
+                  onClick={() => setIndex(imageIndex)}
+                  type="button"
+                />
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
