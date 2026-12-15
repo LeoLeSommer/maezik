@@ -45,6 +45,7 @@ const FLIP_DURATION_MS = 220;
 const REMOVE_DURATION_MS = 160;
 const SETTLE_DURATION_MS = 180;
 const ENTER_STAGGER_MS = 45;
+const ENTER_DURATION_MS = 520;
 
 type GalleryItem = {
   key: string;
@@ -80,7 +81,14 @@ function GalleryThumb({ uri }: { uri: string }) {
     return <Skeleton className="h-full w-full rounded-none" />;
   }
 
-  return <img alt="" className="h-full w-full object-cover" src={url} />;
+  return (
+    <img
+      alt=""
+      className="h-full w-full object-cover"
+      draggable={false}
+      src={url}
+    />
+  );
 }
 
 function galleryItems(images: string[]): GalleryItem[] {
@@ -123,7 +131,9 @@ function listGeometry(list: HTMLUListElement | null) {
     return null;
   }
 
-  const items = list.querySelectorAll<HTMLElement>("[data-gallery-slot]");
+  const items = Array.from(
+    list.querySelectorAll<HTMLElement>("[data-gallery-slot]"),
+  ).sort((first, second) => first.offsetLeft - second.offsetLeft);
   const first = items[0];
 
   if (!first) {
@@ -238,9 +248,17 @@ export default function GalleryOverlay({
 
   const items = galleryItems(images);
   const orderedItems = drag ? moveItem(items, drag.from, drag.to) : items;
+  const positions = new Map(
+    orderedItems.map((item, position) => [item.key, position]),
+  );
   const orderKey = orderedItems.map((item) => item.key).join("|");
+  const seenKeysRef = useRef<Set<string>>(new Set());
 
   useFlipOrder(listRef, orderKey, !reducedMotion);
+
+  useEffect(() => {
+    seenKeysRef.current = new Set(items.map((item) => item.key));
+  }, [items]);
 
   useEffect(() => {
     if (images.length > previousCountRef.current) {
@@ -530,8 +548,11 @@ export default function GalleryOverlay({
               </p>
             ) : (
               <ul className="relative flex w-max gap-3 pr-20" ref={listRef}>
-                {orderedItems.map((item, index) => {
+                {items.map((item) => {
+                  const position = positions.get(item.key) ?? 0;
                   const isDragging = drag !== null && drag.key === item.key;
+                  const entering =
+                    !reducedMotion && !seenKeysRef.current.has(item.key);
 
                   return (
                     <li
@@ -540,40 +561,41 @@ export default function GalleryOverlay({
                         isDragging
                           ? "opacity-35 ring-primary/50"
                           : "ring-transparent hover:shadow-lg",
+                        entering && "animate__animated animate__bounceIn",
                       )}
                       data-gallery-dragging={isDragging ? "true" : undefined}
-                      data-gallery-index={index}
+                      data-gallery-index={position}
                       data-gallery-key={item.key}
                       data-gallery-slot=""
                       key={item.key}
+                      style={{
+                        order: position,
+                        ...(entering
+                          ? {
+                              animationDelay: `${Math.min(position, 8) * ENTER_STAGGER_MS}ms`,
+                              animationDuration: `${ENTER_DURATION_MS}ms`,
+                              animationFillMode: "backwards",
+                            }
+                          : {}),
+                      }}
                     >
                       <div
                         className={cn(
                           "h-full w-full transition-transform duration-200",
-                          !reducedMotion &&
-                            "animate__animated animate__fadeInUp hover:scale-[1.02]",
+                          !reducedMotion && "hover:scale-[1.02]",
                         )}
-                        style={
-                          reducedMotion
-                            ? undefined
-                            : {
-                                animationDelay: `${Math.min(index, 8) * ENTER_STAGGER_MS}ms`,
-                                animationDuration: "420ms",
-                                animationFillMode: "backwards",
-                              }
-                        }
                       >
                         <GalleryThumb uri={item.uri} />
                       </div>
                       <span className="absolute left-2 top-2 flex min-w-6 items-center justify-center rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">
-                        {index + 1}
+                        {position + 1}
                       </span>
                       <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/75 via-black/45 to-transparent p-1.5">
                         <button
                           aria-label={t("home.widgets.gallery.dragImage")}
                           className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95"
                           onPointerDown={(event) =>
-                            handleDragStart(event, index)
+                            handleDragStart(event, position)
                           }
                           type="button"
                         >
@@ -583,8 +605,8 @@ export default function GalleryOverlay({
                           <Button
                             aria-label={t("home.widgets.gallery.moveImageLeft")}
                             className="text-white hover:bg-black/50 hover:text-white"
-                            disabled={index === 0}
-                            onClick={() => handleMove(index, index - 1)}
+                            disabled={position === 0}
+                            onClick={() => handleMove(position, position - 1)}
                             size="icon-sm"
                             type="button"
                             variant="ghost"
@@ -596,8 +618,8 @@ export default function GalleryOverlay({
                               "home.widgets.gallery.moveImageRight",
                             )}
                             className="text-white hover:bg-black/50 hover:text-white"
-                            disabled={index === orderedItems.length - 1}
-                            onClick={() => handleMove(index, index + 1)}
+                            disabled={position === orderedItems.length - 1}
+                            onClick={() => handleMove(position, position + 1)}
                             size="icon-sm"
                             type="button"
                             variant="ghost"
@@ -607,7 +629,7 @@ export default function GalleryOverlay({
                           <Button
                             aria-label={t("home.widgets.gallery.removeImage")}
                             className="text-white hover:bg-black/50 hover:text-white"
-                            onClick={() => handleRemove(index)}
+                            onClick={() => handleRemove(position)}
                             size="icon-sm"
                             type="button"
                             variant="ghost"

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import {
   ChevronLeft,
   ChevronRight,
@@ -30,13 +31,21 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
+import useReducedMotion from "@/shared/hooks/useReducedMotion";
 
 export type GalleryWidgetProps = WidgetBodyProps<GalleryWidgetData>;
+
+const SLIDE_DURATION_MS = 320;
 
 type SwipeStart = {
   pointerId: number;
   x: number;
   y: number;
+};
+
+type GallerySlide = {
+  from: number;
+  direction: 1 | -1;
 };
 
 function GalleryImage({
@@ -59,6 +68,70 @@ function GalleryImage({
   return <img alt={alt} className={className} draggable={false} src={url} />;
 }
 
+function GallerySlides({
+  images,
+  index,
+  slide,
+  alt,
+  className,
+  imageClassName,
+  skeletonClassName,
+}: {
+  images: string[];
+  index: number;
+  slide: GallerySlide | null;
+  alt: string;
+  className: string;
+  imageClassName: string;
+  skeletonClassName: string;
+}) {
+  const uri = images[index] ?? "";
+  const outgoingUri = slide ? (images[slide.from] ?? "") : "";
+  const duration = { animationDuration: `${SLIDE_DURATION_MS}ms` };
+
+  return (
+    <div className={cn("relative overflow-hidden", className)}>
+      {slide && outgoingUri !== "" ? (
+        <span
+          className={cn(
+            "pointer-events-none absolute inset-0 flex items-center justify-center animate__animated",
+            slide.direction > 0
+              ? "animate__slideOutLeft"
+              : "animate__slideOutRight",
+          )}
+          style={duration}
+        >
+          <GalleryImage
+            alt=""
+            className={imageClassName}
+            skeletonClassName={skeletonClassName}
+            uri={outgoingUri}
+          />
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          "absolute inset-0 flex items-center justify-center",
+          slide && "animate__animated",
+          slide &&
+            (slide.direction > 0
+              ? "animate__slideInRight"
+              : "animate__slideInLeft"),
+        )}
+        key={index}
+        style={slide ? duration : undefined}
+      >
+        <GalleryImage
+          alt={alt}
+          className={imageClassName}
+          skeletonClassName={skeletonClassName}
+          uri={uri}
+        />
+      </span>
+    </div>
+  );
+}
+
 export default function GalleryWidget({
   widget,
   size,
@@ -67,8 +140,11 @@ export default function GalleryWidget({
   onOpenOverlay,
 }: GalleryWidgetProps) {
   const { t } = useTranslation();
+  const reducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [slide, setSlide] = useState<GallerySlide | null>(null);
+  const slideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const swipeRef = useRef<SwipeStart | null>(null);
   const swipedRef = useRef(false);
   const count = widget.images.length;
@@ -81,8 +157,43 @@ export default function GalleryWidget({
     }
   }, [index, safeIndex]);
 
+  useEffect(
+    () => () => {
+      if (slideTimerRef.current !== null) {
+        clearTimeout(slideTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const goTo = (target: number, direction: number) => {
+    const next = normalizeGalleryIndex(target, count);
+
+    if (next === safeIndex) {
+      return;
+    }
+
+    if (!reducedMotion) {
+      setSlide({
+        from: safeIndex,
+        direction: direction >= 0 ? 1 : -1,
+      });
+
+      if (slideTimerRef.current !== null) {
+        clearTimeout(slideTimerRef.current);
+      }
+
+      slideTimerRef.current = setTimeout(() => {
+        slideTimerRef.current = null;
+        setSlide(null);
+      }, SLIDE_DURATION_MS);
+    }
+
+    setIndex(next);
+  };
+
   const step = (delta: number) => {
-    setIndex((current) => stepGalleryIndex(current, count, delta));
+    goTo(stepGalleryIndex(safeIndex, count, delta), delta);
   };
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -208,10 +319,14 @@ export default function GalleryWidget({
           onClick={handleOpenViewer}
           type="button"
         >
-          <GalleryImage
+          <GallerySlides
             alt=""
-            className="h-full w-full object-cover"
-            uri={currentUri}
+            className="h-full w-full"
+            imageClassName="h-full w-full object-cover"
+            images={widget.images}
+            index={safeIndex}
+            skeletonClassName="h-full w-full rounded-none"
+            slide={reducedMotion ? null : slide}
           />
         </button>
 
@@ -256,7 +371,9 @@ export default function GalleryWidget({
                     : "opacity-70 ring-transparent hover:opacity-100"
                 }`}
                 key={`${uri}-${imageIndex}`}
-                onClick={() => setIndex(imageIndex)}
+                onClick={() =>
+                  goTo(imageIndex, imageIndex > safeIndex ? 1 : -1)
+                }
                 type="button"
               >
                 <GalleryImage
@@ -285,7 +402,9 @@ export default function GalleryWidget({
                       : "bg-white/50 hover:bg-white/75"
                   }`}
                   key={`${uri}-${imageIndex}`}
-                  onClick={() => setIndex(imageIndex)}
+                  onClick={() =>
+                    goTo(imageIndex, imageIndex > safeIndex ? 1 : -1)
+                  }
                   type="button"
                 />
               ))}
@@ -304,25 +423,28 @@ export default function GalleryWidget({
         open={!editing && viewerOpen && currentUri !== ""}
         onOpenChange={setViewerOpen}
       >
-        <DialogContent className="w-auto max-w-[92vw] bg-transparent p-0 ring-0 sm:max-w-none">
+        <DialogContent className="w-auto max-w-[92vw] bg-transparent p-0 text-white ring-0 sm:max-w-none">
           <DialogTitle className="sr-only">
             {t("home.widgets.gallery.viewerLabel")}
           </DialogTitle>
           <DialogDescription className="sr-only">
             {t("home.widgets.gallery.viewerLabel")}
           </DialogDescription>
-          <div className="relative flex items-center justify-center">
-            <GalleryImage
+          <div className="relative flex h-[min(85dvh,700px)] w-[min(92vw,1040px)] items-center justify-center overflow-hidden rounded-2xl bg-black">
+            <GallerySlides
               alt={t("home.widgets.gallery.viewerLabel")}
-              className="max-h-[85dvh] max-w-[92vw] rounded-xl object-contain"
-              skeletonClassName="h-[60dvh] w-[80vw] rounded-xl"
-              uri={currentUri}
+              className="absolute inset-0"
+              imageClassName="max-h-full max-w-full object-contain"
+              images={widget.images}
+              index={safeIndex}
+              skeletonClassName="h-full w-full rounded-none"
+              slide={reducedMotion ? null : slide}
             />
             {count > 1 ? (
               <>
                 <Button
                   aria-label={t("home.widgets.gallery.previousImage")}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80"
+                  className="absolute left-4 top-1/2 z-10 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white"
                   onClick={() => step(-1)}
                   size="icon"
                   type="button"
@@ -332,7 +454,7 @@ export default function GalleryWidget({
                 </Button>
                 <Button
                   aria-label={t("home.widgets.gallery.nextImage")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80"
+                  className="absolute right-4 top-1/2 z-10 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white"
                   onClick={() => step(1)}
                   size="icon"
                   type="button"
