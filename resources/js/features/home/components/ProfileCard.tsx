@@ -4,7 +4,10 @@ import { Upload, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ProfileData } from "@/features/home/helpers/profile";
+import {
+  getProfileInitials,
+  type ProfileData,
+} from "@/features/home/helpers/profile";
 import ThemeProfileDecoration from "@/shared/components/theme/ThemeProfileDecoration";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
 
@@ -47,7 +50,7 @@ export default function ProfileCard({
     avatarAspectRatio >= 1
       ? AVATAR_CONTENT_SIZE
       : AVATAR_CONTENT_SIZE / avatarAspectRatio;
-  const initials = getInitials(profile.name);
+  const initials = getProfileInitials(profile.name);
   const isEmptyName = profile.name === "";
   const isEmptyDescription = profile.description === "";
 
@@ -195,21 +198,4 @@ export default function ProfileCard({
       </div>
     </div>
   );
-}
-
-function getInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-
-  if (words.length === 0) {
-    return "";
-  }
-
-  if (words.length === 1) {
-    return words[0].slice(0, 2).toUpperCase();
-  }
-
-  const first = words[0][0] ?? "";
-  const last = words[words.length - 1][0] ?? "";
-
-  return `${first}${last}`.toUpperCase();
 }
