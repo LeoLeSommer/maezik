@@ -23,6 +23,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useAuth from "@/shared/hooks/useAuth";
+import useBaseMode from "@/shared/hooks/useBaseMode";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 import { THEMES, TINTS } from "@/themes/themeTokens";
@@ -46,6 +47,7 @@ export default function SettingsPanel({
 }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { preference: baseMode, setPreference: setBaseMode } = useBaseMode();
   const { theme, themeId, tints, preferredMode, setThemeId, setMode, setTint } =
     useTheme();
   const viewportWidth = useViewportWidth();
@@ -143,6 +145,37 @@ export default function SettingsPanel({
                 <Separator />
               </>
             ) : null}
+
+            <section className="flex flex-col gap-3">
+              <h2 className="text-sm font-semibold text-foreground">
+                {t("settings.appearance")}
+              </h2>
+
+              <ButtonGroup
+                ariaLabel={t("settings.appearance")}
+                onChange={setBaseMode}
+                options={[
+                  {
+                    value: "auto",
+                    label: t("theme.modeAuto"),
+                    icon: <Monitor />,
+                  },
+                  {
+                    value: "light",
+                    label: t("theme.modeLight"),
+                    icon: <Sun />,
+                  },
+                  {
+                    value: "dark",
+                    label: t("theme.modeDark"),
+                    icon: <Moon />,
+                  },
+                ]}
+                value={baseMode}
+              />
+            </section>
+
+            <Separator />
 
             <section className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold text-foreground">

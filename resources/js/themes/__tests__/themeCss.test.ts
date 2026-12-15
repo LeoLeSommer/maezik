@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 import {
   resolveThemeColors,
@@ -13,6 +13,7 @@ const THEMES_DIR = join(process.cwd(), "resources", "js", "themes");
 const AMBIENCE_DIR = join(THEMES_DIR, "ambience");
 
 const BASE_CSS = readCss(join(THEMES_DIR, "base.css"));
+const CHROME_CSS = readCss(join(THEMES_DIR, "chrome.css"));
 const TINTS_CSS = readCss(join(THEMES_DIR, "tints.css"));
 const AMBIENCE_CSS = readdirSync(AMBIENCE_DIR)
   .filter((file) => file.endsWith(".css"))
@@ -28,7 +29,52 @@ const TINTABLE_THEME_IDS = THEMES.filter((theme) => theme.tint !== null).map(
 const FIXED_THEME_IDS = THEMES.filter((theme) => theme.tint === null).map(
   (theme) => theme.id,
 );
-const NON_DEFAULT_TINTS = TINTS.filter((tint) => tint.id !== "sage");
+
+const NEUTRAL_LIGHT = {
+  "--background": "#ffffff",
+  "--foreground": "#0b0b0c",
+  "--card": "#ffffff",
+  "--card-foreground": "#0b0b0c",
+  "--popover": "#ffffff",
+  "--popover-foreground": "#0b0b0c",
+  "--primary": "#0b0b0c",
+  "--primary-foreground": "#ffffff",
+  "--secondary": "#f4f4f5",
+  "--secondary-foreground": "#0b0b0c",
+  "--muted": "#f4f4f5",
+  "--muted-foreground": "#6e6e73",
+  "--accent": "#f4f4f5",
+  "--accent-foreground": "#0b0b0c",
+  "--destructive": "#0b0b0c",
+  "--border": "#e4e4e7",
+  "--input": "#e4e4e7",
+  "--ring": "#0b0b0c",
+  "--surface": "#f4f4f5",
+  "--surface-foreground": "#0b0b0c",
+};
+
+const NEUTRAL_DARK = {
+  "--background": "#0b0b0c",
+  "--foreground": "#fafafa",
+  "--card": "#121214",
+  "--card-foreground": "#fafafa",
+  "--popover": "#121214",
+  "--popover-foreground": "#fafafa",
+  "--primary": "#fafafa",
+  "--primary-foreground": "#0b0b0c",
+  "--secondary": "#1c1c1f",
+  "--secondary-foreground": "#fafafa",
+  "--muted": "#1c1c1f",
+  "--muted-foreground": "#a1a1aa",
+  "--accent": "#1c1c1f",
+  "--accent-foreground": "#fafafa",
+  "--destructive": "#fafafa",
+  "--border": "#27272a",
+  "--input": "#27272a",
+  "--ring": "#fafafa",
+  "--surface": "#1c1c1f",
+  "--surface-foreground": "#fafafa",
+};
 
 const PALETTE_TOKENS = Object.keys(
   toCssVariables(resolveThemeColors("basic", "sage", "light")),
@@ -39,6 +85,9 @@ const AMBIENCE_CLASS_PATTERN =
 
 const CHROME_SELECTOR_PATTERN =
   /\b(theme-toolbar|chrome-neutral|dialog|alert-dialog|popover|sheet|tooltip)\b/i;
+
+const ROOT_SELECTOR_PATTERN =
+  /(^|[\s,>+~])(html|:root|\.dark)(?=$|[\s,>+~:.#]|\[)/;
 
 function readCss(path: string): string {
   return readFileSync(path, "utf8");
@@ -61,6 +110,13 @@ function cssSelectors(css: string): string[] {
 
 function themeCss(themeId: string): string {
   return readCss(join(THEMES_DIR, themeId, "theme.css"));
+}
+
+function listCssFiles(dir: string): string[] {
+  return readdirSync(dir, { recursive: true })
+    .map((entry) => String(entry))
+    .filter((entry) => entry.endsWith(".css"))
+    .map((entry) => join(dir, entry));
 }
 
 function listSourceFiles(dir: string): string[] {
@@ -90,6 +146,33 @@ function readBlock(css: string, selector: string): Record<string, string> {
   return tokens;
 }
 
+function readBlockBody(css: string, selector: string): string {
+  const start = css.indexOf(`${selector} {`);
+
+  if (start === -1) {
+    return "";
+  }
+
+  const bodyStart = css.indexOf("{", start) + 1;
+  const bodyEnd = css.indexOf("}", bodyStart);
+
+  return css.slice(bodyStart, bodyEnd);
+}
+
+function expectPalette(
+  css: string,
+  selector: string,
+  expected: Record<string, string>,
+) {
+  const block = readBlock(css, selector);
+
+  expect(Object.keys(block).length).toBeGreaterThan(0);
+
+  for (const [token, value] of Object.entries(expected)) {
+    expect(block[token]).toBe(value);
+  }
+}
+
 function expectBlock(
   css: string,
   selector: string,
@@ -104,21 +187,61 @@ function expectBlock(
   }
 }
 
+function paletteDeclarations(
+  css: string,
+): { property: string; selector: string }[] {
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const declarations: { property: string; selector: string }[] = [];
+
+  for (const match of withoutComments.matchAll(/(--[a-z-]+)\s*:/g)) {
+    const index = match.index ?? 0;
+    const property = match[1];
+
+    if (property !== "--theme-backdrop" && !PALETTE_TOKENS.includes(property)) {
+      continue;
+    }
+
+    const open = withoutComments.lastIndexOf("{", index);
+    const previousClose = withoutComments.lastIndexOf("}", open);
+
+    if (open === -1) {
+      continue;
+    }
+
+    const selector = withoutComments
+      .slice(previousClose + 1, open)
+      .replace(/^[\s\S]*?\}/, "")
+      .trim();
+
+    declarations.push({ property, selector });
+  }
+
+  return declarations;
+}
+
 describe("theme CSS", () => {
-  it("keeps the default palette in sync with the sage tint", () => {
-    expectBlock(
-      BASE_CSS,
-      ":root",
-      resolveThemeColors("basic", "sage", "light"),
-    );
-    expectBlock(BASE_CSS, ".dark", resolveThemeColors("basic", "sage", "dark"));
+  it("uses the neutral palette as the base light and dark themes", () => {
+    expectPalette(BASE_CSS, ":root", NEUTRAL_LIGHT);
+    expectPalette(BASE_CSS, ".dark", NEUTRAL_DARK);
+
+    const rootBody = readBlockBody(BASE_CSS, ":root");
+    const darkBody = readBlockBody(BASE_CSS, ".dark");
+
+    expect(rootBody).toContain("color-scheme: light;");
+    expect(rootBody).toContain("--theme-backdrop: none;");
+    expect(darkBody).toContain("color-scheme: dark;");
   });
 
-  it.each(NON_DEFAULT_TINTS)("matches the tint tokens for %s", (tint) => {
+  it("keeps the chrome-neutral override on the same neutral palette", () => {
+    expectPalette(CHROME_CSS, ".chrome-neutral", NEUTRAL_LIGHT);
+    expectPalette(CHROME_CSS, ".dark .chrome-neutral", NEUTRAL_DARK);
+  });
+
+  it.each(TINTS)("matches the tint tokens for $id", (tint) => {
     for (const mode of MODES) {
       const selector =
         mode === "dark"
-          ? `.dark[data-tint="${tint.id}"]`
+          ? `[data-mode="dark"][data-tint="${tint.id}"]`
           : `[data-tint="${tint.id}"]`;
 
       expectBlock(
@@ -129,12 +252,20 @@ describe("theme CSS", () => {
     }
   });
 
+  it("does not use global .dark tint selectors", () => {
+    expect(TINTS_CSS).not.toMatch(/\.dark\[data-tint/);
+  });
+
   it.each(FIXED_THEME_IDS)("matches the generated tokens for %s", (themeId) => {
     expectBlock(
       themeCss(themeId),
-      `:root[data-theme="${themeId}"]`,
+      `[data-theme="${themeId}"]`,
       resolveThemeColors(themeId),
     );
+  });
+
+  it.each(THEME_IDS)("does not scope theme CSS on :root for %s", (themeId) => {
+    expect(themeCss(themeId)).not.toMatch(/:root\[data-theme/);
   });
 
   it.each(TINTABLE_THEME_IDS)(
@@ -204,5 +335,48 @@ describe("theme CSS", () => {
     );
 
     expect(chromeSelectors).toEqual([]);
+  });
+
+  it("keeps theme and tint CSS scoped to the page-theme wrapper", () => {
+    const rootTargetSelectors: { file: string; selector: string }[] = [];
+
+    for (const file of listCssFiles(THEMES_DIR)) {
+      const name = relative(THEMES_DIR, file);
+
+      if (name === "base.css" || name === "chrome.css") {
+        continue;
+      }
+
+      for (const selector of cssSelectors(readCss(file))) {
+        if (ROOT_SELECTOR_PATTERN.test(selector)) {
+          rootTargetSelectors.push({ file: name, selector });
+        }
+      }
+    }
+
+    expect(rootTargetSelectors).toEqual([]);
+  });
+
+  it("declares theme palettes and backdrops only inside wrapper scopes", () => {
+    const unscoped: { file: string; property: string; selector: string }[] = [];
+
+    for (const file of listCssFiles(THEMES_DIR)) {
+      const name = relative(THEMES_DIR, file);
+
+      if (name === "base.css" || name === "chrome.css") {
+        continue;
+      }
+
+      for (const { property, selector } of paletteDeclarations(readCss(file))) {
+        if (
+          !selector.includes("[data-theme=") &&
+          !selector.includes("[data-tint=")
+        ) {
+          unscoped.push({ file: name, property, selector });
+        }
+      }
+    }
+
+    expect(unscoped).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { usePageDocument } from "@/shared/page/PageDocumentProvider";
 import {
   DEFAULT_THEME_ID,
   DEFAULT_TINTS,
+  getTheme,
   resolveThemeMode,
   type ThemeId,
   type ThemeMode,
@@ -100,26 +101,10 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
     preloadThemeUi(themeId);
   }, [themeId]);
 
-  useEffect(() => {
-    if (typeof document === "undefined") {
-      return;
-    }
-
-    const root = document.documentElement;
-    const tintId = tints[themeId];
-
-    root.dataset.theme = themeId;
-
-    if (tintId) {
-      root.dataset.tint = tintId;
-    } else {
-      delete root.dataset.tint;
-    }
-
-    root.classList.toggle("dark", mode === "dark");
-    root.classList.toggle("light", mode !== "dark");
-    root.style.colorScheme = mode;
-  }, [mode, themeId, tints]);
+  const theme = getTheme(themeId);
+  const tintId = theme.tint
+    ? ((tints[themeId] ?? theme.tint.defaultTintId) as TintId)
+    : undefined;
 
   const value = useMemo(
     () => ({
@@ -145,6 +130,16 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
   );
 
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <div
+        className="page-theme"
+        data-mode={mode}
+        data-theme={themeId}
+        data-tint={tintId}
+        style={{ colorScheme: mode }}
+      >
+        {children}
+      </div>
+    </ThemeContext.Provider>
   );
 }

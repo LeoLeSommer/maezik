@@ -13,6 +13,7 @@ import OnboardingTutorial, {
   OnboardingProfileEntry,
 } from "@/features/home/components/OnboardingTutorial";
 import Providers from "@/shared/components/Providers";
+import ThemeProvider from "@/shared/components/theme/ThemeProvider";
 import PageDocumentProvider from "@/shared/page/PageDocumentProvider";
 import type { PageDocument } from "@/shared/page/types";
 
@@ -30,7 +31,9 @@ function render(node: React.ReactNode, locale: "en" | "fr" = "en"): string {
       initialRevision={1}
       slug="hello"
     >
-      <Providers locale={locale}>{node}</Providers>
+      <Providers locale={locale}>
+        <ThemeProvider>{node}</ThemeProvider>
+      </Providers>
     </PageDocumentProvider>,
   );
 }

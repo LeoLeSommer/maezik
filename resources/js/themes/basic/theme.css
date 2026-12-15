@@ -16,7 +16,7 @@
     );
 }
 
-.dark[data-theme="basic"] {
+[data-mode="dark"][data-theme="basic"] {
   --theme-backdrop:
     radial-gradient(
       100% 80% at 15% -10%,

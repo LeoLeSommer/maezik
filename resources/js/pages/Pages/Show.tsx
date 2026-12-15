@@ -1,5 +1,7 @@
 import HomeGrid from "@/features/home/components/HomeGrid";
 import Providers from "@/shared/components/Providers";
+import ThemeProvider from "@/shared/components/theme/ThemeProvider";
+import ThemeScene from "@/shared/components/theme/ThemeScene";
 import PageDocumentProvider from "@/shared/page/PageDocumentProvider";
 import SaveIndicator from "@/shared/page/SaveIndicator";
 import type { PageDocument } from "@/shared/page/types";
@@ -32,7 +34,10 @@ export default function Show({
       slug={slug}
     >
       <Providers locale={supportedLocale}>
-        <HomeGrid onboarding={onboarding} ownerId={ownerId} />
+        <ThemeProvider>
+          <HomeGrid onboarding={onboarding} ownerId={ownerId} />
+          <ThemeScene />
+        </ThemeProvider>
         <SaveIndicator />
       </Providers>
     </PageDocumentProvider>

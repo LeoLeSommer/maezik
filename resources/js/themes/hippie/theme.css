@@ -3,7 +3,7 @@
  * Sections: 1 tokens · 2 backdrop · 3 accent palette · 4 surfaces · 5 motion */
 
 /* 1. Tokens */
-:root[data-theme="hippie"] {
+[data-theme="hippie"] {
   --background: #f4edda;
   --foreground: #3c3225;
   --card: #fbf5e6;

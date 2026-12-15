@@ -170,6 +170,7 @@
   "theme": {
     "title": "Theme",
     "modeLabel": "Mode",
+    "modeAuto": "Auto",
     "modeLight": "Light",
     "modeDark": "Dark",
     "basic": "Basic",
@@ -199,6 +200,7 @@
     "title": "Settings",
     "close": "Hide settings",
     "device": "Display",
+    "appearance": "Appearance",
     "deviceDesktop": "Desktop",
     "deviceMobile": "Mobile",
     "deviceHint": "Preview the mobile layout inside a phone frame.",

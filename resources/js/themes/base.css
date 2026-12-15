@@ -1,4 +1,4 @@
-/* Theme foundations: default palette, shared contract, and app-level surfaces. */
+/* Theme foundations: neutral base palette, shared contract, and app-level surfaces. */
 
 :root {
   --radius: 0.625rem;
@@ -7,62 +7,54 @@
   --texture-cracks: url("/textures/pop-punk-cracks.png");
   --texture-cracks-fine: url("/textures/pop-punk-cracks-fine.png");
 
-  /* Default palette (sage). Tints override it through data-tint. */
-  --background: #f7f6f2;
-  --foreground: #242a2e;
+  /* Neutral base palette for the app chrome. Page themes override it inside .page-theme. */
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0b0b0c;
   --card: #ffffff;
-  --card-foreground: #242a2e;
+  --card-foreground: #0b0b0c;
   --popover: #ffffff;
-  --popover-foreground: #242a2e;
-  --primary: #5b7f6b;
-  --primary-foreground: #f7f6f2;
-  --secondary: #e7eae5;
-  --secondary-foreground: #354440;
-  --muted: #efefea;
-  --muted-foreground: #6b716d;
-  --accent: #e7eae5;
-  --accent-foreground: #354440;
-  --destructive: #a9564e;
-  --border: #e1e2dc;
-  --input: #e1e2dc;
-  --ring: #5b7f6b;
-  --surface: #e1e5df;
-  --surface-foreground: #3b4e48;
+  --popover-foreground: #0b0b0c;
+  --primary: #0b0b0c;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #0b0b0c;
+  --muted: #f4f4f5;
+  --muted-foreground: #6e6e73;
+  --accent: #f4f4f5;
+  --accent-foreground: #0b0b0c;
+  --destructive: #0b0b0c;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #0b0b0c;
+  --surface: #f4f4f5;
+  --surface-foreground: #0b0b0c;
 
-  --theme-backdrop:
-    radial-gradient(
-      110% 80% at 12% -10%,
-      color-mix(in srgb, var(--primary) 16%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      90% 75% at 100% 108%,
-      color-mix(in srgb, var(--primary) 12%, transparent),
-      transparent 66%
-    );
+  --theme-backdrop: none;
 }
 
 .dark {
-  --background: #14191b;
-  --foreground: #f2f1eb;
-  --card: #1c2225;
-  --card-foreground: #f2f1eb;
-  --popover: #1c2225;
-  --popover-foreground: #f2f1eb;
-  --primary: #8fb49c;
-  --primary-foreground: #14191b;
-  --secondary: #232c2a;
-  --secondary-foreground: #d6e0d5;
-  --muted: #252c2f;
-  --muted-foreground: #9aa39e;
-  --accent: #232c2a;
-  --accent-foreground: #d6e0d5;
-  --destructive: #c9796f;
-  --border: #2e3639;
-  --input: #2e3639;
-  --ring: #8fb49c;
-  --surface: #2d3835;
-  --surface-foreground: #cfdccf;
+  color-scheme: dark;
+  --background: #0b0b0c;
+  --foreground: #fafafa;
+  --card: #121214;
+  --card-foreground: #fafafa;
+  --popover: #121214;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #0b0b0c;
+  --secondary: #1c1c1f;
+  --secondary-foreground: #fafafa;
+  --muted: #1c1c1f;
+  --muted-foreground: #a1a1aa;
+  --accent: #1c1c1f;
+  --accent-foreground: #fafafa;
+  --destructive: #fafafa;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #fafafa;
+  --surface: #1c1c1f;
+  --surface-foreground: #fafafa;
 }
 
 /*
