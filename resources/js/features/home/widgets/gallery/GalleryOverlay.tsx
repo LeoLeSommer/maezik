@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,10 +10,13 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -34,11 +38,38 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
+import useReducedMotion from "@/shared/hooks/useReducedMotion";
+
+const FLIP_DURATION_MS = 220;
+const REMOVE_DURATION_MS = 160;
+const SETTLE_DURATION_MS = 180;
+const ENTER_STAGGER_MS = 45;
+
+type GalleryItem = {
+  key: string;
+  uri: string;
+};
 
 type GalleryDrag = {
   pointerId: number;
   from: number;
   to: number;
+  key: string;
+  uri: string;
+  width: number;
+  height: number;
+  offsetX: number;
+  offsetY: number;
+  x: number;
+  y: number;
+};
+
+type GallerySettle = {
+  uri: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
 };
 
 function GalleryThumb({ uri }: { uri: string }) {
@@ -51,17 +82,140 @@ function GalleryThumb({ uri }: { uri: string }) {
   return <img alt="" className="h-full w-full object-cover" src={url} />;
 }
 
-function indexAtPoint(x: number, y: number): number | null {
-  if (typeof document === "undefined") {
+function galleryItems(images: string[]): GalleryItem[] {
+  const occurrences = new Map<string, number>();
+
+  return images.map((uri) => {
+    const occurrence = (occurrences.get(uri) ?? 0) + 1;
+
+    occurrences.set(uri, occurrence);
+
+    return { key: `${uri}#${occurrence}`, uri };
+  });
+}
+
+function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (
+    from === to ||
+    from < 0 ||
+    to < 0 ||
+    from >= items.length ||
+    to >= items.length
+  ) {
+    return items;
+  }
+
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+
+  if (moved === undefined) {
+    return items;
+  }
+
+  next.splice(to, 0, moved);
+
+  return next;
+}
+
+function listGeometry(list: HTMLUListElement | null) {
+  if (!list) {
     return null;
   }
 
-  const item = document
-    .elementFromPoint(x, y)
-    ?.closest<HTMLElement>("[data-gallery-index]");
-  const value = Number(item?.dataset.galleryIndex);
+  const items = list.querySelectorAll<HTMLElement>("[data-gallery-slot]");
+  const first = items[0];
 
-  return Number.isInteger(value) ? value : null;
+  if (!first) {
+    return null;
+  }
+
+  const second = items[1];
+  const width = first.offsetWidth;
+
+  if (width === 0) {
+    return null;
+  }
+
+  const gap = second ? second.offsetLeft - first.offsetLeft - width : 0;
+  const rect = list.getBoundingClientRect();
+
+  return { gap, left: rect.left, step: width + gap, top: rect.top };
+}
+
+function targetIndexAtPoint(
+  list: HTMLUListElement | null,
+  clientX: number,
+  count: number,
+): number | null {
+  if (count === 0) {
+    return null;
+  }
+
+  const geometry = listGeometry(list);
+
+  if (!geometry) {
+    return null;
+  }
+
+  const index = Math.floor((clientX - geometry.left) / geometry.step);
+
+  return Math.max(0, Math.min(count - 1, index));
+}
+
+function useFlipOrder(
+  listRef: RefObject<HTMLUListElement | null>,
+  orderKey: string,
+  enabled: boolean,
+) {
+  const rectsRef = useRef(new Map<string, DOMRect>());
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+
+    if (!list) {
+      return;
+    }
+
+    const nodes = Array.from(
+      list.querySelectorAll<HTMLElement>("[data-gallery-key]"),
+    );
+
+    for (const node of nodes) {
+      node.getAnimations?.().forEach((animation) => animation.cancel());
+    }
+
+    const measured = nodes.map((node) => ({
+      key: node.dataset.galleryKey ?? "",
+      node,
+      rect: node.getBoundingClientRect(),
+    }));
+    const nextRects = new Map<string, DOMRect>();
+
+    for (const { key, node, rect } of measured) {
+      nextRects.set(key, rect);
+
+      if (!enabled || node.dataset.galleryDragging === "true") {
+        continue;
+      }
+
+      const previous = rectsRef.current.get(key);
+      const delta = previous ? previous.left - rect.left : 0;
+
+      if (Math.abs(delta) < 0.5) {
+        continue;
+      }
+
+      node.animate?.(
+        [{ transform: `translateX(${delta}px)` }, { transform: "none" }],
+        {
+          duration: FLIP_DURATION_MS,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        },
+      );
+    }
+
+    rectsRef.current = nextRects;
+  }, [enabled, listRef, orderKey]);
 }
 
 export default function GalleryOverlay({
@@ -72,15 +226,28 @@ export default function GalleryOverlay({
   const { t } = useTranslation();
   const images = widget.images;
   const isFull = images.length >= GALLERY_MAX_IMAGES;
-  const stripRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<GalleryDrag | null>(null);
-  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const reducedMotion = useReducedMotion();
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    from: number;
+    to: number;
+  } | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [drag, setDrag] = useState<GalleryDrag | null>(null);
+  const [settle, setSettle] = useState<GallerySettle | null>(null);
   const previousCountRef = useRef(images.length);
+
+  const items = galleryItems(images);
+  const orderedItems = drag ? moveItem(items, drag.from, drag.to) : items;
+  const orderKey = orderedItems.map((item) => item.key).join("|");
+
+  useFlipOrder(listRef, orderKey, !reducedMotion);
 
   useEffect(() => {
     if (images.length > previousCountRef.current) {
       const lastIndex = images.length - 1;
-      const target = stripRef.current?.querySelector<HTMLElement>(
+      const target = listRef.current?.querySelector<HTMLElement>(
         `[data-gallery-index="${lastIndex}"]`,
       );
 
@@ -93,6 +260,15 @@ export default function GalleryOverlay({
 
     previousCountRef.current = images.length;
   }, [images.length]);
+
+  useEffect(
+    () => () => {
+      if (settleTimerRef.current !== null) {
+        clearTimeout(settleTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const handleAdd = async () => {
     try {
@@ -108,10 +284,40 @@ export default function GalleryOverlay({
   };
 
   const handleRemove = (index: number) => {
-    onChange({
-      ...widget,
-      images: widget.images.filter((_, imageIndex) => imageIndex !== index),
-    });
+    const commit = () => {
+      onChange({
+        ...widget,
+        images: widget.images.filter((_, imageIndex) => imageIndex !== index),
+      });
+    };
+
+    if (reducedMotion) {
+      commit();
+
+      return;
+    }
+
+    const key = items[index]?.key;
+    const node = Array.from(
+      listRef.current?.querySelectorAll<HTMLElement>("[data-gallery-key]") ??
+        [],
+    ).find((element) => element.dataset.galleryKey === key);
+
+    if (!node?.animate) {
+      commit();
+
+      return;
+    }
+
+    const animation = node.animate(
+      [
+        { opacity: 1, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(0.85)" },
+      ],
+      { duration: REMOVE_DURATION_MS, easing: "ease-in", fill: "forwards" },
+    );
+
+    animation.onfinish = commit;
   };
 
   const handleMove = (from: number, to: number) => {
@@ -130,10 +336,39 @@ export default function GalleryOverlay({
       return;
     }
 
+    const item = orderedItems[index];
+
+    if (!item) {
+      return;
+    }
+
+    const rect = event.currentTarget
+      .closest<HTMLElement>("[data-gallery-slot]")
+      ?.getBoundingClientRect();
+
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = { pointerId: event.pointerId, from: index, to: index };
-    setDrag({ from: index, to: index });
+
+    if (settleTimerRef.current !== null) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+
+    setSettle(null);
+    setDrag({
+      pointerId: event.pointerId,
+      from: index,
+      to: index,
+      key: item.key,
+      uri: item.uri,
+      width: rect?.width ?? 0,
+      height: rect?.height ?? 0,
+      offsetX: rect ? event.clientX - rect.left : 0,
+      offsetY: rect ? event.clientY - rect.top : 0,
+      x: event.clientX,
+      y: event.clientY,
+    });
   };
 
   const handleDragMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -143,14 +378,32 @@ export default function GalleryOverlay({
       return;
     }
 
-    const target = indexAtPoint(event.clientX, event.clientY);
+    const target = targetIndexAtPoint(
+      listRef.current,
+      event.clientX,
+      widget.images.length,
+    );
 
-    if (target === null || target === current.to) {
+    if (target === null) {
       return;
     }
 
-    current.to = target;
-    setDrag({ from: current.from, to: current.to });
+    if (target !== current.to) {
+      current.to = target;
+    }
+
+    setDrag((previous) => {
+      if (
+        !previous ||
+        (previous.to === target &&
+          previous.x === event.clientX &&
+          previous.y === event.clientY)
+      ) {
+        return previous;
+      }
+
+      return { ...previous, to: target, x: event.clientX, y: event.clientY };
+    });
   };
 
   const handleDragEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -161,10 +414,28 @@ export default function GalleryOverlay({
     }
 
     dragRef.current = null;
+
+    const active = drag;
+    const geometry = listGeometry(listRef.current);
+
     setDrag(null);
 
     if (current.to !== current.from) {
       handleMove(current.from, current.to);
+    }
+
+    if (active && geometry && !reducedMotion) {
+      setSettle({
+        uri: active.uri,
+        width: active.width,
+        height: active.height,
+        x: geometry.left + current.to * geometry.step,
+        y: geometry.top,
+      });
+      settleTimerRef.current = setTimeout(() => {
+        settleTimerRef.current = null;
+        setSettle(null);
+      }, SETTLE_DURATION_MS);
     }
   };
 
@@ -172,6 +443,32 @@ export default function GalleryOverlay({
     dragRef.current = null;
     setDrag(null);
   };
+
+  const ghost = drag
+    ? {
+        height: drag.height,
+        style: {
+          height: drag.height,
+          transform: `translate3d(${drag.x - drag.offsetX}px, ${drag.y - drag.offsetY}px, 0) scale(1.05) rotate(1.5deg)`,
+          transition: "none",
+          width: drag.width,
+        },
+        uri: drag.uri,
+        width: drag.width,
+      }
+    : settle
+      ? {
+          height: settle.height,
+          style: {
+            height: settle.height,
+            transform: `translate3d(${settle.x}px, ${settle.y}px, 0) scale(1) rotate(0deg)`,
+            transition: `transform ${SETTLE_DURATION_MS}ms ease-out`,
+            width: settle.width,
+          },
+          uri: settle.uri,
+          width: settle.width,
+        }
+      : null;
 
   return (
     <Dialog
@@ -194,40 +491,55 @@ export default function GalleryOverlay({
         </DialogHeader>
 
         <div className="relative">
-          <div
-            className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            ref={stripRef}
-          >
+          <div className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {images.length === 0 ? (
               <p className="flex min-h-44 items-center justify-center px-3 text-center text-xs text-muted-foreground">
                 {t("home.widgets.gallery.emptyHint")}
               </p>
             ) : (
-              <ul className="flex w-max gap-3 pr-20">
-                {images.map((uri, index) => {
-                  const isDragging = drag?.from === index;
-                  const isDropTarget = drag !== null && drag.to === index;
+              <ul className="relative flex w-max gap-3 pr-20" ref={listRef}>
+                {orderedItems.map((item, index) => {
+                  const isDragging = drag !== null && drag.key === item.key;
 
                   return (
                     <li
-                      className={`relative aspect-square w-40 shrink-0 overflow-hidden rounded-2xl bg-muted ring-2 transition sm:w-44 ${
-                        isDropTarget
-                          ? "ring-primary"
-                          : isDragging
-                            ? "opacity-70 ring-primary/40"
-                            : "ring-transparent"
-                      }`}
+                      className={cn(
+                        "relative aspect-square w-40 shrink-0 overflow-hidden rounded-2xl bg-muted ring-2 transition-[opacity,box-shadow] duration-200 sm:w-44",
+                        isDragging
+                          ? "opacity-35 ring-primary/50"
+                          : "ring-transparent hover:shadow-lg",
+                      )}
+                      data-gallery-dragging={isDragging ? "true" : undefined}
                       data-gallery-index={index}
-                      key={`${uri}-${index}`}
+                      data-gallery-key={item.key}
+                      data-gallery-slot=""
+                      key={item.key}
                     >
-                      <GalleryThumb uri={uri} />
+                      <div
+                        className={cn(
+                          "h-full w-full transition-transform duration-200",
+                          !reducedMotion &&
+                            "animate__animated animate__fadeInUp hover:scale-[1.02]",
+                        )}
+                        style={
+                          reducedMotion
+                            ? undefined
+                            : {
+                                animationDelay: `${Math.min(index, 8) * ENTER_STAGGER_MS}ms`,
+                                animationDuration: "420ms",
+                                animationFillMode: "backwards",
+                              }
+                        }
+                      >
+                        <GalleryThumb uri={item.uri} />
+                      </div>
                       <span className="absolute left-2 top-2 flex min-w-6 items-center justify-center rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">
                         {index + 1}
                       </span>
                       <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/75 via-black/45 to-transparent p-1.5">
                         <button
                           aria-label={t("home.widgets.gallery.dragImage")}
-                          className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing"
+                          className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95"
                           onPointerCancel={handleDragCancel}
                           onPointerDown={(event) =>
                             handleDragStart(event, index)
@@ -255,7 +567,7 @@ export default function GalleryOverlay({
                               "home.widgets.gallery.moveImageRight",
                             )}
                             className="text-white hover:bg-black/50 hover:text-white"
-                            disabled={index === images.length - 1}
+                            disabled={index === orderedItems.length - 1}
                             onClick={() => handleMove(index, index + 1)}
                             size="icon-sm"
                             type="button"
@@ -284,7 +596,7 @@ export default function GalleryOverlay({
 
           <button
             aria-label={t("home.widgets.gallery.addImages")}
-            className="absolute right-1 top-1/2 flex size-16 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-primary/25 bg-popover shadow-md transition hover:border-primary/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            className="absolute right-1 top-1/2 flex size-16 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-primary/25 bg-popover shadow-md transition hover:scale-105 hover:border-primary/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
             disabled={isFull}
             onClick={() => void handleAdd()}
             type="button"
@@ -301,6 +613,19 @@ export default function GalleryOverlay({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {ghost && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              aria-hidden
+              className="pointer-events-none fixed left-0 top-0 z-[100] overflow-hidden rounded-2xl bg-muted shadow-2xl ring-2 ring-primary"
+              style={ghost.style}
+            >
+              <GalleryThumb uri={ghost.uri} />
+            </div>,
+            document.body,
+          )
+        : null}
     </Dialog>
   );
 }
