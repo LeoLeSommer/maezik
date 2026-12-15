@@ -572,10 +572,9 @@ mod tests {
     #[test]
     fn gallery_widgets_reject_an_empty_image_list() {
         let mut document = PageDocument::default();
-        document.widgets.insert(
-            "card-1".to_owned(),
-            Widget::Gallery { images: Vec::new() },
-        );
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: Vec::new() });
 
         assert!(document.validate().is_err());
     }
@@ -586,9 +585,7 @@ mod tests {
         let images = (0..=MAX_GALLERY_IMAGES)
             .map(|index| format!("media:photos/{index}.jpg"))
             .collect();
-        document
-            .widgets
-            .insert("card-1".to_owned(), Widget::Gallery { images });
+        document.widgets.insert("card-1".to_owned(), Widget::Gallery { images });
 
         assert!(document.validate().is_err());
     }
