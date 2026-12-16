@@ -229,6 +229,7 @@
       infinite,
     theme-hippie-pop 0.7s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
+  will-change: transform;
 }
 
 .theme-hippie-sway {
@@ -236,6 +237,7 @@
     theme-hippie-sway var(--duration, 20s) ease-in-out var(--delay, 0s) infinite,
     theme-hippie-pop 0.7s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
+  will-change: transform;
 }
 
 .theme-hippie-pulse {
@@ -243,6 +245,7 @@
     theme-hippie-pulse var(--duration, 4s) ease-in-out var(--delay, 0s) infinite,
     theme-hippie-pop 0.7s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
+  will-change: transform;
 }
 
 @keyframes theme-hippie-pop {

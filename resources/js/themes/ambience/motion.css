@@ -2,6 +2,7 @@
 
 .theme-symbol-spin {
   animation: theme-symbol-turn 180s linear infinite;
+  will-change: rotate;
 }
 
 @keyframes theme-symbol-turn {
@@ -16,5 +17,6 @@
 @media (prefers-reduced-motion: reduce) {
   .theme-symbol-spin {
     animation: none;
+    will-change: auto;
   }
 }
