@@ -3,11 +3,13 @@
 import {
   DndContext,
   DragOverlay,
+  getClientRect,
   useDraggable,
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
   type DropAnimation,
+  type MeasuringConfiguration,
   type SensorDescriptor,
   type SensorOptions,
 } from "@dnd-kit/core";
@@ -84,6 +86,10 @@ export type HomeCanvasProps = {
     widgets: WidgetMap;
     updateWidget: (cardId: string, widget: HomeWidget) => void;
   };
+};
+
+const GRID_MEASURING: MeasuringConfiguration = {
+  draggable: { measure: getClientRect },
 };
 
 type DraggableGridCardProps = GridCardProps & {
@@ -164,6 +170,7 @@ export default function HomeCanvas({
   return (
     <DndContext
       autoScroll={false}
+      measuring={GRID_MEASURING}
       onDragCancel={drag.onDragCancel}
       onDragEnd={drag.onDragEnd}
       onDragMove={drag.onDragMove}
