@@ -59,7 +59,7 @@ export default function AddWidgetMenu({
           </SheetClose>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
           <WidgetCatalogList
             onSelect={(type) => {
               onSelect(type);

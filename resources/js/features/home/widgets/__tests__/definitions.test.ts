@@ -13,4 +13,10 @@ describe("widget catalog groups", () => {
       WIDGET_CATALOG.map((definition) => definition.type),
     );
   });
+
+  it("only expands the essentials group on the first menu screen", () => {
+    const expanded = WIDGET_GROUPS.filter((group) => group.expanded);
+
+    expect(expanded.map((group) => group.id)).toEqual(["essentials"]);
+  });
 });

@@ -71,7 +71,7 @@ export default function AddWidgetSlot({
           />
           <PopoverContent
             align="start"
-            className="max-h-[min(70dvh,34rem)] w-80 overflow-y-auto overscroll-contain p-2"
+            className="max-h-[min(70dvh,34rem)] w-80 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
           >
             <WidgetCatalogList
               onSelect={(type) => {

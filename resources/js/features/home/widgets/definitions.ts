@@ -45,6 +45,7 @@ export type WidgetGroup = {
   id: string;
   labelKey: string;
   types: readonly WidgetType[];
+  expanded?: boolean;
 };
 
 export const WIDGET_GROUPS: readonly WidgetGroup[] = [
@@ -52,6 +53,7 @@ export const WIDGET_GROUPS: readonly WidgetGroup[] = [
     id: "essentials",
     labelKey: "home.widgets.groups.essentials",
     types: ["text", "link"],
+    expanded: true,
   },
   {
     id: "images",

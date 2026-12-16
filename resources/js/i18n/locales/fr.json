@@ -13,9 +13,11 @@
         "deleteWidgetConfirm": "Supprimer",
         "setWidgetSize": "Taille {{size}}",
         "validate": "Valider",
-        "addWidgetClose": "Fermer"
+        "addWidgetClose": "Fermer",
+        "addWidgetBack": "Retour"
       },
       "groups": {
+        "categories": "Catégories",
         "essentials": "Essentiels",
         "images": "Images",
         "video": "Vidéo",
