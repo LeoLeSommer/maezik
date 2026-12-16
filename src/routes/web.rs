@@ -1,7 +1,7 @@
 use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{magic_links, media, onboarding, pages, sessions};
+use crate::http::handlers::{magic_links, media, onboarding, pages, sessions, social};
 
 pub fn routes(route: &mut Router) {
     route.get("/", pages::home);
@@ -13,6 +13,8 @@ pub fn routes(route: &mut Router) {
     route
         .get("/auth/magic-link/{token}", magic_links::show)
         .middleware(Throttle::per_minute(30));
+    route.get("/auth/google/redirect", social::google_redirect);
+    route.get("/auth/google/callback", social::google_callback);
     route.post("/logout", sessions::destroy);
     route.middleware(laravel::auth::Authenticate).group(|route| {
         route.get("/onboarding/slug", onboarding::create);

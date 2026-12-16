@@ -19,10 +19,16 @@ pub async fn create(request: Request) -> laravel::Result<Response> {
     }
 
     let locale = locale::from_request(&request);
+    let google_enabled = laravel::config()
+        .section::<laravel::config::social::Social>()
+        .client("google")
+        .is_some();
 
-    Ok(inertia::render("Login", props! { locale })
-        .with_view_data("locale", locale)
-        .into_response())
+    Ok(
+        inertia::render("Login", props! { locale, googleEnabled => google_enabled })
+            .with_view_data("locale", locale)
+            .into_response(),
+    )
 }
 
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
