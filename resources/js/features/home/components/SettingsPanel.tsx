@@ -2,6 +2,7 @@
 
 import { router } from "@inertiajs/react";
 import {
+  ArrowLeft,
   Check,
   LogOut,
   Monitor,
@@ -22,12 +23,6 @@ import ThemePickerCard from "@/shared/components/theme/ThemePickerCard";
 import TintSwatch from "@/shared/components/theme/TintSwatch";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/shared/components/ui/sheet";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useAuth from "@/shared/hooks/useAuth";
 import useTheme from "@/shared/hooks/useTheme";
@@ -61,12 +56,21 @@ export default function SettingsPanel({
   const showToggle =
     !open || viewportWidth >= SETTINGS_PANEL_WIDTH + FAB_PANEL_CLEARANCE;
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryMounted, setGalleryMounted] = useState(false);
 
   useEffect(() => {
     if (open) {
       preloadThemeUis();
+    } else {
+      setGalleryOpen(false);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (galleryOpen) {
+      setGalleryMounted(true);
+    }
+  }, [galleryOpen]);
 
   return (
     <div className="settings-panel chrome-neutral">
@@ -102,9 +106,25 @@ export default function SettingsPanel({
           style={{ width: SETTINGS_PANEL_WIDTH }}
         >
           <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
-            <p className="text-base font-medium text-foreground">
-              {t("settings.title")}
-            </p>
+            <div className="flex min-w-0 items-center gap-2">
+              {galleryOpen ? (
+                <Button
+                  aria-label={t("settings.backToSettings")}
+                  onClick={() => setGalleryOpen(false)}
+                  size="icon-sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <ArrowLeft />
+                </Button>
+              ) : null}
+
+              <p className="truncate text-base font-medium text-foreground">
+                {t(
+                  galleryOpen ? "settings.themeGalleryTitle" : "settings.title",
+                )}
+              </p>
+            </div>
 
             <Button
               aria-label={t("settings.close")}
@@ -117,115 +137,153 @@ export default function SettingsPanel({
             </Button>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-8">
-            {showDeviceControl ? (
-              <>
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <div
+              className={`flex h-full transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                galleryOpen ? "-translate-x-full" : "translate-x-0"
+              }`}
+            >
+              <div
+                aria-hidden={galleryOpen}
+                className="flex h-full w-full shrink-0 flex-col gap-6 overflow-y-auto px-5 pb-8"
+                inert={galleryOpen}
+              >
+                {showDeviceControl ? (
+                  <>
+                    <section className="flex flex-col gap-3">
+                      <h2 className="text-sm font-semibold text-foreground">
+                        {t("settings.device")}
+                      </h2>
+
+                      <ButtonGroup
+                        ariaLabel={t("settings.device")}
+                        onChange={(next) => setMobilePreview(next === "mobile")}
+                        options={[
+                          {
+                            value: "desktop",
+                            label: t("settings.deviceDesktop"),
+                            icon: <Monitor />,
+                          },
+                          {
+                            value: "mobile",
+                            label: t("settings.deviceMobile"),
+                            icon: <Smartphone />,
+                          },
+                        ]}
+                        value={mobilePreview ? "mobile" : "desktop"}
+                      />
+
+                      <p className="text-xs leading-4 text-muted-foreground">
+                        {t("settings.deviceHint")}
+                      </p>
+                    </section>
+
+                    <Separator />
+                  </>
+                ) : null}
+
                 <section className="flex flex-col gap-3">
                   <h2 className="text-sm font-semibold text-foreground">
-                    {t("settings.device")}
+                    {t("theme.title")}
                   </h2>
 
-                  <ButtonGroup
-                    ariaLabel={t("settings.device")}
-                    onChange={(next) => setMobilePreview(next === "mobile")}
-                    options={[
-                      {
-                        value: "desktop",
-                        label: t("settings.deviceDesktop"),
-                        icon: <Monitor />,
-                      },
-                      {
-                        value: "mobile",
-                        label: t("settings.deviceMobile"),
-                        icon: <Smartphone />,
-                      },
-                    ]}
-                    value={mobilePreview ? "mobile" : "desktop"}
+                  <ThemePickerCard
+                    mode={preferredMode}
+                    onPress={() => setGalleryOpen(true)}
+                    selected
+                    theme={theme}
+                    tintId={tints[themeId]}
                   />
 
-                  <p className="text-xs leading-4 text-muted-foreground">
-                    {t("settings.deviceHint")}
-                  </p>
+                  <Button
+                    aria-label={t("settings.changeTheme")}
+                    className="w-full"
+                    onClick={() => setGalleryOpen(true)}
+                    type="button"
+                    variant="outline"
+                  >
+                    <Palette />
+                    {t("settings.changeTheme")}
+                  </Button>
                 </section>
 
-                <Separator />
-              </>
-            ) : null}
+                {theme.mode === null ? (
+                  <section className="flex flex-col gap-3">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      {t("theme.modeLabel")}
+                    </h2>
 
-            <section className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                {t("theme.title")}
-              </h2>
-
-              <ThemePickerCard
-                mode={preferredMode}
-                onPress={() => setGalleryOpen(true)}
-                selected
-                theme={theme}
-                tintId={tints[themeId]}
-              />
-
-              <Button
-                aria-label={t("settings.changeTheme")}
-                className="w-full"
-                onClick={() => setGalleryOpen(true)}
-                type="button"
-                variant="outline"
-              >
-                <Palette />
-                {t("settings.changeTheme")}
-              </Button>
-            </section>
-
-            {theme.mode === null ? (
-              <section className="flex flex-col gap-3">
-                <h2 className="text-sm font-semibold text-foreground">
-                  {t("theme.modeLabel")}
-                </h2>
-
-                <ButtonGroup
-                  ariaLabel={t("theme.modeLabel")}
-                  onChange={setMode}
-                  options={[
-                    {
-                      value: "light",
-                      label: t("theme.modeLight"),
-                      icon: <Sun />,
-                    },
-                    {
-                      value: "dark",
-                      label: t("theme.modeDark"),
-                      icon: <Moon />,
-                    },
-                  ]}
-                  value={preferredMode}
-                />
-              </section>
-            ) : null}
-
-            {theme.tint ? (
-              <section className="flex flex-col gap-3">
-                <p className="text-sm font-semibold text-foreground">
-                  {t("theme.tintLabel")}{" "}
-                  <span className="font-normal text-muted-foreground">
-                    — {t(theme.labelKey)}
-                  </span>
-                </p>
-
-                <div className="flex flex-wrap justify-between gap-y-3">
-                  {TINTS.map((tint) => (
-                    <TintSwatch
-                      key={tint.id}
-                      onPress={() => setTint(tint.id)}
-                      selected={tint.id === tints[themeId]}
-                      tintId={tint.id}
+                    <ButtonGroup
+                      ariaLabel={t("theme.modeLabel")}
+                      onChange={setMode}
+                      options={[
+                        {
+                          value: "light",
+                          label: t("theme.modeLight"),
+                          icon: <Sun />,
+                        },
+                        {
+                          value: "dark",
+                          label: t("theme.modeDark"),
+                          icon: <Moon />,
+                        },
+                      ]}
+                      value={preferredMode}
                     />
-                  ))}
-                </div>
-              </section>
-            ) : null}
+                  </section>
+                ) : null}
 
-            {theme.wallpaper ? <WallpaperPicker /> : null}
+                {theme.tint ? (
+                  <section className="flex flex-col gap-3">
+                    <p className="text-sm font-semibold text-foreground">
+                      {t("theme.tintLabel")}{" "}
+                      <span className="font-normal text-muted-foreground">
+                        — {t(theme.labelKey)}
+                      </span>
+                    </p>
+
+                    <div className="flex flex-wrap justify-between gap-y-3">
+                      {TINTS.map((tint) => (
+                        <TintSwatch
+                          key={tint.id}
+                          onPress={() => setTint(tint.id)}
+                          selected={tint.id === tints[themeId]}
+                          tintId={tint.id}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+
+                {theme.wallpaper ? <WallpaperPicker /> : null}
+              </div>
+
+              {galleryMounted ? (
+                <div
+                  aria-hidden={!galleryOpen}
+                  className={`flex h-full w-full shrink-0 flex-col overflow-y-auto px-5 pb-8 ${
+                    galleryOpen ? "" : "pointer-events-none"
+                  }`}
+                  inert={!galleryOpen}
+                >
+                  <div className="grid grid-cols-2 gap-3">
+                    {THEMES.map((entry) => (
+                      <ThemePickerCard
+                        key={entry.id}
+                        mode={preferredMode}
+                        onPress={() => {
+                          setThemeId(entry.id);
+                          setGalleryOpen(false);
+                        }}
+                        selected={entry.id === themeId}
+                        theme={entry}
+                        tintId={tints[entry.id]}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {user ? (
@@ -247,33 +305,6 @@ export default function SettingsPanel({
           ) : null}
         </aside>
       ) : null}
-
-      <Sheet open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <SheetContent
-          className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4"
-          side="bottom"
-        >
-          <SheetHeader>
-            <SheetTitle>{t("settings.themeGalleryTitle")}</SheetTitle>
-          </SheetHeader>
-
-          <div className="grid grid-cols-2 gap-3">
-            {THEMES.map((entry) => (
-              <ThemePickerCard
-                key={entry.id}
-                mode={preferredMode}
-                onPress={() => {
-                  setThemeId(entry.id);
-                  setGalleryOpen(false);
-                }}
-                selected={entry.id === themeId}
-                theme={entry}
-                tintId={tints[entry.id]}
-              />
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }
