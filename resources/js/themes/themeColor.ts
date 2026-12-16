@@ -46,6 +46,62 @@ export function mixHex(from: string, to: string, amount: number): string {
   });
 }
 
+export function hslToHex(
+  hue: number,
+  saturation: number,
+  lightness: number,
+): string {
+  const h = normalizeHue(hue) / 360;
+  const s = clampPercent(saturation) / 100;
+  const l = clampPercent(lightness) / 100;
+
+  if (s === 0) {
+    const channel = l * MAX_CHANNEL;
+    return rgbToHex({ r: channel, g: channel, b: channel });
+  }
+
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const channel = (offset: number): number => {
+    const t = ((offset % 1) + 1) % 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+
+  return rgbToHex({
+    r: channel(h + 1 / 3) * MAX_CHANNEL,
+    g: channel(h) * MAX_CHANNEL,
+    b: channel(h - 1 / 3) * MAX_CHANNEL,
+  });
+}
+
+export function hexToHue(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  const red = r / MAX_CHANNEL;
+  const green = g / MAX_CHANNEL;
+  const blue = b / MAX_CHANNEL;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+
+  if (delta === 0) {
+    return 0;
+  }
+
+  let hue: number;
+  if (max === red) {
+    hue = ((green - blue) / delta) % 6;
+  } else if (max === green) {
+    hue = (blue - red) / delta + 2;
+  } else {
+    hue = (red - green) / delta + 4;
+  }
+
+  return normalizeHue(Math.round(hue * 60));
+}
+
 export function relativeLuminance(hex: string): number {
   const { r, g, b } = hexToRgb(hex);
 
@@ -90,4 +146,12 @@ function clampChannel(channel: number): number {
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+function clampPercent(value: number): number {
+  return Math.min(100, Math.max(0, value));
+}
+
+function normalizeHue(hue: number): number {
+  return ((hue % 360) + 360) % 360;
 }

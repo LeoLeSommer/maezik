@@ -3,9 +3,11 @@ import {
   DEFAULT_MODE,
   DEFAULT_THEME_ID,
   DEFAULT_TINTS,
+  deriveHueTint,
   getTheme,
   getTint,
   isThemeId,
+  isTintHue,
   isTintId,
   resolveThemeColors,
   resolveThemeMode,
@@ -196,5 +198,62 @@ describe("theme tokens", () => {
     expect(isThemeId("unknown")).toBe(false);
     expect(isTintId("ocean")).toBe(true);
     expect(isTintId("unknown")).toBe(false);
+  });
+
+  it("derives a readable hue tint for every hue in both modes", () => {
+    for (const mode of MODES) {
+      for (let hue = 0; hue <= 359; hue += 1) {
+        const colors = resolveThemeColors("basic", undefined, mode, hue);
+
+        for (const value of Object.values(colors)) {
+          expect(value).toMatch(HEX_COLOR);
+        }
+
+        expect(colors.primary).toBe(deriveHueTint(hue, mode));
+        expect(colors.ring).toBe(colors.primary);
+        expect(
+          contrastRatio(colors.primary, colors.primaryForeground),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("lets a valid hue override the preset tint on tintable themes", () => {
+    const preset = resolveThemeColors("basic", "ocean", "light");
+    const custom = resolveThemeColors("basic", "ocean", "light", 40);
+
+    expect(custom.primary).toBe(deriveHueTint(40, "light"));
+    expect(custom.primary).not.toBe(preset.primary);
+    expect(resolveThemeColors("dots", undefined, "dark", 40).primary).toBe(
+      deriveHueTint(40, "dark"),
+    );
+  });
+
+  it("ignores hues on fixed-palette themes and invalid hue values", () => {
+    expect(resolveThemeColors("pop-punk", undefined, "light", 40)).toEqual(
+      resolveThemeColors("pop-punk"),
+    );
+    expect(resolveThemeColors("hippie", undefined, "dark", 40)).toEqual(
+      resolveThemeColors("hippie"),
+    );
+    expect(resolveThemeColors("basic", "sage", "light", -1)).toEqual(
+      resolveThemeColors("basic", "sage", "light"),
+    );
+    expect(resolveThemeColors("basic", "sage", "light", 360)).toEqual(
+      resolveThemeColors("basic", "sage", "light"),
+    );
+    expect(resolveThemeColors("basic", "sage", "light", 12.5)).toEqual(
+      resolveThemeColors("basic", "sage", "light"),
+    );
+  });
+
+  it("validates tint hues as integers between 0 and 359", () => {
+    expect(isTintHue(0)).toBe(true);
+    expect(isTintHue(359)).toBe(true);
+    expect(isTintHue(-1)).toBe(false);
+    expect(isTintHue(360)).toBe(false);
+    expect(isTintHue(12.5)).toBe(false);
+    expect(isTintHue("120")).toBe(false);
+    expect(isTintHue(undefined)).toBe(false);
   });
 });

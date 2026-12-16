@@ -7,6 +7,7 @@ export type ThemeSettings = {
   themeId: ThemeId;
   mode: ThemeMode;
   tints: Partial<Record<ThemeId, TintId>>;
+  tintHues?: Partial<Record<ThemeId, number>>;
   wallpaper?: string;
 };
 

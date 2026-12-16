@@ -6,25 +6,36 @@ import { usePageDocument } from "@/shared/page/PageDocumentProvider";
 import useBaseMode from "@/shared/hooks/useBaseMode";
 import {
   DEFAULT_THEME_ID,
-  DEFAULT_TINTS,
   getTheme,
+  isTintHue,
+  resolveThemeColors,
   resolveThemeMode,
+  toCssVariables,
   type ThemeId,
   type ThemeMode,
-  type TintableThemeId,
   type TintId,
 } from "@/themes/themeTokens";
-import type { ThemeTintPreference } from "@/themes/themeTypes";
+import type {
+  ThemeTintHuePreference,
+  ThemeTintPreference,
+} from "@/themes/themeTypes";
+import {
+  applyDefaultTint,
+  applyTintHue,
+  applyTintPreset,
+} from "@/themes/tintPreference";
 import { preloadThemeUi } from "@/themes/themeUi";
 
 export type ThemeContextValue = {
   themeId: ThemeId;
   mode: ThemeMode;
   tints: ThemeTintPreference;
+  tintHues: ThemeTintHuePreference;
   wallpaper: string | null;
   setThemeId: (themeId: ThemeId) => void;
   setMode: (mode: ThemeMode) => void;
   setTintForTheme: (themeId: ThemeId, tintId: TintId) => void;
+  setTintHueForTheme: (themeId: ThemeId, hue: number) => void;
   setWallpaper: (uri: string | null) => void;
 };
 
@@ -40,24 +51,31 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
   const themeId = (pageDocument.theme.themeId || DEFAULT_THEME_ID) as ThemeId;
   const preferredMode = (pageDocument.theme.mode || "light") as ThemeMode;
   const tints = (pageDocument.theme.tints ?? {}) as ThemeTintPreference;
+  const tintHues = (pageDocument.theme.tintHues ??
+    {}) as ThemeTintHuePreference;
   const wallpaper = pageDocument.theme.wallpaper ?? null;
   const mode = resolveThemeMode(themeId, preferredMode);
 
   const setThemeId = useCallback(
     (nextThemeId: ThemeId) => {
-      const defaultTint = DEFAULT_TINTS[nextThemeId as TintableThemeId];
+      update((current) => {
+        const settings = applyDefaultTint(
+          {
+            tints: current.theme.tints,
+            tintHues: current.theme.tintHues ?? {},
+          },
+          nextThemeId,
+        );
 
-      update((current) => ({
-        ...current,
-        theme: {
-          ...current.theme,
-          themeId: nextThemeId,
-          tints:
-            defaultTint && !current.theme.tints[nextThemeId]
-              ? { ...current.theme.tints, [nextThemeId]: defaultTint }
-              : current.theme.tints,
-        },
-      }));
+        return {
+          ...current,
+          theme: {
+            ...current.theme,
+            ...settings,
+            themeId: nextThemeId,
+          },
+        };
+      });
     },
     [update],
   );
@@ -74,17 +92,60 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
 
   const setTintForTheme = useCallback(
     (targetThemeId: ThemeId, tintId: TintId) => {
-      update((current) =>
-        current.theme.tints[targetThemeId] === tintId
-          ? current
-          : {
-              ...current,
-              theme: {
-                ...current.theme,
-                tints: { ...current.theme.tints, [targetThemeId]: tintId },
-              },
-            },
-      );
+      update((current) => {
+        const currentHues = current.theme.tintHues ?? {};
+
+        if (
+          current.theme.tints[targetThemeId] === tintId &&
+          currentHues[targetThemeId] === undefined
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          theme: {
+            ...current.theme,
+            ...applyTintPreset(
+              { tints: current.theme.tints, tintHues: currentHues },
+              targetThemeId,
+              tintId,
+            ),
+          },
+        };
+      });
+    },
+    [update],
+  );
+
+  const setTintHueForTheme = useCallback(
+    (targetThemeId: ThemeId, hue: number) => {
+      update((current) => {
+        if (!getTheme(targetThemeId).tint || !isTintHue(hue)) {
+          return current;
+        }
+
+        const currentHues = current.theme.tintHues ?? {};
+
+        if (
+          currentHues[targetThemeId] === hue &&
+          current.theme.tints[targetThemeId] === undefined
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          theme: {
+            ...current.theme,
+            ...applyTintHue(
+              { tints: current.theme.tints, tintHues: currentHues },
+              targetThemeId,
+              hue,
+            ),
+          },
+        };
+      });
     },
     [update],
   );
@@ -110,19 +171,32 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
   }, [mode, setPageMode]);
 
   const theme = getTheme(themeId);
-  const tintId = theme.tint
-    ? ((tints[themeId] ?? theme.tint.defaultTintId) as TintId)
-    : undefined;
+  const customHue =
+    theme.tint && isTintHue(tintHues[themeId]) ? tintHues[themeId] : undefined;
+  const tintId =
+    theme.tint && customHue === undefined
+      ? ((tints[themeId] ?? theme.tint.defaultTintId) as TintId)
+      : undefined;
+  const style = {
+    colorScheme: mode,
+    ...(customHue === undefined
+      ? {}
+      : toCssVariables(
+          resolveThemeColors(themeId, undefined, mode, customHue),
+        )),
+  } as React.CSSProperties;
 
   const value = useMemo(
     () => ({
       themeId,
       mode,
       tints,
+      tintHues,
       wallpaper,
       setThemeId,
       setMode,
       setTintForTheme,
+      setTintHueForTheme,
       setWallpaper,
     }),
     [
@@ -130,8 +204,10 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
       setMode,
       setThemeId,
       setTintForTheme,
+      setTintHueForTheme,
       setWallpaper,
       themeId,
+      tintHues,
       tints,
       wallpaper,
     ],
@@ -144,7 +220,7 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
         data-mode={mode}
         data-theme={themeId}
         data-tint={tintId}
-        style={{ colorScheme: mode }}
+        style={style}
       >
         {children}
       </div>

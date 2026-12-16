@@ -14,6 +14,7 @@ import { useThemeUi } from "@/themes/themeUi";
 export type ThemePickerCardProps = {
   theme: ThemeEntry;
   tintId?: TintId;
+  hue?: number;
   mode: ThemeMode;
   selected: boolean;
   onPress: () => void;
@@ -22,12 +23,13 @@ export type ThemePickerCardProps = {
 export default function ThemePickerCard({
   theme,
   tintId,
+  hue,
   mode,
   selected,
   onPress,
 }: ThemePickerCardProps) {
   const { t } = useTranslation();
-  const colors = resolveThemeColors(theme.id, tintId, mode);
+  const colors = resolveThemeColors(theme.id, tintId, mode, hue);
   const ui = useThemeUi(theme.id);
   const Preview = ui?.Preview;
 

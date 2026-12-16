@@ -4,6 +4,8 @@ export type ThemeMode = "light" | "dark";
 
 export type ThemeTintPreference = Partial<Record<ThemeId, TintId>>;
 
+export type ThemeTintHuePreference = Partial<Record<ThemeId, number>>;
+
 export type NeutralColors = {
   background: string;
   foreground: string;
