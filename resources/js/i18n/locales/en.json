@@ -12,7 +12,15 @@
         "deleteWidgetCancel": "Cancel",
         "deleteWidgetConfirm": "Delete",
         "setWidgetSize": "Size {{size}}",
-        "validate": "Validate"
+        "validate": "Validate",
+        "addWidgetClose": "Close",
+        "addWidgetBack": "Back"
+      },
+      "groups": {
+        "essentials": "Essentials",
+        "images": "Images",
+        "video": "Video",
+        "music": "Music"
       },
       "text": {
         "addLabel": "Text",

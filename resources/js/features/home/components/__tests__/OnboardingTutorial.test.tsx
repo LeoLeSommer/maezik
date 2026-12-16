@@ -72,12 +72,17 @@ describe("OnboardingTutorial", () => {
     const markup = render(<OnboardingMenuEntries onSelectProfile={vi.fn()} />);
 
     expect(markup.indexOf('data-onboarding-entry="profile"')).toBeLessThan(
-      markup.indexOf('data-onboarding-locked="text"'),
+      markup.indexOf("Text"),
     );
     expect(markup).toContain("Text");
     expect(markup).toContain("Link");
-    expect(markup.match(/data-onboarding-locked=/g)).toHaveLength(9);
-    expect(markup.match(/<button[^>]*\sdisabled(?:\s|=|>)/g)?.length).toBe(9);
+    expect(markup).toContain("Images");
+    expect(markup).toContain("Video");
+    expect(markup).toContain("Music");
+    expect(markup).not.toContain("Essentials");
+    expect(markup).not.toContain("Categories");
+    expect(markup).not.toContain("Gallery");
+    expect(markup.match(/<button[^>]*\sdisabled(?:\s|=|>)/g)).toHaveLength(5);
   });
 
   it("offers a single Profil entry in the menu", () => {

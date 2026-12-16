@@ -1,17 +1,18 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { WIDGET_CATALOG } from "@/features/home/widgets/definitions";
 import type { WidgetType } from "@/features/home/widgets/types";
 import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/shared/components/ui/sheet";
+import WidgetCatalogList from "./WidgetCatalogList";
 
 export type AddWidgetMenuProps = {
   visible: boolean;
@@ -36,43 +37,36 @@ export default function AddWidgetMenu({
       }}
     >
       <SheetContent
-        className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4"
+        className="max-h-[85dvh] gap-0 overflow-hidden rounded-t-3xl p-0 shadow-2xl data-[side=bottom]:border-t-0"
         showCloseButton={false}
         side="bottom"
       >
-        <SheetHeader>
-          <SheetTitle>{t("home.widgets.common.addWidget")}</SheetTitle>
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30"
+        />
+
+        <SheetHeader className="flex-row items-center justify-between gap-3 px-5 pb-2 pt-2">
+          <SheetTitle className="text-lg font-semibold">
+            {t("home.widgets.common.addWidget")}
+          </SheetTitle>
+
+          <SheetClose
+            aria-label={t("home.widgets.common.addWidgetClose")}
+            render={<Button size="icon-sm" type="button" variant="ghost" />}
+          >
+            <X aria-hidden="true" />
+          </SheetClose>
         </SheetHeader>
 
-        <div className="grid grid-cols-2 gap-3">
-          {WIDGET_CATALOG.map((definition) => (
-            <button
-              key={definition.type}
-              className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 text-left transition hover:border-ring hover:bg-muted active:scale-[0.98]"
-              onClick={() => onSelect(definition.type)}
-              type="button"
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface text-surface-foreground">
-                <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
-              </span>
-
-              <span className="flex flex-col gap-0.5">
-                <span className="text-base font-semibold text-foreground">
-                  {t(definition.add.labelKey)}
-                </span>
-                <span className="text-xs leading-4 text-muted-foreground">
-                  {t(definition.add.hintKey)}
-                </span>
-              </span>
-            </button>
-          ))}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+          <WidgetCatalogList
+            onSelect={(type) => {
+              onSelect(type);
+              onClose();
+            }}
+          />
         </div>
-
-        <SheetFooter>
-          <Button onClick={onClose} type="button" variant="outline">
-            {t("home.widgets.common.addWidgetCancel")}
-          </Button>
-        </SheetFooter>
       </SheetContent>
     </Sheet>
   );
