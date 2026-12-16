@@ -1,9 +1,13 @@
 # syntax=docker/dockerfile:1.7
 
+# Concurrent preview builds share these BuildKit cache mounts. All of them are
+# writable, so sharing=locked serializes builds instead of letting one build
+# overwrite another's artifacts (a raced /app/target can copy the wrong binary
+# into the image and stay cached in the RUN layer).
 FROM node:24-bookworm-slim AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
+RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci
 COPY . .
 RUN npm run build:ssr
 
@@ -13,8 +17,8 @@ COPY Cargo.toml Cargo.lock build.rs ./
 COPY src ./src
 COPY database ./database
 COPY resources/js/themes/registry.json ./resources/js/themes/registry.json
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/app/target \
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/app/target,sharing=locked \
     cargo build --release --locked && cp target/release/maezik /usr/local/bin/maezik
 
 FROM node:24-bookworm-slim AS runtime
