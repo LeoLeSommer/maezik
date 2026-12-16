@@ -152,7 +152,7 @@ export default function LinkIcon({
   return (
     <span
       aria-hidden
-      className={`${frameClassName} flex items-center justify-center border border-border bg-muted`}
+      className={`${frameClassName} flex items-center justify-center border border-border bg-muted overflow-hidden`}
       style={{ width: size, height: size, borderRadius }}
     >
       <img
@@ -161,7 +161,7 @@ export default function LinkIcon({
         draggable={false}
         onError={() => handleError(source)}
         src={source}
-        style={{ width: size * 0.9, height: size * 0.9 }}
+        style={{ width: size, height: size }}
       />
     </span>
   );
