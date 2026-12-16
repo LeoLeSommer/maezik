@@ -585,6 +585,241 @@ async fn the_landing_page_links_signed_in_users_to_their_dashboard(app: Applicat
     Ok(())
 }
 
+fn dev_login_app(extra_env: impl IntoIterator<Item = (&'static str, &'static str)>) -> Application {
+    app::testing::configure().with_envs(extra_env).create()
+}
+
+fn app_with_dev_login() -> Application {
+    dev_login_app([("DEV_LOGIN_EMAIL", "dev@example.com"), ("DEV_LOGIN_SLUG", "default")])
+}
+
+fn app_with_dev_login_and_blank_slug() -> Application {
+    dev_login_app([("DEV_LOGIN_EMAIL", "dev@example.com"), ("DEV_LOGIN_SLUG", "")])
+}
+
+fn app_with_dev_login_and_invalid_slug() -> Application {
+    dev_login_app([("DEV_LOGIN_EMAIL", "dev@example.com"), ("DEV_LOGIN_SLUG", "api")])
+}
+
+fn app_with_dev_login_and_unset_slug() -> Application {
+    dev_login_app([("DEV_LOGIN_EMAIL", "dev@example.com")])
+}
+
+fn app_with_blank_dev_login_email() -> Application {
+    dev_login_app([("DEV_LOGIN_EMAIL", "")])
+}
+
+#[laravel::test(app = app_with_dev_login)]
+async fn dev_login_signs_in_the_configured_email_and_creates_its_page(app: Application) -> laravel::Result<()> {
+    let mail_fake = mail::fake();
+
+    let response = app.post("/login").form([("email", " DEV@Example.com ")]).await;
+    response.assert_redirect_to("/default").assert_authenticated();
+    mail_fake.assert_sent_times::<MagicLink>(0);
+    app.assert_database_count("magic_link_tokens", 0).await;
+
+    let user = User::first_where(User::email.eq("dev@example.com"))
+        .await?
+        .expect("the dev user was created");
+    assert!(user.email_verified_at.is_some());
+    response.assert_authenticated_as(&user);
+
+    let page = Page::first_where(Page::slug.eq("default"))
+        .await?
+        .expect("the dev page was created");
+    assert_eq!(page.owner_id, Some(user.id as i64));
+    assert!(page.onboarded_at.is_some());
+
+    for _ in 0..4 {
+        app.post("/login")
+            .form([("email", "dev@example.com")])
+            .await
+            .assert_redirect_to("/default")
+            .assert_authenticated_as(&user);
+    }
+
+    mail_fake.assert_sent_times::<MagicLink>(0);
+    app.assert_database_count("users", 1).await;
+    app.assert_database_count("pages", 1).await;
+    app.assert_database_count("magic_link_tokens", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn dev_login_is_disabled_when_the_email_is_unset(app: Application) -> laravel::Result<()> {
+    let mail_fake = mail::fake();
+
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/login");
+
+    mail_fake.assert_sent_times::<MagicLink>(1);
+    app.assert_database_count("users", 0).await;
+    app.assert_database_count("magic_link_tokens", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_blank_dev_login_email)]
+async fn dev_login_is_disabled_when_the_email_is_blank(app: Application) -> laravel::Result<()> {
+    let mail_fake = mail::fake();
+
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/login");
+
+    mail_fake.assert_sent_times::<MagicLink>(1);
+    app.assert_database_count("users", 0).await;
+    app.assert_database_count("magic_link_tokens", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login)]
+async fn dev_login_leaves_other_emails_on_the_magic_link_flow(app: Application) -> laravel::Result<()> {
+    let mail_fake = mail::fake();
+
+    app.post("/login")
+        .form([("email", "other@example.com")])
+        .await
+        .assert_redirect_to("/login");
+
+    mail_fake.assert_sent_times::<MagicLink>(1);
+    app.assert_database_count("users", 0).await;
+    app.assert_database_count("magic_link_tokens", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login)]
+async fn dev_login_never_takes_over_a_slug_owned_by_another_user(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    create!(Page {
+        slug: "default",
+        content: PageDocument::default(),
+        owner_id: Some(owner.id as i64),
+    })
+    .await?;
+
+    let response = app.post("/login").form([("email", "dev@example.com")]).await;
+    response.assert_redirect_to("/onboarding/slug").assert_authenticated();
+
+    let user = User::first_where(User::email.eq("dev@example.com"))
+        .await?
+        .expect("the dev user was created");
+    response.assert_authenticated_as(&user);
+
+    let page = Page::first_where(Page::slug.eq("default"))
+        .await?
+        .expect("the page still exists");
+    assert_eq!(page.owner_id, Some(owner.id as i64));
+    app.assert_database_count("pages", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login)]
+async fn dev_login_falls_back_for_an_ownerless_seed_page(app: Application) -> laravel::Result<()> {
+    create!(Page {
+        slug: "default",
+        content: PageDocument::default(),
+    })
+    .await?;
+
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated();
+
+    let page = Page::first_where(Page::slug.eq("default"))
+        .await?
+        .expect("the page still exists");
+    assert!(page.owner_id.is_none());
+    app.assert_database_count("pages", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login)]
+async fn dev_login_falls_back_to_the_existing_page_when_the_slug_is_taken(app: Application) -> laravel::Result<()> {
+    let other = User::factory().create().await?;
+    create!(Page {
+        slug: "default",
+        content: PageDocument::default(),
+        owner_id: Some(other.id as i64),
+    })
+    .await?;
+    create!(User {
+        name: "Dev",
+        email: "dev@example.com",
+        email_verified_at: laravel::now(),
+        password: "password",
+    })
+    .await?;
+    let dev = User::first_where(User::email.eq("dev@example.com"))
+        .await?
+        .expect("the dev user exists");
+    create!(Page {
+        slug: "mine",
+        content: PageDocument::default(),
+        owner_id: Some(dev.id as i64),
+    })
+    .await?;
+
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/mine")
+        .assert_authenticated_as(&dev);
+
+    app.assert_database_count("pages", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login_and_blank_slug)]
+async fn dev_login_blank_slug_falls_back_to_default(app: Application) -> laravel::Result<()> {
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/default")
+        .assert_authenticated();
+
+    app.assert_database_has("pages", json!({ "slug": "default" })).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login_and_unset_slug)]
+async fn dev_login_unset_slug_falls_back_to_default(app: Application) -> laravel::Result<()> {
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/default")
+        .assert_authenticated();
+
+    app.assert_database_has("pages", json!({ "slug": "default" })).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_dev_login_and_invalid_slug)]
+async fn dev_login_invalid_slug_falls_back_to_default(app: Application) -> laravel::Result<()> {
+    app.post("/login")
+        .form([("email", "dev@example.com")])
+        .await
+        .assert_redirect_to("/default")
+        .assert_authenticated();
+
+    app.assert_database_has("pages", json!({ "slug": "default" })).await;
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn the_shared_auth_prop_exposes_the_signed_in_user(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

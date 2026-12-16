@@ -10,12 +10,16 @@ use laravel::time::ZonedDateTime;
 use laravel::validation::ValidRequest;
 use sha2::{Digest, Sha256};
 
+use crate::config::services::DevLogin;
 use crate::mail::MagicLink;
 use crate::models::{MagicLinkToken, Page, User};
+use crate::pages::document::PageDocument;
+use crate::pages::slug;
 
 const CODE_DIGITS: usize = 6;
 const CODE_MAX_ATTEMPTS: i64 = 5;
 const CODE_ERROR: &str = "This sign-in code is invalid or has expired.";
+const DEFAULT_DEV_LOGIN_SLUG: &str = "default";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -35,9 +39,15 @@ pub struct VerifyCode {
     pub code: String,
 }
 
-pub async fn store(request: ValidRequest<RequestMagicLink>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, request: ValidRequest<RequestMagicLink>) -> laravel::Result<Redirect> {
     let email = request.email.clone();
     let ip = request.request().ip();
+
+    let config = laravel::config();
+    let dev_login = config.section::<DevLogin>();
+    if dev_login.matches(&email) {
+        return dev_sign_in(&auth, &email, &dev_login.slug).await;
+    }
 
     rate_limit::attempt(&format!("magic-link:email:{email}"), Limit::per_minute(3)).await??;
     rate_limit::attempt(&format!("magic-link:ip:{ip}"), Limit::per_minute(10)).await??;
@@ -123,28 +133,59 @@ pub async fn show(Params(token): Params<String>, auth: Auth<User>) -> laravel::R
 }
 
 async fn complete_sign_in(auth: &Auth<User>, email: &str, now: ZonedDateTime) -> laravel::Result<Redirect> {
-    let user = match User::first_where(User::email.eq(email)).await? {
-        Some(user) if user.email_verified_at.is_some() => user,
+    let user = find_or_create_verified_user(email, now).await?;
+
+    auth.login(&user).await?;
+
+    post_sign_in_redirect(&user).await
+}
+
+async fn dev_sign_in(auth: &Auth<User>, email: &str, configured_slug: &str) -> laravel::Result<Redirect> {
+    let slug = slug::normalize(configured_slug).unwrap_or_else(|| DEFAULT_DEV_LOGIN_SLUG.to_owned());
+    let now = laravel::now();
+    let user = find_or_create_verified_user(email, now.clone()).await?;
+
+    auth.login(&user).await?;
+
+    match Page::first_where(Page::slug.eq(&slug)).await? {
+        Some(page) if page.owner_id == Some(user.id as i64) => Ok(Redirect::to(format!("/{}", page.slug))),
+        Some(_) => post_sign_in_redirect(&user).await,
+        None => {
+            create!(Page {
+                slug: &slug,
+                content: PageDocument::default(),
+                owner_id: Some(user.id as i64),
+                onboarded_at: Some(now),
+            })
+            .await?;
+
+            Ok(Redirect::to(format!("/{slug}")))
+        }
+    }
+}
+
+async fn find_or_create_verified_user(email: &str, now: ZonedDateTime) -> laravel::Result<User> {
+    match User::first_where(User::email.eq(email)).await? {
+        Some(user) if user.email_verified_at.is_some() => Ok(user),
         Some(mut user) => {
             update!(user {
                 email_verified_at: now.clone()
             })
             .await?;
-            user
-        }
-        None => {
-            create!(User {
-                name: "",
-                email,
-                email_verified_at: now,
-                password: random(64),
-            })
-            .await?
-        }
-    };
 
-    auth.login(&user).await?;
+            Ok(user)
+        }
+        None => Ok(create!(User {
+            name: "",
+            email,
+            email_verified_at: now,
+            password: random(64),
+        })
+        .await?),
+    }
+}
 
+async fn post_sign_in_redirect(user: &User) -> laravel::Result<Redirect> {
     if let Some(page) = Page::first_where(Page::owner_id.eq(user.id as i64)).await? {
         return Ok(Redirect::to(format!("/{}", page.slug)));
     }
