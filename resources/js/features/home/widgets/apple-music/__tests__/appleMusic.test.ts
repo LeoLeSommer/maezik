@@ -1,4 +1,5 @@
 import {
+  getAppleMusicCanvas,
   getAppleMusicEmbedUrl,
   getAppleMusicItem,
 } from "@/features/home/widgets/apple-music/appleMusic";
@@ -85,5 +86,34 @@ describe("getAppleMusicEmbedUrl", () => {
 
   it("returns an empty string without an item", () => {
     expect(getAppleMusicEmbedUrl(null, "light")).toBe("");
+  });
+});
+
+describe("getAppleMusicCanvas", () => {
+  it("renders the embed at its natural width and scales it to the card", () => {
+    expect(getAppleMusicCanvas(450)).toEqual({
+      virtualWidth: 450,
+      virtualHeight: 450,
+      scale: 1,
+    });
+    expect(getAppleMusicCanvas(280)).toEqual({
+      virtualWidth: 450,
+      virtualHeight: 450,
+      scale: 280 / 450,
+    });
+  });
+
+  it("sizes the scaled canvas to the rendered card width", () => {
+    const canvas = getAppleMusicCanvas(320);
+
+    expect(canvas.virtualWidth * canvas.scale).toBeCloseTo(320);
+  });
+
+  it("falls back to an unscaled canvas without a width", () => {
+    expect(getAppleMusicCanvas(0)).toEqual({
+      virtualWidth: 450,
+      virtualHeight: 450,
+      scale: 1,
+    });
   });
 });

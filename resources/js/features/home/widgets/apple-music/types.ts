@@ -6,6 +6,12 @@ export type AppleMusicItem = {
   country: string;
 };
 
+export type AppleMusicCanvas = {
+  virtualWidth: number;
+  virtualHeight: number;
+  scale: number;
+};
+
 export type AppleMusicWidgetData = {
   type: "apple_music";
   url: string;

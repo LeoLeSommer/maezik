@@ -1,7 +1,7 @@
 import type { AppleMusicWidgetData } from "@/features/home/widgets/apple-music/types";
 import type { WidgetModel } from "@/features/home/widgets/definition";
 
-const APPLE_MUSIC_CARD_SIZES = ["4x2", "4x4"] as const;
+const APPLE_MUSIC_CARD_SIZES = ["4x4"] as const;
 
 export const appleMusicModel: WidgetModel<AppleMusicWidgetData> = {
   type: "apple_music",

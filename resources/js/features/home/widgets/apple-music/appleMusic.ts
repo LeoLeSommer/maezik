@@ -1,7 +1,11 @@
 import type {
+  AppleMusicCanvas,
   AppleMusicItem,
   AppleMusicItemType,
 } from "@/features/home/widgets/apple-music/types";
+
+const EMBED_WIDTH = 450;
+const EMBED_HEIGHT = 450;
 
 const ITEM_ID_PATTERN = /^\d+$/;
 const PLAYLIST_ID_PATTERN = /^pl\.[A-Za-z0-9._-]+$/;
@@ -97,6 +101,22 @@ export function getAppleMusicEmbedUrl(
   }
 
   return `https://embed.music.apple.com/${item.country}/${item.type}/${item.id}?theme=${mode}`;
+}
+
+export function getAppleMusicCanvas(width: number): AppleMusicCanvas {
+  if (width <= 0) {
+    return {
+      virtualWidth: EMBED_WIDTH,
+      virtualHeight: EMBED_HEIGHT,
+      scale: 1,
+    };
+  }
+
+  return {
+    virtualWidth: EMBED_WIDTH,
+    virtualHeight: EMBED_HEIGHT,
+    scale: width / EMBED_WIDTH,
+  };
 }
 
 function isAppleMusicItemType(value: string): value is AppleMusicItemType {

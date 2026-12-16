@@ -80,7 +80,7 @@ describe("widget model sizes and widths", () => {
   });
 
   it("restricts Apple Music widgets to their allowed sizes", () => {
-    expect(appleMusicModel.sizes).toEqual(["4x2", "4x4"]);
+    expect(appleMusicModel.sizes).toEqual(["4x4"]);
     expect(appleMusicModel.toolbarWidth).toBe(208);
     expect(appleMusicModel.defaultSize).toBe("4x4");
   });

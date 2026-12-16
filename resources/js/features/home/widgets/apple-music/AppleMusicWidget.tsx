@@ -14,6 +14,7 @@ export type AppleMusicWidgetProps = WidgetBodyProps<AppleMusicWidgetData>;
 export default function AppleMusicWidget({
   widget,
   editing,
+  contentWidth,
 }: AppleMusicWidgetProps) {
   const { t } = useTranslation();
   const item = getAppleMusicItem(widget.url);
@@ -48,7 +49,11 @@ export default function AppleMusicWidget({
     <div
       className={`flex-1 overflow-hidden ${editing ? "pointer-events-none" : ""}`}
     >
-      <AppleMusicEmbed item={item} key={`${item.type}-${item.id}`} />
+      <AppleMusicEmbed
+        item={item}
+        key={`${item.type}-${item.id}`}
+        width={contentWidth}
+      />
     </div>
   );
 }
