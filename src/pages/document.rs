@@ -153,37 +153,35 @@ fn registry() -> &'static ThemeRegistry {
     })
 }
 
-const SEED_TEXTS: [(&str, &str); 8] = [
-    ("card-1", "Bienvenue"),
-    ("card-2", "Une idée par jour"),
-    ("card-3", "Focus"),
-    ("card-4", "Le texte s'adapte à l'espace disponible"),
-    ("card-5", "2026"),
-    ("card-6", "Maezik"),
-    ("card-7", "Notes"),
-    ("card-8", "À faire"),
+const SEED_MOBILE: [(&str, &str, i32, i32); 9] = [
+    ("card-9", "2x4", 0, 0),
+    ("card-1", "2x2", 2, 0),
+    ("card-12", "1x1", 2, 2),
+    ("card-13", "1x1", 3, 2),
+    ("card-14", "1x1", 2, 3),
+    ("card-15", "1x1", 3, 3),
+    ("card-11", "4x2", 0, 4),
+    ("card-10", "4x2", 0, 6),
+    ("card-16", "4x4", 0, 8),
 ];
 
-const SEED_MOBILE: [(&str, &str, i32, i32); 8] = [
+const SEED_DESKTOP: [(&str, &str, i32, i32); 9] = [
     ("card-1", "2x2", 0, 0),
-    ("card-2", "2x4", 2, 0),
-    ("card-3", "2x2", 0, 2),
-    ("card-4", "4x2", 0, 4),
-    ("card-5", "2x2", 0, 6),
-    ("card-6", "4x4", 0, 8),
-    ("card-7", "2x2", 2, 6),
-    ("card-8", "2x2", 0, 12),
+    ("card-9", "2x4", 2, 0),
+    ("card-11", "4x2", 4, 0),
+    ("card-12", "1x1", 0, 2),
+    ("card-13", "1x1", 1, 2),
+    ("card-14", "1x1", 0, 3),
+    ("card-15", "1x1", 1, 3),
+    ("card-10", "4x2", 0, 4),
+    ("card-16", "4x4", 4, 2),
 ];
 
-const SEED_DESKTOP: [(&str, &str, i32, i32); 8] = [
-    ("card-1", "2x2", 0, 0),
-    ("card-2", "2x4", 2, 0),
-    ("card-3", "2x2", 4, 0),
-    ("card-4", "4x2", 4, 2),
-    ("card-5", "2x2", 6, 0),
-    ("card-6", "4x4", 0, 4),
-    ("card-7", "2x2", 0, 2),
-    ("card-8", "2x2", 4, 4),
+const SEED_LINKS: [(&str, &str, &str); 4] = [
+    ("card-12", "https://www.instagram.com/", ""),
+    ("card-13", "https://www.tiktok.com/fr/", ""),
+    ("card-14", "https://www.facebook.com/", ""),
+    ("card-15", "https://www.linkedin.com/feed/", ""),
 ];
 
 impl Default for PageDocument {
@@ -191,16 +189,53 @@ impl Default for PageDocument {
         let registry = registry();
         let mut widgets = BTreeMap::new();
 
-        for (id, text) in SEED_TEXTS {
-            widgets.insert(id.to_owned(), Widget::Text { text: text.to_owned() });
+        widgets.insert(
+            "card-1".to_owned(),
+            Widget::Text {
+                text: "Exprimez votre vibe !".to_owned(),
+            },
+        );
+        widgets.insert(
+            "card-9".to_owned(),
+            Widget::Image {
+                uri: "/examples/image.png".to_owned(),
+                scale: 1.0,
+                offset_x: 0.0,
+                offset_y: 0.0,
+                aspect_ratio: 0.5,
+            },
+        );
+        widgets.insert(
+            "card-11".to_owned(),
+            Widget::Video {
+                uri: "/examples/video.mp4".to_owned(),
+                loop_video: true,
+            },
+        );
+        widgets.insert(
+            "card-10".to_owned(),
+            Widget::Link {
+                url: "https://fr.pinterest.com/".to_owned(),
+                label: "Partagez vos réseaux".to_owned(),
+                image: None,
+            },
+        );
+
+        for (id, url, label) in SEED_LINKS {
+            widgets.insert(
+                id.to_owned(),
+                Widget::Link {
+                    url: url.to_owned(),
+                    label: label.to_owned(),
+                    image: None,
+                },
+            );
         }
 
         widgets.insert(
-            "card-3".to_owned(),
-            Widget::Link {
-                url: "https://docs.expo.dev".to_owned(),
-                label: "Documentation".to_owned(),
-                image: None,
+            "card-16".to_owned(),
+            Widget::Spotify {
+                url: "https://open.spotify.com/intl-fr/playlist/37i9dQZF1DWVuV87wUBNwc".to_owned(),
             },
         );
 
@@ -504,9 +539,15 @@ fn validate_uri(value: &str, allow_empty: bool, label: &str, errors: &mut Vec<St
         return;
     }
 
-    if !is_media_uri(value) && !is_http_url(value) {
-        errors.push(format!("{label}: must be a media: or http(s) URI"));
+    if !is_media_uri(value) && !is_http_url(value) && !is_public_path(value) {
+        errors.push(format!("{label}: must be a media:, http(s) or /path URI"));
     }
+}
+
+fn is_public_path(value: &str) -> bool {
+    value
+        .strip_prefix('/')
+        .is_some_and(|path| !path.is_empty() && !path.contains("..") && !path.contains("//"))
 }
 
 fn is_media_uri(value: &str) -> bool {
