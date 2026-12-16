@@ -3,7 +3,7 @@ use laravel::head::{Head, OgType, TwitterCard};
 use laravel::mail::MailerDefinition;
 use laravel::{Application, inertia, model};
 
-use crate::config::services::Brevo;
+use crate::config::services::{Brevo, Proxy};
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::mailers::brevo::BrevoTransport;
 use crate::models::User;
@@ -32,7 +32,13 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            let trusted_proxies = &config.section::<Proxy>().trusted;
+            if !trusted_proxies.is_empty()
+                && let Err(error) = middleware.try_trust_proxies(trusted_proxies)
+            {
+                tracing::warn!("ignoring TRUSTED_PROXIES: {error}");
+            }
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
