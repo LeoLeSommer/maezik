@@ -19,7 +19,7 @@ import ThemeProvider from "@/shared/components/theme/ThemeProvider";
 import PageDocumentProvider from "@/shared/page/PageDocumentProvider";
 import type { PageDocument } from "@/shared/page/types";
 import { hexToHue } from "@/themes/themeColor";
-import { DEFAULT_TINTS, getTint } from "@/themes/themeTokens";
+import { DEFAULT_TINTS, deriveHueTint, getTint } from "@/themes/themeTokens";
 
 const pageDocument: PageDocument = {
   profile: { name: "Taylor", description: "" },
@@ -107,6 +107,10 @@ describe("SettingsPanel", () => {
     const presetHue = hexToHue(getTint(DEFAULT_TINTS.basic).light);
 
     expect(markup).toContain('type="range"');
+    expect(markup).toContain('class="hue-slider min-w-0 flex-1"');
+    expect(markup).toContain(
+      `--hue-color:${deriveHueTint(presetHue, "light")}`,
+    );
     expect(markup).toContain('min="0"');
     expect(markup).toContain('max="359"');
     expect(markup).toContain('step="1"');

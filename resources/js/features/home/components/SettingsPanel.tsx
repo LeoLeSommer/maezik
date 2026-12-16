@@ -13,7 +13,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import WallpaperPicker from "@/features/home/components/WallpaperPicker";
@@ -28,7 +28,13 @@ import useAuth from "@/shared/hooks/useAuth";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 import { hexToHue } from "@/themes/themeColor";
-import { getTint, THEMES, TINTS, type TintId } from "@/themes/themeTokens";
+import {
+  deriveHueTint,
+  getTint,
+  THEMES,
+  TINTS,
+  type TintId,
+} from "@/themes/themeTokens";
 import { preloadThemeUis } from "@/themes/themeUi";
 
 export const SETTINGS_PANEL_WIDTH = 360;
@@ -56,6 +62,7 @@ export default function SettingsPanel({
     hue,
     tintHues,
     preferredMode,
+    mode,
     setThemeId,
     setMode,
     setTint,
@@ -272,23 +279,28 @@ export default function SettingsPanel({
                       ))}
                     </div>
 
-                    <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-3">
                       <input
                         aria-label={t("theme.tintHueLabel")}
                         aria-valuetext={t("theme.tintHueValue", {
                           value: sliderHue,
                         })}
-                        className="w-full accent-[var(--primary)]"
+                        className="hue-slider min-w-0 flex-1"
                         max={359}
                         min={0}
                         onChange={(event) =>
                           setTintHue(Number(event.target.value))
                         }
                         step={1}
+                        style={
+                          {
+                            "--hue-color": deriveHueTint(sliderHue, mode),
+                          } as CSSProperties
+                        }
                         type="range"
                         value={sliderHue}
                       />
-                      <span className="text-xs text-muted-foreground">
+                      <span className="w-10 shrink-0 text-right text-xs font-medium tabular-nums text-muted-foreground">
                         {t("theme.tintHueValue", { value: sliderHue })}
                       </span>
                     </div>
