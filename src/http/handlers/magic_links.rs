@@ -6,11 +6,16 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::str::random;
+use laravel::time::ZonedDateTime;
 use laravel::validation::ValidRequest;
 use sha2::{Digest, Sha256};
 
 use crate::mail::MagicLink;
 use crate::models::{MagicLinkToken, Page, User};
+
+const CODE_DIGITS: usize = 6;
+const CODE_MAX_ATTEMPTS: i64 = 5;
+const CODE_ERROR: &str = "This sign-in code is invalid or has expired.";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -20,6 +25,16 @@ pub struct RequestMagicLink {
     pub email: String,
 }
 
+#[laravel::input]
+#[validate(anyone)]
+pub struct VerifyCode {
+    #[transform(lowercase)]
+    #[validate(required, email)]
+    pub email: String,
+    #[validate(required, digits(6))]
+    pub code: String,
+}
+
 pub async fn store(request: ValidRequest<RequestMagicLink>) -> laravel::Result<Redirect> {
     let email = request.email.clone();
     let ip = request.request().ip();
@@ -27,23 +42,71 @@ pub async fn store(request: ValidRequest<RequestMagicLink>) -> laravel::Result<R
     rate_limit::attempt(&format!("magic-link:email:{email}"), Limit::per_minute(3)).await??;
     rate_limit::attempt(&format!("magic-link:ip:{ip}"), Limit::per_minute(10)).await??;
 
+    let now = laravel::now();
+
+    let pending = MagicLinkToken::query()
+        .filter(MagicLinkToken::email.eq(&email))
+        .filter(MagicLinkToken::used_at.is_null());
+    update!(pending { used_at: now.clone() }).await?;
+
     let token = random(64);
     let token_hash = hash_token(&token);
+    let code = generate_code();
+    let code_salt = random(16);
+    let code_hash = hash_code(&code_salt, &code);
 
     create!(MagicLinkToken {
         email: &email,
         token_hash: &token_hash,
-        expires_at: laravel::now().plus(15.minutes()),
+        code_hash,
+        code_salt,
+        expires_at: now.plus(15.minutes()),
     })
     .await?;
 
     let url = format!("{}/auth/magic-link/{token}", laravel::config().app.url);
-    mail::to(&email).send(MagicLink { url }).await?;
+    mail::to(&email).send(MagicLink { code, url }).await?;
 
     inertia::flash("sent", true)?;
     inertia::flash("email", &email)?;
 
     Ok(Redirect::to("/login"))
+}
+
+pub async fn verify(auth: Auth<User>, request: ValidRequest<VerifyCode>) -> laravel::Result<Redirect> {
+    let email = request.email.clone();
+    let code = request.code.clone();
+
+    let pending = MagicLinkToken::query()
+        .filter(MagicLinkToken::email.eq(&email))
+        .filter(MagicLinkToken::used_at.is_null())
+        .filter(MagicLinkToken::expires_at.gt(laravel::now()))
+        .order_by(MagicLinkToken::id.desc())
+        .first()
+        .await?;
+
+    let Some(mut token) = pending else {
+        return reject_code(&email).await;
+    };
+
+    let matches = token.attempts < CODE_MAX_ATTEMPTS
+        && match (token.code_hash.as_deref(), token.code_salt.as_deref()) {
+            (Some(hash), Some(salt)) => constant_time_eq(hash, &hash_code(salt, &code)),
+            _ => false,
+        };
+
+    if !matches {
+        if token.code_hash.is_some() && token.attempts < CODE_MAX_ATTEMPTS {
+            update!(token { attempts += 1 }).await?;
+        }
+
+        return reject_code(&email).await;
+    }
+
+    let now = laravel::now();
+    update!(token { used_at: now.clone() }).await?;
+
+    complete_sign_in(&auth, &email, now).await
 }
 
 pub async fn show(Params(token): Params<String>, auth: Auth<User>) -> laravel::Result<Redirect> {
@@ -56,7 +119,11 @@ pub async fn show(Params(token): Params<String>, auth: Auth<User>) -> laravel::R
     let now = laravel::now();
     update!(token { used_at: now.clone() }).await?;
 
-    let user = match User::first_where(User::email.eq(&token.email)).await? {
+    complete_sign_in(&auth, &token.email, now).await
+}
+
+async fn complete_sign_in(auth: &Auth<User>, email: &str, now: ZonedDateTime) -> laravel::Result<Redirect> {
+    let user = match User::first_where(User::email.eq(email)).await? {
         Some(user) if user.email_verified_at.is_some() => user,
         Some(mut user) => {
             update!(user {
@@ -68,7 +135,7 @@ pub async fn show(Params(token): Params<String>, auth: Auth<User>) -> laravel::R
         None => {
             create!(User {
                 name: "",
-                email: &token.email,
+                email,
                 email_verified_at: now,
                 password: random(64),
             })
@@ -85,6 +152,14 @@ pub async fn show(Params(token): Params<String>, auth: Auth<User>) -> laravel::R
     Ok(Redirect::to("/onboarding/slug"))
 }
 
+async fn reject_code(email: &str) -> laravel::Result<Redirect> {
+    inertia::flash("sent", true)?;
+    inertia::flash("email", email)?;
+    inertia::flash("error", CODE_ERROR)?;
+
+    Ok(Redirect::to("/login"))
+}
+
 async fn find_valid_token(raw_token: &str) -> laravel::Result<Option<MagicLinkToken>> {
     MagicLinkToken::query()
         .filter(MagicLinkToken::token_hash.eq(hash_token(raw_token)))
@@ -94,6 +169,35 @@ async fn find_valid_token(raw_token: &str) -> laravel::Result<Option<MagicLinkTo
         .await
 }
 
+fn generate_code() -> String {
+    // `random` draws uniform characters from the OS CSPRNG; keeping only digits is a
+    // rejection sample, so every 6-digit string (leading zeros included) is equally likely.
+    let mut digits = String::with_capacity(CODE_DIGITS);
+    while digits.len() < CODE_DIGITS {
+        digits.extend(
+            random(64)
+                .chars()
+                .filter(char::is_ascii_digit)
+                .take(CODE_DIGITS - digits.len()),
+        );
+    }
+    digits
+}
+
 fn hash_token(raw_token: &str) -> String {
     hex::encode(Sha256::digest(raw_token))
+}
+
+fn hash_code(salt: &str, code: &str) -> String {
+    hex::encode(Sha256::digest(format!("{salt}:{code}")))
+}
+
+fn constant_time_eq(left: &str, right: &str) -> bool {
+    let left = left.as_bytes();
+    let right = right.as_bytes();
+    if left.len() != right.len() {
+        return false;
+    }
+
+    left.iter().zip(right).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
 }

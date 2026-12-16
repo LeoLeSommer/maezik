@@ -4,10 +4,20 @@
 {% block content %}
     <h1>Sign in to Maezik</h1>
     <p>
-        Click the button below to sign in. This link expires in 15 minutes and can only be
+        Enter this 6-digit code in the app to sign in. It expires in 15 minutes and can only be
         used once.
     </p>
-    {{ mail.button("Sign in", url) }}
+
+    {% call mail.panel() %}
+        <strong>Your sign-in code: {{ code }}</strong>
+    {% endcall %}
+
+    <h1>Or use the sign-in link</h1>
+    <p>
+        As a fallback, you can click the button below to sign in. This link expires in 15 minutes
+        and can only be used once.
+    </p>
+    {{ mail.button("Sign in with a link", url) }}
 {% endblock %}
 
 {% block subcopy %}

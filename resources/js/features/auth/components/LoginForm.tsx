@@ -1,12 +1,17 @@
 "use client";
 
+import { OTPField } from "@base-ui/react/otp-field";
 import { router, useForm, usePage } from "@inertiajs/react";
 import { cn } from "cn";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getLoginNotice } from "@/features/auth/helpers/login";
+import {
+  completeCodeSubmission,
+  getLoginNotice,
+  LOGIN_CODE_LENGTH,
+} from "@/features/auth/helpers/login";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -17,12 +22,17 @@ import AuthShell from "./AuthShell";
 
 const STEP_FADE_MS = 240;
 const RESENT_RESET_MS = 3000;
+const CODE_SLOTS = Array.from(
+  { length: LOGIN_CODE_LENGTH },
+  (_, index) => index,
+);
 
 export default function LoginForm() {
   const { t } = useTranslation();
   const page = usePage();
   const reducedMotion = useReducedMotion();
   const { data, setData, post, processing, errors } = useForm({ email: "" });
+  const codeForm = useForm({ code: "" });
   const {
     sent,
     error,
@@ -71,6 +81,9 @@ export default function LoginForm() {
   }, [resent]);
 
   const email = sentEmail ?? data.email;
+  const code = codeForm.data.code;
+  const codeError = error ?? codeForm.errors.code ?? null;
+  const visibleCodeError = code === "" ? codeError : null;
 
   const resend = () => {
     if (!email || resending) {
@@ -91,6 +104,27 @@ export default function LoginForm() {
     );
   };
 
+  const submitCode = (value: string) => {
+    const payload = completeCodeSubmission(value, email);
+    if (!payload || codeForm.processing) {
+      return;
+    }
+
+    codeForm.transform(() => payload);
+    codeForm.post("/login/code", {
+      preserveState: true,
+      preserveScroll: true,
+      onSuccess: (responsePage) => {
+        const flash = responsePage.flash as Record<string, unknown> | undefined;
+        const flashError =
+          typeof flash?.error === "string" && flash.error.trim() !== "";
+        if (flashError || Object.keys(responsePage.props.errors).length > 0) {
+          codeForm.setData("code", "");
+        }
+      },
+    });
+  };
+
   if (sent && step === "sent") {
     return (
       <AuthShell
@@ -100,7 +134,46 @@ export default function LoginForm() {
         key="sent"
         title={t("login.sentTitle")}
       >
-        <div className="auth-field flex flex-col">
+        <form
+          className="auth-field flex flex-col gap-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitCode(code);
+          }}
+        >
+          {visibleCodeError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{visibleCodeError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          <div className="flex flex-col gap-2 text-left">
+            <Label
+              className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase"
+              htmlFor="sign-in-code"
+            >
+              {t("login.codeLabel")}
+            </Label>
+            <OTPField.Root
+              autoComplete="one-time-code"
+              className="flex items-center justify-between gap-2"
+              disabled={codeForm.processing}
+              id="sign-in-code"
+              length={LOGIN_CODE_LENGTH}
+              onValueChange={(value) => codeForm.setData("code", value)}
+              onValueComplete={(value) => submitCode(value)}
+              value={code}
+            >
+              {CODE_SLOTS.map((index) => (
+                <OTPField.Input
+                  aria-invalid={visibleCodeError ? true : undefined}
+                  className="size-11 rounded-xl border border-input bg-transparent text-center text-lg font-medium text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:size-12"
+                  key={index}
+                />
+              ))}
+            </OTPField.Root>
+          </div>
+
           <Button
             className="h-11 w-full rounded-2xl text-sm"
             disabled={resending || !email}
@@ -118,7 +191,7 @@ export default function LoginForm() {
                 ? t("login.resent")
                 : t("login.resend")}
           </Button>
-        </div>
+        </form>
       </AuthShell>
     );
   }

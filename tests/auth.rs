@@ -4,6 +4,7 @@ use app::pages::document::PageDocument;
 use laravel::mail;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use sha2::{Digest, Sha256};
 
 fn link_path(url: &str) -> String {
     url[url.find("/auth/magic-link/").expect("the mail contains a magic link")..].to_owned()
@@ -20,6 +21,35 @@ async fn request_link(app: &Application, email: &str) -> String {
     let url = mail_fake.sent::<MagicLink>()[0].mailable().url.clone();
 
     link_path(&url)
+}
+
+async fn request_code(app: &Application, email: &str) -> String {
+    let mail_fake = mail::fake();
+
+    app.post("/login")
+        .form([("email", email)])
+        .await
+        .assert_redirect_to("/login");
+
+    mail_fake.sent::<MagicLink>()[0].mailable().code.clone()
+}
+
+async fn assert_code_rejected(app: &Application, email: &str, code: &str) {
+    let response = app
+        .post("/login/code")
+        .from("/login")
+        .form([("email", email), ("code", code)])
+        .await;
+    response.assert_redirect_to("/login").assert_guest();
+
+    app.get("/login")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Login")
+        .flash("sent", true)
+        .flash("email", email)
+        .flash("error", "This sign-in code is invalid or has expired.");
 }
 
 #[laravel::test]
@@ -53,9 +83,31 @@ async fn requesting_a_magic_link_emails_a_sign_in_link(app: Application) -> lara
     assert!(token.used_at.is_none());
     assert_eq!(token.token_hash.len(), 64);
     assert!(token.token_hash.chars().all(|c| c.is_ascii_hexdigit()));
+    assert_eq!(token.attempts, 0);
 
-    let url = mail_fake.sent::<MagicLink>()[0].mailable().url.clone();
+    let sent = &mail_fake.sent::<MagicLink>()[0];
+    let code = sent.mailable().code.clone();
+    let url = sent.mailable().url.clone();
+
+    assert_eq!(code.len(), 6);
+    assert!(code.bytes().all(|b| b.is_ascii_digit()));
+
+    let html = sent.html().expect("the email has an HTML body");
+    assert!(html.contains(&code));
+    assert!(html.contains("/auth/magic-link/"));
+    let text = sent.text().expect("the email has a plain-text body");
+    assert!(text.contains(&code));
+    assert!(text.contains(&url));
+
+    let code_hash = token.code_hash.expect("the code hash is stored");
+    let code_salt = token.code_salt.expect("the code salt is stored");
+    assert_eq!(code_hash.len(), 64);
+    assert!(code_hash.chars().all(|c| c.is_ascii_hexdigit()));
+    assert_ne!(code_hash, code);
+    assert_ne!(code_salt, code);
+    assert!(!token.token_hash.contains(&code));
     assert!(!url.ends_with(&token.token_hash));
+    assert!(!html.contains(&token.token_hash));
 
     Ok(())
 }
@@ -141,6 +193,224 @@ async fn a_magic_link_works_only_once(app: Application) -> laravel::Result<()> {
         .flash("error", "This sign-in link is invalid or has expired.");
 
     Ok(())
+}
+
+#[laravel::test]
+async fn a_valid_code_signs_in_an_existing_account_on_its_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    create!(Page {
+        slug: "mine",
+        content: PageDocument::default(),
+        owner_id: Some(user.id as i64),
+    })
+    .await?;
+
+    let code = request_code(&app, &user.email).await;
+
+    app.post("/login/code")
+        .from("/login")
+        .form([("email", user.email.as_str()), ("code", code.as_str())])
+        .await
+        .assert_redirect_to("/mine")
+        .assert_authenticated_as(&user);
+
+    app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_valid_code_creates_the_user_and_onboards_them(app: Application) -> laravel::Result<()> {
+    let code = request_code(&app, "new@example.com").await;
+
+    let response = app
+        .post("/login/code")
+        .from("/login")
+        .form([("email", "new@example.com"), ("code", code.as_str())])
+        .await;
+    response.assert_redirect_to("/onboarding/slug").assert_authenticated();
+
+    let user = User::first_where(User::email.eq("new@example.com"))
+        .await?
+        .expect("the user was created");
+    assert!(user.email_verified_at.is_some());
+    assert_eq!(user.name, "");
+    app.assert_database_count("users", 1).await;
+
+    app.get("/onboarding/slug")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Slug")
+        .equals("auth.user.id", json!(user.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_code_with_leading_zeros_signs_in(app: Application) -> laravel::Result<()> {
+    let code = "000123";
+    let salt = "salt-for-leading-zeros";
+    let code_hash = hex::encode(Sha256::digest(format!("{salt}:{code}")));
+    let token_hash = hex::encode(Sha256::digest("leading-zeros-token"));
+
+    create!(MagicLinkToken {
+        email: "zeros@example.com",
+        token_hash,
+        code_hash: Some(code_hash),
+        code_salt: Some(salt.to_owned()),
+        expires_at: laravel::now().plus(15.minutes()),
+    })
+    .await?;
+
+    app.post("/login/code")
+        .from("/login")
+        .form([("email", "zeros@example.com"), ("code", code)])
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated();
+
+    app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_code_must_be_six_digits(app: Application) {
+    app.post("/login/code")
+        .from("/login")
+        .form([("email", "short@example.com"), ("code", "12345")])
+        .await
+        .assert_redirect_back_with_errors(&["code"]);
+
+    app.assert_database_count("users", 0).await;
+}
+
+#[laravel::test]
+async fn five_wrong_codes_invalidate_the_code(app: Application) -> laravel::Result<()> {
+    let code = request_code(&app, "wrong@example.com").await;
+    let wrong = if code == "000000" { "000001" } else { "000000" };
+
+    for _ in 0..5 {
+        assert_code_rejected(&app, "wrong@example.com", wrong).await;
+    }
+
+    let token = MagicLinkToken::first_where(MagicLinkToken::email.eq("wrong@example.com"))
+        .await?
+        .expect("the token was stored");
+    assert_eq!(token.attempts, 5);
+    assert!(token.used_at.is_none());
+
+    assert_code_rejected(&app, "wrong@example.com", &code).await;
+    app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_expired_code_is_rejected(app: Application) -> laravel::Result<()> {
+    let code = request_code(&app, "late-code@example.com").await;
+
+    app.travel(16.minutes());
+
+    assert_code_rejected(&app, "late-code@example.com", &code).await;
+    app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_login_request_invalidates_previous_codes_and_links(app: Application) -> laravel::Result<()> {
+    let mail_fake = mail::fake();
+
+    app.post("/login")
+        .form([("email", "again@example.com")])
+        .await
+        .assert_redirect_to("/login");
+    let first = mail_fake.sent::<MagicLink>()[0].clone();
+    let first_code = first.mailable().code.clone();
+    let first_path = link_path(&first.mailable().url);
+
+    app.post("/login")
+        .form([("email", "again@example.com")])
+        .await
+        .assert_redirect_to("/login");
+    let second_code = mail_fake.sent::<MagicLink>()[1].mailable().code.clone();
+
+    assert_code_rejected(&app, "again@example.com", &first_code).await;
+    app.get(&first_path).await.assert_redirect_to("/login");
+
+    app.post("/login/code")
+        .from("/login")
+        .form([("email", "again@example.com"), ("code", second_code.as_str())])
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated();
+
+    app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn using_the_code_consumes_the_link_and_vice_versa(app: Application) -> laravel::Result<()> {
+    let mail_fake = mail::fake();
+
+    app.post("/login")
+        .form([("email", "pair@example.com")])
+        .await
+        .assert_redirect_to("/login");
+    let sent = mail_fake.sent::<MagicLink>()[0].clone();
+    let code = sent.mailable().code.clone();
+    let path = link_path(&sent.mailable().url);
+
+    app.post("/login/code")
+        .from("/login")
+        .form([("email", "pair@example.com"), ("code", code.as_str())])
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated();
+
+    let link_replay = app.get(&path).await;
+    link_replay.assert_redirect_to("/login").assert_guest();
+    app.get("/login")
+        .with_cookies_from(&link_replay)
+        .await
+        .assert_inertia()
+        .component("Login")
+        .flash("error", "This sign-in link is invalid or has expired.");
+
+    app.post("/login")
+        .form([("email", "pair@example.com")])
+        .await
+        .assert_redirect_to("/login");
+    let second = mail_fake.sent::<MagicLink>()[1].clone();
+    let second_code = second.mailable().code.clone();
+    let second_path = link_path(&second.mailable().url);
+
+    app.get(&second_path)
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated();
+
+    assert_code_rejected(&app, "pair@example.com", &second_code).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn code_verifications_are_rate_limited_per_ip(app: Application) {
+    for _ in 0..30 {
+        app.post("/login/code")
+            .form([("email", "throttle@example.com"), ("code", "000000")])
+            .await
+            .assert_redirect_to("/login");
+    }
+
+    app.post("/login/code")
+        .form([("email", "throttle@example.com"), ("code", "000000")])
+        .await
+        .assert_status(429);
 }
 
 #[laravel::test]

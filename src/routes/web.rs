@@ -8,6 +8,9 @@ pub fn routes(route: &mut Router) {
     route.get("/login", sessions::create);
     route.post("/login", magic_links::store);
     route
+        .post("/login/code", magic_links::verify)
+        .middleware(Throttle::per_minute(30));
+    route
         .get("/auth/magic-link/{token}", magic_links::show)
         .middleware(Throttle::per_minute(30));
     route.post("/logout", sessions::destroy);

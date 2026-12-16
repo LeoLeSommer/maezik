@@ -222,11 +222,12 @@
     "emailLabel": "Email address",
     "emailPlaceholder": "you@example.com",
     "submit": "Continue",
-    "sentTitle": "Check your mailbox",
-    "sentMessage": "If an account matches this address, a sign-in link was just sent. It expires in 15 minutes.",
-    "resend": "Resend the link",
+    "sentTitle": "Enter your sign-in code",
+    "sentMessage": "We sent a 6-digit code to your email. Enter it below — it expires in 15 minutes. You can also use the sign-in link in the same email as a fallback.",
+    "codeLabel": "Sign-in code",
+    "resend": "Resend code and link",
     "resending": "Sending…",
-    "resent": "Link sent",
+    "resent": "Code and link sent",
     "back": "Back to sign in"
   },
   "slug": {
