@@ -1,0 +1,78 @@
+import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  flash: {} as Record<string, unknown>,
+}));
+
+vi.mock("@inertiajs/react", () => ({
+  Link: ({
+    children,
+    ...props
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { children?: ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
+  router: { post: vi.fn() },
+  usePage: () => ({ flash: state.flash }),
+  useForm: (initial: Record<string, string>) => ({
+    data: initial,
+    setData: vi.fn(),
+    transform: vi.fn(),
+    post: vi.fn(),
+    processing: false,
+    errors: {},
+  }),
+}));
+
+import LoginForm from "@/features/auth/components/LoginForm";
+import I18nProvider from "@/shared/components/I18nProvider";
+
+function render(locale: "en" | "fr" = "en") {
+  return renderToStaticMarkup(
+    <I18nProvider locale={locale}>
+      <LoginForm />
+    </I18nProvider>,
+  );
+}
+
+describe("LoginForm code entry step", () => {
+  it("shows six code boxes after the email was sent", () => {
+    state.flash = { sent: true, email: "you@example.com" };
+
+    const markup = render();
+
+    expect(markup).toContain("Enter your sign-in code");
+    expect(markup).toContain("Sign-in code");
+    expect(markup).toContain('for="sign-in-code"');
+    expect(markup.match(/id="sign-in-code(?:-\d+)?"/g)).toHaveLength(6);
+    expect(markup).toContain('id="sign-in-code-6"');
+    expect(markup).toContain("Resend code and link");
+    expect(markup).not.toContain('role="alert"');
+  });
+
+  it("shows the code error on the same step", () => {
+    state.flash = {
+      sent: true,
+      email: "you@example.com",
+      error: "This sign-in code is invalid or has expired.",
+    };
+
+    const markup = render();
+
+    expect(markup).toContain('role="alert"');
+    expect(markup).toContain("This sign-in code is invalid or has expired.");
+    expect(markup).toContain('id="sign-in-code"');
+    expect(markup).toContain('aria-invalid="true"');
+  });
+
+  it("renders the French copy", () => {
+    state.flash = { sent: true, email: "vous@exemple.com" };
+
+    const markup = render("fr");
+
+    expect(markup).toContain("Saisissez votre code de connexion");
+    expect(markup).toContain("Code de connexion");
+    expect(markup).toContain("Renvoyer le code et le lien");
+  });
+});

@@ -20,6 +20,27 @@ fn app_without_brevo_key() -> Application {
         .create()
 }
 
+#[laravel::test]
+async fn the_sign_in_mail_leads_with_the_code_and_keeps_the_link(_app: Application) -> laravel::Result<()> {
+    let url = "https://maezik.test/auth/magic-link/token";
+    let email = mail::render(app::mail::MagicLink {
+        code: "012345".into(),
+        url: url.into(),
+    })?;
+
+    assert_eq!(email.subject(), "Your Maezik sign-in code: 012345");
+
+    let html = email.html().expect("the mail has an HTML body");
+    assert!(html.contains("012345"));
+    assert!(html.contains(url));
+
+    let text = email.text().expect("the mail has a plain-text body");
+    assert!(text.contains("012345"));
+    assert!(text.contains(url));
+
+    Ok(())
+}
+
 #[laravel::test(app = app_with_brevo)]
 async fn brevo_sends_the_email_through_its_api(_app: Application) -> laravel::Result<()> {
     let http = client::fake().with(

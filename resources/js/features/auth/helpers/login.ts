@@ -1,7 +1,14 @@
+export const LOGIN_CODE_LENGTH = 6;
+
 export type LoginNotice = {
   sent: boolean;
   error: string | null;
   email: string | null;
+};
+
+export type CodeSubmission = {
+  email: string;
+  code: string;
 };
 
 export function getLoginNotice(
@@ -17,4 +24,15 @@ export function getLoginNotice(
       : null;
 
   return { sent: flash?.sent === true, error, email };
+}
+
+export function completeCodeSubmission(
+  code: string,
+  email: string | null,
+): CodeSubmission | null {
+  if (!email || code.length !== LOGIN_CODE_LENGTH || !/^\d+$/.test(code)) {
+    return null;
+  }
+
+  return { email, code };
 }

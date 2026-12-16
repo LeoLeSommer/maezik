@@ -1,4 +1,7 @@
-import { getLoginNotice } from "@/features/auth/helpers/login";
+import {
+  completeCodeSubmission,
+  getLoginNotice,
+} from "@/features/auth/helpers/login";
 
 describe("getLoginNotice", () => {
   it("returns the form state when nothing is flashed", () => {
@@ -37,5 +40,24 @@ describe("getLoginNotice", () => {
     expect(getLoginNotice({ error: 42 }).error).toBeNull();
     expect(getLoginNotice({ email: "   " }).email).toBeNull();
     expect(getLoginNotice({ email: 42 }).email).toBeNull();
+  });
+});
+
+describe("completeCodeSubmission", () => {
+  it("submits automatically once six digits are entered", () => {
+    expect(completeCodeSubmission("012345", "you@example.com")).toEqual({
+      email: "you@example.com",
+      code: "012345",
+    });
+  });
+
+  it("waits until all six digits are present", () => {
+    expect(completeCodeSubmission("01234", "you@example.com")).toBeNull();
+    expect(completeCodeSubmission("", "you@example.com")).toBeNull();
+  });
+
+  it("rejects non-digit input and a missing email", () => {
+    expect(completeCodeSubmission("01234a", "you@example.com")).toBeNull();
+    expect(completeCodeSubmission("012345", null)).toBeNull();
   });
 });
