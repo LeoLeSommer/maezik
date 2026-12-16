@@ -215,6 +215,9 @@
     "deviceMobile": "Mobile",
     "deviceHint": "Prévisualise la version mobile dans un téléphone.",
     "mobilePreview": "Aperçu mobile",
+    "changeTheme": "Changer de thème",
+    "themeGalleryTitle": "Choisir un thème",
+    "backToSettings": "Retour aux paramètres",
     "signOut": "Se déconnecter"
   },
   "landing": {
