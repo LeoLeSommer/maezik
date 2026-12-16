@@ -1,18 +1,13 @@
 "use client";
 
-import { useCallback, useContext, useMemo } from "react";
+import { useContext, useMemo } from "react";
 
 import {
   ThemeContext,
   type ThemeContextValue,
 } from "@/shared/components/theme/ThemeProvider";
-import type {
-  ThemeTintHuePreference,
-  ThemeTintPreference,
-} from "@/themes/themeTypes";
 import {
   getTheme,
-  isTintHue,
   resolveThemeColors,
   resolveThemeMode,
   type ThemeColors,
@@ -21,6 +16,7 @@ import {
   type ThemeMode,
   type TintId,
 } from "@/themes/themeTokens";
+import { resolveThemeTint } from "@/themes/tintPreference";
 
 export type AppTheme = {
   themeId: ThemeId;
@@ -28,9 +24,9 @@ export type AppTheme = {
   mode: ThemeMode;
   preferredMode: ThemeMode;
   tintId: TintId | undefined;
-  tints: ThemeTintPreference;
+  tint: TintId | undefined;
   hue: number | undefined;
-  tintHues: ThemeTintHuePreference;
+  tintHue: number | undefined;
   colors: ThemeColors;
   wallpaper: string | null;
   setThemeId: (themeId: ThemeId) => void;
@@ -50,31 +46,22 @@ export default function useTheme(): AppTheme {
   const {
     themeId,
     mode: preferredMode,
-    tints,
-    tintHues,
+    tint,
+    tintHue,
     wallpaper,
     setThemeId,
     setMode,
-    setTintForTheme,
-    setTintHueForTheme,
+    setTint,
+    setTintHue,
     setWallpaper,
   } = context;
   const theme = getTheme(themeId);
   const mode = resolveThemeMode(themeId, preferredMode);
-  const tintId = tints[themeId];
-  const storedHue = tintHues[themeId];
-  const hue = theme.tint && isTintHue(storedHue) ? storedHue : undefined;
+  const resolvedTint = resolveThemeTint(theme, tint, tintHue);
+  const { tintId, hue } = resolvedTint;
   const colors = useMemo(
     () => resolveThemeColors(themeId, tintId, mode, hue),
     [themeId, tintId, mode, hue],
-  );
-  const setTint = useCallback(
-    (nextTintId: TintId) => setTintForTheme(themeId, nextTintId),
-    [setTintForTheme, themeId],
-  );
-  const setTintHue = useCallback(
-    (nextHue: number) => setTintHueForTheme(themeId, nextHue),
-    [setTintHueForTheme, themeId],
   );
 
   return {
@@ -83,9 +70,9 @@ export default function useTheme(): AppTheme {
     mode,
     preferredMode,
     tintId,
-    tints,
+    tint,
     hue,
-    tintHues,
+    tintHue,
     colors,
     wallpaper,
     setThemeId,

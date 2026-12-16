@@ -42,17 +42,56 @@ pub struct ProfileAvatar {
     pub aspect_ratio: Option<f64>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThemeSettings {
     pub theme_id: String,
     pub mode: String,
-    #[serde(default)]
-    pub tints: BTreeMap<String, String>,
-    #[serde(default)]
-    pub tint_hues: BTreeMap<String, i32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tint: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tint_hue: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub wallpaper: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ThemeSettingsRepr {
+    theme_id: String,
+    mode: String,
+    #[serde(default)]
+    tint: Option<String>,
+    #[serde(default)]
+    tint_hue: Option<i32>,
+    #[serde(default)]
+    tints: BTreeMap<String, String>,
+    #[serde(default)]
+    tint_hues: BTreeMap<String, i32>,
+    #[serde(default)]
+    wallpaper: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for ThemeSettings {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let repr = ThemeSettingsRepr::deserialize(deserializer)?;
+        let mut settings = ThemeSettings {
+            theme_id: repr.theme_id,
+            mode: repr.mode,
+            tint: repr.tint,
+            tint_hue: repr.tint_hue,
+            wallpaper: repr.wallpaper,
+        };
+
+        if settings.tint.is_none() && settings.tint_hue.is_none() {
+            settings.migrate_legacy_tints(&repr.tints, &repr.tint_hues);
+        }
+
+        Ok(settings)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -246,8 +285,8 @@ impl Default for PageDocument {
             theme: ThemeSettings {
                 theme_id: registry.default_theme.clone(),
                 mode: registry.default_mode.clone(),
-                tints: registry.default_tints.clone(),
-                tint_hues: BTreeMap::new(),
+                tint: None,
+                tint_hue: None,
                 wallpaper: None,
             },
             layouts: Layouts {
@@ -275,17 +314,43 @@ impl ThemeSettings {
                 "light" | "dark" => self.mode.clone(),
                 _ => registry.default_mode.clone(),
             });
-        let tint = self
-            .tints
-            .get(&theme_id)
-            .filter(|tint| registry.tints.iter().any(|id| id == *tint))
-            .cloned()
-            .or_else(|| registry.default_tints.get(&theme_id).cloned());
+        let tint = if self.tint_hue.is_some() {
+            None
+        } else {
+            self.tint
+                .as_ref()
+                .filter(|tint| registry.tints.iter().any(|id| id == *tint))
+                .cloned()
+                .or_else(|| registry.default_tints.get(&theme_id).cloned())
+        };
 
         ThemeBoot {
             id: theme_id,
             tint,
             mode,
+        }
+    }
+
+    fn migrate_legacy_tints(&mut self, tints: &BTreeMap<String, String>, tint_hues: &BTreeMap<String, i32>) {
+        if tints.is_empty() && tint_hues.is_empty() {
+            return;
+        }
+
+        let registry = registry();
+        let theme_id = self.theme_id.clone();
+        let Some(default_tint) = registry.default_tints.get(&theme_id) else {
+            return;
+        };
+
+        if let Some(hue) = tint_hues.get(&theme_id).copied().filter(|hue| (0..=359).contains(hue)) {
+            self.tint_hue = Some(hue);
+        } else if let Some(tint) = tints
+            .get(&theme_id)
+            .filter(|tint| registry.tints.iter().any(|id| id == *tint))
+        {
+            self.tint = Some(tint.clone());
+        } else {
+            self.tint = Some(default_tint.clone());
         }
     }
 }
@@ -377,35 +442,19 @@ impl ThemeSettings {
             errors.push("theme.mode: must be light or dark".to_owned());
         }
 
-        if self.tints.len() > registry.themes.len() {
-            errors.push("theme.tints: too many entries".to_owned());
+        if let Some(tint) = &self.tint
+            && !registry.tints.iter().any(|id| id == tint)
+        {
+            errors.push("theme.tint: unknown tint".to_owned());
         }
 
-        for (theme_id, tint_id) in &self.tints {
-            if !registry.themes.iter().any(|id| id == theme_id) {
-                errors.push(format!("theme.tints.{theme_id}: unknown theme"));
+        if let Some(hue) = self.tint_hue {
+            if !(0..=359).contains(&hue) {
+                errors.push("theme.tintHue: out of range".to_owned());
             }
 
-            if !registry.tints.iter().any(|id| id == tint_id) {
-                errors.push(format!("theme.tints.{theme_id}: unknown tint"));
-            }
-        }
-
-        if self.tint_hues.len() > registry.themes.len() {
-            errors.push("theme.tintHues: too many entries".to_owned());
-        }
-
-        for (theme_id, hue) in &self.tint_hues {
-            if !registry.default_tints.contains_key(theme_id) {
-                errors.push(format!("theme.tintHues.{theme_id}: unknown theme"));
-            }
-
-            if !(0..=359).contains(hue) {
-                errors.push(format!("theme.tintHues.{theme_id}: out of range"));
-            }
-
-            if self.tints.contains_key(theme_id) {
-                errors.push(format!("theme.tintHues.{theme_id}: conflicts with tint"));
+            if self.tint.is_some() {
+                errors.push("theme.tintHue: conflicts with tint".to_owned());
             }
         }
 
@@ -751,25 +800,48 @@ mod tests {
     }
 
     #[test]
-    fn tint_hues_round_trip_under_the_camel_case_key() {
+    fn tint_and_tint_hue_round_trip_under_the_camel_case_keys() {
         let mut document = PageDocument::default();
-        document.theme.tints.remove("basic");
-        document.theme.tint_hues.insert("basic".to_owned(), 120);
+        document.theme.tint = Some("ocean".to_owned());
         assert!(document.validate().is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
-        assert!(json.contains("\"tintHues\":{\"basic\":120}"));
+        assert!(json.contains("\"tint\":\"ocean\""));
+        assert!(!json.contains("\"tints\""));
+        assert!(!json.contains("tintHues"));
+
+        let round_trip: PageDocument = serde_json::from_str(&json).expect("the document deserializes");
+        assert_eq!(round_trip, document);
+
+        let mut document = PageDocument::default();
+        document.theme.tint_hue = Some(120);
+        assert!(document.validate().is_ok());
+
+        let json = serde_json::to_string(&document).expect("the document serializes");
+        assert!(json.contains("\"tintHue\":120"));
+        assert!(!json.contains("\"tint\":"));
 
         let round_trip: PageDocument = serde_json::from_str(&json).expect("the document deserializes");
         assert_eq!(round_trip, document);
     }
 
     #[test]
+    fn new_documents_have_no_global_tint() {
+        let document = PageDocument::default();
+
+        assert!(document.theme.tint.is_none());
+        assert!(document.theme.tint_hue.is_none());
+
+        let json = serde_json::to_string(&document).expect("the document serializes");
+        assert!(!json.contains("\"tint\""));
+        assert!(!json.contains("tintHue"));
+    }
+
+    #[test]
     fn tint_hues_accept_the_inclusive_bounds() {
         for hue in [0, 359] {
             let mut document = PageDocument::default();
-            document.theme.tints.remove("basic");
-            document.theme.tint_hues.insert("basic".to_owned(), hue);
+            document.theme.tint_hue = Some(hue);
 
             assert!(document.validate().is_ok(), "{hue} must be accepted");
         }
@@ -779,42 +851,141 @@ mod tests {
     fn tint_hues_reject_out_of_range_values() {
         for hue in [-1, 360] {
             let mut document = PageDocument::default();
-            document.theme.tints.remove("basic");
-            document.theme.tint_hues.insert("basic".to_owned(), hue);
+            document.theme.tint_hue = Some(hue);
 
-            assert!(document.validate().is_err(), "{hue} must be rejected");
+            let errors = document.validate().expect_err("out of range hues must be rejected");
+            assert!(errors.iter().any(|error| error == "theme.tintHue: out of range"));
         }
     }
 
     #[test]
-    fn tint_hues_reject_unknown_and_fixed_palette_themes() {
-        for theme_id in ["unknown", "pop-punk", "hippie"] {
-            let mut document = PageDocument::default();
-            document.theme.tint_hues.insert(theme_id.to_owned(), 120);
-
-            assert!(document.validate().is_err(), "{theme_id} must be rejected");
-        }
+    fn tint_hues_reject_non_integer_values() {
+        assert!(serde_json::from_str::<ThemeSettings>(r#"{"themeId":"basic","mode":"light","tintHue":12.5}"#).is_err());
     }
 
     #[test]
-    fn tint_hues_reject_a_theme_that_also_has_a_preset_tint() {
+    fn unknown_tints_are_rejected() {
         let mut document = PageDocument::default();
-        document.theme.tint_hues.insert("basic".to_owned(), 120);
+        document.theme.tint = Some("unknown".to_owned());
 
-        assert!(document.validate().is_err());
+        let errors = document.validate().expect_err("unknown tints must be rejected");
+        assert!(errors.iter().any(|error| error == "theme.tint: unknown tint"));
     }
 
     #[test]
-    fn tint_hues_reject_too_many_entries() {
+    fn tint_and_tint_hue_conflict() {
         let mut document = PageDocument::default();
-        document.theme.tints.clear();
-        for index in 0..=registry().themes.len() {
-            document.theme.tint_hues.insert(format!("theme-{index}"), 120);
-        }
+        document.theme.tint = Some("sage".to_owned());
+        document.theme.tint_hue = Some(120);
 
         let errors = document
             .validate()
-            .expect_err("more entries than themes must be rejected");
-        assert!(errors.iter().any(|error| error == "theme.tintHues: too many entries"));
+            .expect_err("tint and tintHue are mutually exclusive");
+        assert!(errors.iter().any(|error| error == "theme.tintHue: conflicts with tint"));
+    }
+
+    #[test]
+    fn legacy_documents_migrate_their_active_custom_hue() {
+        let settings: ThemeSettings = serde_json::from_value(serde_json::json!({
+            "themeId": "dots",
+            "mode": "light",
+            "tints": { "basic": "sage", "dots": "ocean" },
+            "tintHues": { "dots": 210, "basic": 30 }
+        }))
+        .expect("the legacy settings deserialize");
+
+        assert_eq!(settings.tint, None);
+        assert_eq!(settings.tint_hue, Some(210));
+    }
+
+    #[test]
+    fn legacy_documents_migrate_their_active_preset_tint() {
+        let settings: ThemeSettings = serde_json::from_value(serde_json::json!({
+            "themeId": "basic",
+            "mode": "light",
+            "tints": { "basic": "rose", "dots": "ocean" },
+            "tintHues": {}
+        }))
+        .expect("the legacy settings deserialize");
+
+        assert_eq!(settings.tint.as_deref(), Some("rose"));
+        assert_eq!(settings.tint_hue, None);
+    }
+
+    #[test]
+    fn legacy_documents_fall_back_to_the_active_theme_default() {
+        let settings: ThemeSettings = serde_json::from_value(serde_json::json!({
+            "themeId": "basic",
+            "mode": "light",
+            "tints": { "dots": "ocean" },
+            "tintHues": {}
+        }))
+        .expect("the legacy settings deserialize");
+
+        assert_eq!(settings.tint.as_deref(), Some("sage"));
+        assert_eq!(settings.tint_hue, None);
+    }
+
+    #[test]
+    fn legacy_documents_with_a_fixed_palette_active_theme_migrate_no_tint() {
+        let settings: ThemeSettings = serde_json::from_value(serde_json::json!({
+            "themeId": "pop-punk",
+            "mode": "dark",
+            "tints": { "basic": "sage" },
+            "tintHues": { "basic": 210 }
+        }))
+        .expect("the legacy settings deserialize");
+
+        assert_eq!(settings.tint, None);
+        assert_eq!(settings.tint_hue, None);
+    }
+
+    #[test]
+    fn migrated_documents_serialize_without_legacy_maps_and_validate() {
+        let legacy = serde_json::json!({
+            "profile": { "name": "Taylor", "description": "" },
+            "theme": {
+                "themeId": "basic",
+                "mode": "light",
+                "tints": { "basic": "plum", "dots": "ocean" },
+                "tintHues": {}
+            },
+            "layouts": { "mobile": null, "desktop": null },
+            "widgets": {}
+        });
+        let document: PageDocument = serde_json::from_value(legacy).expect("the legacy document deserializes");
+
+        assert!(document.validate().is_ok());
+
+        let json = serde_json::to_string(&document).expect("the document serializes");
+        assert!(json.contains("\"tint\":\"plum\""));
+        assert!(!json.contains("\"tints\""));
+        assert!(!json.contains("tintHues"));
+
+        let round_trip: PageDocument = serde_json::from_str(&json).expect("the migrated document deserializes");
+        assert_eq!(round_trip, document);
+    }
+
+    #[test]
+    fn the_boot_resolves_the_effective_preset() {
+        let mut theme = ThemeSettings {
+            theme_id: "basic".to_owned(),
+            mode: "light".to_owned(),
+            tint: None,
+            tint_hue: None,
+            wallpaper: None,
+        };
+        assert_eq!(theme.boot().tint.as_deref(), Some("sage"));
+
+        theme.tint = Some("ocean".to_owned());
+        assert_eq!(theme.boot().tint.as_deref(), Some("ocean"));
+
+        theme.tint = None;
+        theme.tint_hue = Some(120);
+        assert_eq!(theme.boot().tint, None);
+
+        theme.theme_id = "hippie".to_owned();
+        theme.tint_hue = None;
+        assert_eq!(theme.boot().tint, None);
     }
 }

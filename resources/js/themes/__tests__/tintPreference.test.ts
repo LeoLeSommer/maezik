@@ -1,61 +1,50 @@
-import {
-  applyDefaultTint,
-  applyTintHue,
-  applyTintPreset,
-} from "@/themes/tintPreference";
+import { getTheme } from "@/themes/themeTokens";
+import { resolveThemeTint } from "@/themes/tintPreference";
 
-describe("tint preference helpers", () => {
-  it("clears the custom hue when a preset is picked", () => {
-    const settings = {
-      tints: { dots: "ocean" as const },
-      tintHues: { basic: 120, stripes: 200 },
-    };
-
-    const next = applyTintPreset(settings, "basic", "rose");
-
-    expect(next.tints).toEqual({ dots: "ocean", basic: "rose" });
-    expect(next.tintHues).toEqual({ stripes: 200 });
-    expect(settings.tintHues).toEqual({ basic: 120, stripes: 200 });
-  });
-
-  it("clears the preset when a custom hue is picked", () => {
-    const settings = {
-      tints: { basic: "sage" as const, dots: "ocean" as const },
-      tintHues: { stripes: 200 },
-    };
-
-    const next = applyTintHue(settings, "basic", 42);
-
-    expect(next.tints).toEqual({ dots: "ocean" });
-    expect(next.tintHues).toEqual({ stripes: 200, basic: 42 });
-    expect(settings.tints).toEqual({ basic: "sage", dots: "ocean" });
-  });
-
-  it("ignores invalid hues and fixed-palette themes", () => {
-    const settings = {
-      tints: { basic: "sage" as const },
-      tintHues: {},
-    };
-
-    expect(applyTintHue(settings, "basic", 360)).toBe(settings);
-    expect(applyTintHue(settings, "basic", 12.5)).toBe(settings);
-    expect(applyTintHue(settings, "pop-punk", 120)).toBe(settings);
-    expect(applyTintPreset(settings, "pop-punk", "rose")).toBe(settings);
-  });
-
-  it("adds the default preset only when the theme has neither preset nor hue", () => {
-    const empty = { tints: {}, tintHues: {} };
-
-    expect(applyDefaultTint(empty, "dots")).toEqual({
-      tints: { dots: "ocean" },
-      tintHues: {},
+describe("resolveThemeTint", () => {
+  it("falls back to each theme's own default until a global choice exists", () => {
+    expect(resolveThemeTint(getTheme("basic"))).toEqual({ tintId: "sage" });
+    expect(resolveThemeTint(getTheme("dots"))).toEqual({ tintId: "ocean" });
+    expect(resolveThemeTint(getTheme("stripes"))).toEqual({ tintId: "plum" });
+    expect(resolveThemeTint(getTheme("cracks"))).toEqual({
+      tintId: "terracotta",
     });
+  });
 
-    const withHue = { tints: {}, tintHues: { dots: 90 } };
-    expect(applyDefaultTint(withHue, "dots")).toBe(withHue);
+  it("applies the global preset to every tintable theme", () => {
+    expect(resolveThemeTint(getTheme("basic"), "rose")).toEqual({
+      tintId: "rose",
+    });
+    expect(resolveThemeTint(getTheme("dots"), "rose")).toEqual({
+      tintId: "rose",
+    });
+    expect(resolveThemeTint(getTheme("cracks"), "sage")).toEqual({
+      tintId: "sage",
+    });
+  });
 
-    const withPreset = { tints: { dots: "plum" as const }, tintHues: {} };
-    expect(applyDefaultTint(withPreset, "dots")).toBe(withPreset);
-    expect(applyDefaultTint(empty, "pop-punk")).toBe(empty);
+  it("applies the global hue to every tintable theme", () => {
+    expect(resolveThemeTint(getTheme("basic"), undefined, 210)).toEqual({
+      hue: 210,
+    });
+    expect(resolveThemeTint(getTheme("stripes"), "rose", 210)).toEqual({
+      hue: 210,
+    });
+  });
+
+  it("ignores invalid values and falls back to the theme default", () => {
+    expect(resolveThemeTint(getTheme("basic"), undefined, 360)).toEqual({
+      tintId: "sage",
+    });
+    expect(resolveThemeTint(getTheme("dots"), "unknown" as never)).toEqual({
+      tintId: "ocean",
+    });
+  });
+
+  it("ignores the global tint on fixed-palette themes", () => {
+    expect(resolveThemeTint(getTheme("pop-punk"), "rose")).toEqual({});
+    expect(resolveThemeTint(getTheme("pop-punk"), undefined, 210)).toEqual({});
+    expect(resolveThemeTint(getTheme("hippie"), "rose")).toEqual({});
+    expect(resolveThemeTint(getTheme("hippie"), undefined, 210)).toEqual({});
   });
 });

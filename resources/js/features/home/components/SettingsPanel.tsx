@@ -28,13 +28,8 @@ import useAuth from "@/shared/hooks/useAuth";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 import { hexToHue } from "@/themes/themeColor";
-import {
-  deriveHueTint,
-  getTint,
-  THEMES,
-  TINTS,
-  type TintId,
-} from "@/themes/themeTokens";
+import { deriveHueTint, getTint, THEMES, TINTS } from "@/themes/themeTokens";
+import { resolveThemeTint } from "@/themes/tintPreference";
 import { preloadThemeUis } from "@/themes/themeUi";
 
 export const SETTINGS_PANEL_WIDTH = 360;
@@ -58,9 +53,8 @@ export default function SettingsPanel({
   const {
     theme,
     themeId,
-    tints,
-    hue,
-    tintHues,
+    tint,
+    tintHue,
     preferredMode,
     mode,
     setThemeId,
@@ -68,9 +62,9 @@ export default function SettingsPanel({
     setTint,
     setTintHue,
   } = useTheme();
-  const activeTintId: TintId | undefined = theme.tint
-    ? (tints[themeId] ?? theme.tint.defaultTintId)
-    : undefined;
+  const activeTint = resolveThemeTint(theme, tint, tintHue);
+  const activeTintId = activeTint.tintId;
+  const hue = activeTint.hue;
   const sliderHue =
     hue ?? (activeTintId ? hexToHue(getTint(activeTintId).light) : 0);
   const viewportWidth = useViewportWidth();
@@ -216,7 +210,7 @@ export default function SettingsPanel({
                     onPress={() => setGalleryOpen(true)}
                     selected
                     theme={theme}
-                    tintId={tints[themeId]}
+                    tintId={activeTintId}
                   />
 
                   <Button
@@ -260,10 +254,7 @@ export default function SettingsPanel({
                 {theme.tint ? (
                   <section className="flex flex-col gap-3">
                     <p className="text-sm font-semibold text-foreground">
-                      {t("theme.tintLabel")}{" "}
-                      <span className="font-normal text-muted-foreground">
-                        — {t(theme.labelKey)}
-                      </span>
+                      {t("theme.tintLabel")}
                     </p>
 
                     <div className="flex flex-wrap justify-between gap-y-3">
@@ -272,7 +263,7 @@ export default function SettingsPanel({
                           key={tint.id}
                           onPress={() => setTint(tint.id)}
                           selected={
-                            hue === undefined && tint.id === tints[themeId]
+                            hue === undefined && tint.id === activeTintId
                           }
                           tintId={tint.id}
                         />
@@ -319,20 +310,24 @@ export default function SettingsPanel({
                   inert={!galleryOpen}
                 >
                   <div className="grid grid-cols-2 gap-3">
-                    {THEMES.map((entry) => (
-                      <ThemePickerCard
-                        hue={tintHues[entry.id]}
-                        key={entry.id}
-                        mode={preferredMode}
-                        onPress={() => {
-                          setThemeId(entry.id);
-                          setGalleryOpen(false);
-                        }}
-                        selected={entry.id === themeId}
-                        theme={entry}
-                        tintId={tints[entry.id]}
-                      />
-                    ))}
+                    {THEMES.map((entry) => {
+                      const preview = resolveThemeTint(entry, tint, tintHue);
+
+                      return (
+                        <ThemePickerCard
+                          hue={preview.hue}
+                          key={entry.id}
+                          mode={preferredMode}
+                          onPress={() => {
+                            setThemeId(entry.id);
+                            setGalleryOpen(false);
+                          }}
+                          selected={entry.id === themeId}
+                          theme={entry}
+                          tintId={preview.tintId}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               ) : null}

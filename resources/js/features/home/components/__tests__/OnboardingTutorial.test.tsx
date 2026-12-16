@@ -20,7 +20,7 @@ import type { PageDocument } from "@/shared/page/types";
 
 const pageDocument: PageDocument = {
   profile: { name: "", description: "" },
-  theme: { themeId: "basic", mode: "light", tints: {} },
+  theme: { themeId: "basic", mode: "light" },
   layouts: { mobile: [], desktop: [] },
   widgets: {},
 };
