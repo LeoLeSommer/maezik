@@ -1025,3 +1025,66 @@ async fn the_login_page_hides_the_google_button_when_not_configured(app: Applica
 
     app.get("/auth/google/redirect").await.assert_status(404);
 }
+
+fn google_app_with_trusted_proxies(trusted_proxies: &'static str) -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("GOOGLE_CLIENT_ID", "test-client-id"),
+            ("GOOGLE_CLIENT_SECRET", "test-client-secret"),
+            ("GOOGLE_REDIRECT_URI", "/auth/google/callback"),
+            ("TRUSTED_PROXIES", trusted_proxies),
+        ])
+        .create()
+}
+
+fn app_with_trusted_gateway() -> Application {
+    google_app_with_trusted_proxies("10.0.0.1")
+}
+
+fn app_with_empty_trusted_proxies() -> Application {
+    google_app_with_trusted_proxies("")
+}
+
+fn app_with_an_invalid_trusted_proxy() -> Application {
+    google_app_with_trusted_proxies("not-an-ip")
+}
+
+#[laravel::test(app = app_with_trusted_gateway)]
+async fn a_trusted_proxy_builds_the_google_redirect_uri_over_https(app: Application) {
+    app.get("/auth/google/redirect")
+        .with_ip([10, 0, 0, 1])
+        .header("x-forwarded-proto", "https")
+        .await
+        .assert_redirect_contains("redirect_uri=https%3A%2F%2F")
+        .assert_redirect_contains("%2Fauth%2Fgoogle%2Fcallback");
+}
+
+#[laravel::test(app = app_with_empty_trusted_proxies)]
+async fn an_empty_trusted_proxies_setting_ignores_the_forwarded_scheme(app: Application) {
+    app.get("/auth/google/redirect")
+        .with_ip([10, 0, 0, 1])
+        .header("x-forwarded-proto", "https")
+        .await
+        .assert_redirect_contains("redirect_uri=http%3A%2F%2F")
+        .assert_redirect_contains("%2Fauth%2Fgoogle%2Fcallback");
+}
+
+#[laravel::test(app = app_with_trusted_gateway)]
+async fn an_untrusted_peer_cannot_set_the_forwarded_scheme(app: Application) {
+    app.get("/auth/google/redirect")
+        .with_ip([10, 0, 0, 2])
+        .header("x-forwarded-proto", "https")
+        .await
+        .assert_redirect_contains("redirect_uri=http%3A%2F%2F")
+        .assert_redirect_contains("%2Fauth%2Fgoogle%2Fcallback");
+}
+
+#[laravel::test(app = app_with_an_invalid_trusted_proxy)]
+async fn an_invalid_trusted_proxy_entry_is_ignored(app: Application) {
+    app.get("/auth/google/redirect")
+        .with_ip([10, 0, 0, 1])
+        .header("x-forwarded-proto", "https")
+        .await
+        .assert_redirect_contains("redirect_uri=http%3A%2F%2F")
+        .assert_redirect_contains("%2Fauth%2Fgoogle%2Fcallback");
+}

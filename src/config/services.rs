@@ -29,6 +29,12 @@ impl DevLogin {
 }
 
 #[derive(Debug, Clone, Section)]
+pub struct Proxy {
+    #[env("TRUSTED_PROXIES", separator = ",", default = vec![])]
+    pub trusted: Vec<String>,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct Media {
     #[env("AWS_URL", default = "")]
     pub base_url: String,

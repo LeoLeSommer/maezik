@@ -118,6 +118,7 @@ services:
     image: maezik-app:pr-$pr
     environment:
       APP_URL: $(preview_url "$pr")
+      TRUSTED_PROXIES: $(HOST_GATEWAY_IP)
 EOF
   (
     cd "$wt"
