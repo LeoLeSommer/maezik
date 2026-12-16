@@ -91,7 +91,7 @@ export default function LinkIcon({
     return (
       <span
         aria-hidden
-        className={`${frameClassName} overflow-hidden bg-muted`}
+        className={`${frameClassName} inline-flex overflow-hidden bg-muted`}
         style={{ width: size, height: size, borderRadius }}
       >
         <img
