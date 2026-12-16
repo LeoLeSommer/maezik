@@ -205,6 +205,7 @@
     theme-pop-drift var(--duration, 22s) ease-in-out var(--delay, 0s) infinite,
     theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
+  will-change: transform;
 }
 
 .theme-pop-tilt {
@@ -212,6 +213,7 @@
     theme-pop-tilt var(--duration, 22s) ease-in-out var(--delay, 0s) infinite,
     theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
+  will-change: transform;
 }
 
 .theme-pop-pulse {
@@ -219,6 +221,7 @@
     theme-pop-pulse var(--duration, 9s) ease-in-out var(--delay, 0s) infinite,
     theme-pop-pop 0.6s var(--enter, 0s) cubic-bezier(0.34, 1.56, 0.64, 1)
       backwards;
+  will-change: transform;
 }
 
 @keyframes theme-pop-pop {

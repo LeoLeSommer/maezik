@@ -6,9 +6,9 @@
   position: absolute;
   top: 42%;
   left: 50%;
-  width: 130vmax;
-  height: 130vmax;
-  margin: -65vmax 0 0 -65vmax;
+  width: 100vmax;
+  height: 100vmax;
+  margin: -50vmax 0 0 -50vmax;
   background: repeating-conic-gradient(
     from 0deg,
     #ff2e8826 0 7.5deg,
@@ -23,6 +23,7 @@
     transparent 100%
   );
   animation: theme-hippie-rays 180s linear infinite;
+  will-change: transform;
 }
 
 @keyframes theme-hippie-rays {
@@ -37,5 +38,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ambience-rays {
     animation: none;
+    will-change: auto;
   }
 }

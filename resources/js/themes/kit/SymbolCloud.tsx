@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 
 import type { SymbolPlacement } from "@/themes/kit/symbolTypes";
 
@@ -10,11 +10,13 @@ export type SymbolCloudProps<TSymbol extends SymbolPlacement> = {
   symbols: readonly TSymbol[];
   compact: boolean;
   motionClassName: (symbol: TSymbol) => string;
-  renderGlyph: (symbol: TSymbol, className: string) => ReactNode;
+  glyphImage: (symbol: TSymbol) => string;
 };
 
 function glyphClassName(symbol: SymbolPlacement): string {
-  return symbol.spin ? "theme-symbol-spin h-full w-full" : "h-full w-full";
+  return symbol.spin
+    ? "theme-symbol-spin block h-full w-full"
+    : "block h-full w-full";
 }
 
 function symbolStyle(symbol: SymbolPlacement, index: number, compact: boolean) {
@@ -37,7 +39,7 @@ export default function SymbolCloud<TSymbol extends SymbolPlacement>({
   symbols,
   compact,
   motionClassName,
-  renderGlyph,
+  glyphImage,
 }: SymbolCloudProps<TSymbol>) {
   const visible = symbols.filter((_, index) => !compact || index % 2 === 0);
 
@@ -54,7 +56,12 @@ export default function SymbolCloud<TSymbol extends SymbolPlacement>({
             className="block h-full w-full"
             style={{ transform: `rotate(${symbol.rotate}deg)` }}
           >
-            {renderGlyph(symbol, glyphClassName(symbol))}
+            <img
+              alt=""
+              className={glyphClassName(symbol)}
+              draggable={false}
+              src={glyphImage(symbol)}
+            />
           </span>
         </span>
       ))}

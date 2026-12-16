@@ -1,6 +1,7 @@
 "use client";
 
 import SymbolCloud from "@/themes/kit/SymbolCloud";
+import { symbolImageUrl } from "@/themes/kit/symbolImage";
 import { POP_PUNK_SCHEMES } from "@/themes/pop-punk/palette";
 import PopPunkSymbolIcon from "@/themes/pop-punk/PopPunkSymbolIcon";
 import { POP_PUNK_VISUALS } from "@/themes/pop-punk/visuals";
@@ -15,14 +16,16 @@ export default function PopPunkScene({ compact }: ThemeSceneProps) {
 
       <SymbolCloud
         compact={compact}
+        glyphImage={(symbol) =>
+          symbolImageUrl(
+            `${symbol.kind}:${symbol.scheme}`,
+            <PopPunkSymbolIcon
+              kind={symbol.kind}
+              palette={POP_PUNK_SCHEMES[symbol.scheme]}
+            />,
+          )
+        }
         motionClassName={(symbol) => `theme-pop-${symbol.motion ?? "drift"}`}
-        renderGlyph={(symbol, className) => (
-          <PopPunkSymbolIcon
-            className={className}
-            kind={symbol.kind}
-            palette={POP_PUNK_SCHEMES[symbol.scheme]}
-          />
-        )}
         symbols={POP_PUNK_VISUALS.symbols}
       />
     </>
