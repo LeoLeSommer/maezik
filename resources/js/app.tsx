@@ -1,4 +1,4 @@
-import "@fontsource/fuzzy-bubbles";
+import "@fontsource/montecarlo";
 import "../css/app.css";
 import { createInertiaApp, router } from "@inertiajs/react";
 
