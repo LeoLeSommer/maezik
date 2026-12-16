@@ -443,10 +443,7 @@ impl Widget {
                 }
             }
             Self::Video { uri, loop_video: _ } => validate_uri(uri, true, &path("uri"), errors),
-            Self::Youtube { url }
-            | Self::Spotify { url }
-            | Self::Deezer { url }
-            | Self::AppleMusic { url } => {
+            Self::Youtube { url } | Self::Spotify { url } | Self::Deezer { url } | Self::AppleMusic { url } => {
                 validate_http_url(url, &path("url"), errors);
             }
             Self::Bandcamp {
