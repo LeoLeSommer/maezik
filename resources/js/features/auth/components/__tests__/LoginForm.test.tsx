@@ -28,13 +28,33 @@ vi.mock("@inertiajs/react", () => ({
 import LoginForm from "@/features/auth/components/LoginForm";
 import I18nProvider from "@/shared/components/I18nProvider";
 
-function render(locale: "en" | "fr" = "en") {
+function render(locale: "en" | "fr" = "en", googleEnabled = false) {
   return renderToStaticMarkup(
     <I18nProvider locale={locale}>
-      <LoginForm />
+      <LoginForm googleEnabled={googleEnabled} />
     </I18nProvider>,
   );
 }
+
+describe("LoginForm Google button", () => {
+  it("links to the Google sign-in route when configured", () => {
+    state.flash = {};
+
+    const markup = render("fr", true);
+
+    expect(markup).toContain('href="/auth/google/redirect"');
+    expect(markup).toContain("Continuer avec Google");
+  });
+
+  it("hides the Google button when not configured", () => {
+    state.flash = {};
+
+    const markup = render();
+
+    expect(markup).not.toContain("/auth/google/redirect");
+    expect(markup).not.toContain("Continue with Google");
+  });
+});
 
 describe("LoginForm code entry step", () => {
   it("shows six code boxes after the email was sent", () => {

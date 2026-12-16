@@ -1,10 +1,23 @@
 use app::mail::MagicLink;
 use app::models::{MagicLinkToken, Page, User};
 use app::pages::document::PageDocument;
+use laravel::auth::social::{self, Provider};
 use laravel::mail;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use sha2::{Digest, Sha256};
+
+const GOOGLE_ERROR: &str = "Google sign-in could not be completed. Please try again.";
+
+fn app_with_google() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("GOOGLE_CLIENT_ID", "test-client-id"),
+            ("GOOGLE_CLIENT_SECRET", "test-client-secret"),
+            ("GOOGLE_REDIRECT_URI", "/auth/google/callback"),
+        ])
+        .create()
+}
 
 fn link_path(url: &str) -> String {
     url[url.find("/auth/magic-link/").expect("the mail contains a magic link")..].to_owned()
@@ -605,4 +618,175 @@ async fn the_shared_auth_prop_exposes_the_signed_in_user(app: Application) -> la
         .equals("auth.user", json!(null));
 
     Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn google_redirect_sends_the_user_to_google(app: Application) {
+    let social = social::fake();
+
+    app.get("/auth/google/redirect").await.assert_redirect();
+
+    social.assert_redirected(Provider::GOOGLE);
+}
+
+#[laravel::test(app = app_with_google)]
+async fn a_google_login_creates_the_user_once_and_signs_in(app: Application) -> laravel::Result<()> {
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-123")
+            .name("Taylor")
+            .verified_email("google-new@example.com"),
+    );
+
+    let response = app.get("/auth/google/callback").await;
+    response.assert_redirect_to("/onboarding/slug").assert_authenticated();
+
+    let user = User::first_where(User::email.eq("google-new@example.com"))
+        .await?
+        .expect("the user was created");
+    assert_eq!(user.name, "Taylor");
+    assert!(user.email_verified_at.is_some());
+    assert_eq!(user.provider, Some(Provider::GOOGLE));
+    assert_eq!(user.provider_id.as_deref(), Some("google-123"));
+    app.assert_database_count("users", 1).await;
+
+    app.get("/auth/google/callback")
+        .with_cookies_from(&response)
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated_as(&user);
+
+    app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn a_google_account_links_an_existing_account_by_verified_email(app: Application) -> laravel::Result<()> {
+    let user = User::factory().unverified().create().await?;
+
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-456").verified_email(user.email.as_str()),
+    );
+
+    app.get("/auth/google/callback")
+        .await
+        .assert_redirect_to("/onboarding/slug")
+        .assert_authenticated_as(&user);
+
+    app.assert_database_count("users", 1).await;
+
+    let linked = User::first_where(User::email.eq(&user.email))
+        .await?
+        .expect("the account still exists");
+    assert_eq!(linked.id, user.id);
+    assert!(linked.email_verified_at.is_some());
+    assert_eq!(linked.provider, Some(Provider::GOOGLE));
+    assert_eq!(linked.provider_id.as_deref(), Some("google-456"));
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn a_google_account_signs_in_an_existing_account_on_its_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    create!(Page {
+        slug: "mine",
+        content: PageDocument::default(),
+        owner_id: Some(user.id as i64),
+    })
+    .await?;
+
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-789").verified_email(user.email.as_str()),
+    );
+
+    app.get("/auth/google/callback")
+        .await
+        .assert_redirect_to("/mine")
+        .assert_authenticated_as(&user);
+
+    app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn a_cancelled_google_login_returns_to_login_with_an_error(app: Application) -> laravel::Result<()> {
+    let _social = social::fake().denied(Provider::GOOGLE);
+
+    let response = app.get("/auth/google/callback").await;
+    response.assert_redirect_to("/login").assert_guest();
+
+    app.get("/login")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Login")
+        .flash("error", GOOGLE_ERROR);
+
+    app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn a_google_callback_with_a_bad_state_returns_to_login(app: Application) -> laravel::Result<()> {
+    let response = app.get("/auth/google/callback?state=unexpected").await;
+    response.assert_redirect_to("/login").assert_guest();
+
+    app.get("/login")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Login")
+        .flash("error", GOOGLE_ERROR);
+
+    app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn an_unverified_google_email_returns_to_login_with_an_error(app: Application) -> laravel::Result<()> {
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-unverified").unverified_email("unverified@example.com"),
+    );
+
+    let response = app.get("/auth/google/callback").await;
+    response.assert_redirect_to("/login").assert_guest();
+
+    app.get("/login")
+        .with_cookies_from(&response)
+        .await
+        .assert_inertia()
+        .component("Login")
+        .flash("error", GOOGLE_ERROR);
+
+    app.assert_database_count("users", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_google)]
+async fn the_login_page_shows_the_google_button_when_configured(app: Application) {
+    app.get("/login")
+        .await
+        .assert_inertia()
+        .component("Login")
+        .equals("googleEnabled", json!(true));
+}
+
+#[laravel::test]
+async fn the_login_page_hides_the_google_button_when_not_configured(app: Application) {
+    app.get("/login")
+        .await
+        .assert_inertia()
+        .component("Login")
+        .equals("googleEnabled", json!(false));
+
+    app.get("/auth/google/redirect").await.assert_status(404);
 }

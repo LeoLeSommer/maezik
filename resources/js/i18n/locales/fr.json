@@ -228,7 +228,8 @@
     "resend": "Renvoyer le code et le lien",
     "resending": "Envoi…",
     "resent": "Code et lien envoyés",
-    "back": "Revenir à la connexion"
+    "back": "Revenir à la connexion",
+    "continueWithGoogle": "Continuer avec Google"
   },
   "slug": {
     "title": "Votre histoire commence ici",
