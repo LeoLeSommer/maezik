@@ -18,6 +18,8 @@ import Providers from "@/shared/components/Providers";
 import ThemeProvider from "@/shared/components/theme/ThemeProvider";
 import PageDocumentProvider from "@/shared/page/PageDocumentProvider";
 import type { PageDocument } from "@/shared/page/types";
+import { hexToHue } from "@/themes/themeColor";
+import { DEFAULT_TINTS, getTint } from "@/themes/themeTokens";
 
 const pageDocument: PageDocument = {
   profile: { name: "Taylor", description: "" },
@@ -26,10 +28,13 @@ const pageDocument: PageDocument = {
   widgets: {},
 };
 
-function render(locale: "en" | "fr" = "en"): string {
+function render(
+  locale: "en" | "fr" = "en",
+  theme: PageDocument["theme"] = pageDocument.theme,
+): string {
   return renderToStaticMarkup(
     <PageDocumentProvider
-      initialContent={pageDocument}
+      initialContent={{ ...pageDocument, theme }}
       initialRevision={1}
       slug="hello"
     >
@@ -95,5 +100,50 @@ describe("SettingsPanel", () => {
     expect(scroll).not.toContain("owner@example.com");
     expect(scroll).not.toContain("Sign out");
     expect(scroll.indexOf('aria-label="Basic"')).toBeGreaterThan(-1);
+  });
+
+  it("renders the continuous hue slider for tintable themes", () => {
+    const markup = render();
+    const presetHue = hexToHue(getTint(DEFAULT_TINTS.basic).light);
+
+    expect(markup).toContain('type="range"');
+    expect(markup).toContain('min="0"');
+    expect(markup).toContain('max="359"');
+    expect(markup).toContain('step="1"');
+    expect(markup).toContain('aria-label="Custom hue"');
+    expect(markup).toContain(`aria-valuetext="${presetHue}°"`);
+    expect(markup).toContain(`>${presetHue}°<`);
+    expect(render("fr")).toContain('aria-label="Teinte personnalisée"');
+  });
+
+  it("does not render the hue slider for fixed-palette themes", () => {
+    const markup = render("en", {
+      themeId: "pop-punk",
+      mode: "dark",
+      tints: {},
+    });
+
+    expect(markup).not.toContain('type="range"');
+    expect(markup).not.toContain("Custom hue");
+  });
+
+  it("marks no preset swatch pressed while a custom hue is active", () => {
+    const withPreset = render("en", {
+      themeId: "basic",
+      mode: "light",
+      tints: { basic: "sage" },
+    });
+    expect(withPreset).toContain('aria-label="Sage" aria-pressed="true"');
+
+    const withHue = render("en", {
+      themeId: "basic",
+      mode: "light",
+      tints: {},
+      tintHues: { basic: 210 },
+    });
+    expect(withHue).toContain('aria-valuetext="210°"');
+    expect(withHue).not.toMatch(
+      /aria-label="(Sage|Ocean|Plum|Terracotta|Amber|Rose)"[^>]*aria-pressed="true"/,
+    );
   });
 });

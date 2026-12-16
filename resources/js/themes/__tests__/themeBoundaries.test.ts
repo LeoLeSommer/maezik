@@ -12,6 +12,7 @@ const ROOT_THEME_MODULES = new Set([
   "themeTypes",
   "themeUi",
   "themeUiTypes",
+  "tintPreference",
 ]);
 
 const OUTSIDE_DIRS = ["pages", "features", "shared"];

@@ -27,7 +27,8 @@ import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useAuth from "@/shared/hooks/useAuth";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
-import { THEMES, TINTS } from "@/themes/themeTokens";
+import { hexToHue } from "@/themes/themeColor";
+import { getTint, THEMES, TINTS, type TintId } from "@/themes/themeTokens";
 import { preloadThemeUis } from "@/themes/themeUi";
 
 export const SETTINGS_PANEL_WIDTH = 360;
@@ -48,8 +49,23 @@ export default function SettingsPanel({
 }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { theme, themeId, tints, preferredMode, setThemeId, setMode, setTint } =
-    useTheme();
+  const {
+    theme,
+    themeId,
+    tints,
+    hue,
+    tintHues,
+    preferredMode,
+    setThemeId,
+    setMode,
+    setTint,
+    setTintHue,
+  } = useTheme();
+  const activeTintId: TintId | undefined = theme.tint
+    ? (tints[themeId] ?? theme.tint.defaultTintId)
+    : undefined;
+  const sliderHue =
+    hue ?? (activeTintId ? hexToHue(getTint(activeTintId).light) : 0);
   const viewportWidth = useViewportWidth();
   const { mobilePreview, setMobilePreview } = useDevicePreview();
   const showDeviceControl = viewportWidth >= GRID_BREAKPOINT;
@@ -188,6 +204,7 @@ export default function SettingsPanel({
                   </h2>
 
                   <ThemePickerCard
+                    hue={hue}
                     mode={preferredMode}
                     onPress={() => setGalleryOpen(true)}
                     selected
@@ -247,10 +264,33 @@ export default function SettingsPanel({
                         <TintSwatch
                           key={tint.id}
                           onPress={() => setTint(tint.id)}
-                          selected={tint.id === tints[themeId]}
+                          selected={
+                            hue === undefined && tint.id === tints[themeId]
+                          }
                           tintId={tint.id}
                         />
                       ))}
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <input
+                        aria-label={t("theme.tintHueLabel")}
+                        aria-valuetext={t("theme.tintHueValue", {
+                          value: sliderHue,
+                        })}
+                        className="w-full accent-[var(--primary)]"
+                        max={359}
+                        min={0}
+                        onChange={(event) =>
+                          setTintHue(Number(event.target.value))
+                        }
+                        step={1}
+                        type="range"
+                        value={sliderHue}
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        {t("theme.tintHueValue", { value: sliderHue })}
+                      </span>
                     </div>
                   </section>
                 ) : null}
@@ -269,6 +309,7 @@ export default function SettingsPanel({
                   <div className="grid grid-cols-2 gap-3">
                     {THEMES.map((entry) => (
                       <ThemePickerCard
+                        hue={tintHues[entry.id]}
                         key={entry.id}
                         mode={preferredMode}
                         onPress={() => {

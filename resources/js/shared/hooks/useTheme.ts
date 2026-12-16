@@ -6,9 +6,13 @@ import {
   ThemeContext,
   type ThemeContextValue,
 } from "@/shared/components/theme/ThemeProvider";
-import type { ThemeTintPreference } from "@/themes/themeTypes";
+import type {
+  ThemeTintHuePreference,
+  ThemeTintPreference,
+} from "@/themes/themeTypes";
 import {
   getTheme,
+  isTintHue,
   resolveThemeColors,
   resolveThemeMode,
   type ThemeColors,
@@ -25,11 +29,14 @@ export type AppTheme = {
   preferredMode: ThemeMode;
   tintId: TintId | undefined;
   tints: ThemeTintPreference;
+  hue: number | undefined;
+  tintHues: ThemeTintHuePreference;
   colors: ThemeColors;
   wallpaper: string | null;
   setThemeId: (themeId: ThemeId) => void;
   setMode: (mode: ThemeMode) => void;
   setTint: (tintId: TintId) => void;
+  setTintHue: (hue: number) => void;
   setWallpaper: (uri: string | null) => void;
 };
 
@@ -44,22 +51,30 @@ export default function useTheme(): AppTheme {
     themeId,
     mode: preferredMode,
     tints,
+    tintHues,
     wallpaper,
     setThemeId,
     setMode,
     setTintForTheme,
+    setTintHueForTheme,
     setWallpaper,
   } = context;
   const theme = getTheme(themeId);
   const mode = resolveThemeMode(themeId, preferredMode);
   const tintId = tints[themeId];
+  const storedHue = tintHues[themeId];
+  const hue = theme.tint && isTintHue(storedHue) ? storedHue : undefined;
   const colors = useMemo(
-    () => resolveThemeColors(themeId, tintId, mode),
-    [themeId, tintId, mode],
+    () => resolveThemeColors(themeId, tintId, mode, hue),
+    [themeId, tintId, mode, hue],
   );
   const setTint = useCallback(
     (nextTintId: TintId) => setTintForTheme(themeId, nextTintId),
     [setTintForTheme, themeId],
+  );
+  const setTintHue = useCallback(
+    (nextHue: number) => setTintHueForTheme(themeId, nextHue),
+    [setTintHueForTheme, themeId],
   );
 
   return {
@@ -69,11 +84,14 @@ export default function useTheme(): AppTheme {
     preferredMode,
     tintId,
     tints,
+    hue,
+    tintHues,
     colors,
     wallpaper,
     setThemeId,
     setMode,
     setTint,
+    setTintHue,
     setWallpaper,
   };
 }

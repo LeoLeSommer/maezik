@@ -196,6 +196,8 @@
     "cracks": "Cracks",
     "cracksTagline": "Béton craquelé",
     "tintLabel": "Couleur dominante",
+    "tintHueLabel": "Teinte personnalisée",
+    "tintHueValue": "{{value}}°",
     "tintSage": "Sauge",
     "tintOcean": "Océan",
     "tintPlum": "Prune",

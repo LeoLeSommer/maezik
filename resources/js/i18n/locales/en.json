@@ -196,6 +196,8 @@
     "cracks": "Cracks",
     "cracksTagline": "Cracked concrete",
     "tintLabel": "Dominant color",
+    "tintHueLabel": "Custom hue",
+    "tintHueValue": "{{value}}°",
     "tintSage": "Sage",
     "tintOcean": "Ocean",
     "tintPlum": "Plum",

@@ -1,6 +1,11 @@
 import { HIPPIE_NEUTRALS } from "@/themes/hippie/palette";
 import { POP_PUNK_NEUTRALS } from "@/themes/pop-punk/palette";
-import { mixHex, pickContrastColor } from "@/themes/themeColor";
+import {
+  contrastRatio,
+  hslToHex,
+  mixHex,
+  pickContrastColor,
+} from "@/themes/themeColor";
 import type {
   NeutralColors,
   ThemeColors,
@@ -207,17 +212,54 @@ export function isTintId(value: unknown): value is TintId {
   return TINTS.some((tint) => tint.id === value);
 }
 
+const MIN_TINT_CONTRAST = 4.5;
+const LIGHT_HUE_SATURATION = 42;
+const LIGHT_HUE_LIGHTNESS = 42;
+const DARK_HUE_SATURATION = 48;
+const DARK_HUE_LIGHTNESS = 64;
+
+export function isTintHue(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 359
+  );
+}
+
+export function deriveHueTint(hue: number, mode: ThemeMode): string {
+  const isDark = mode === "dark";
+  const saturation = isDark ? DARK_HUE_SATURATION : LIGHT_HUE_SATURATION;
+  const step = isDark ? 1 : -1;
+  let lightness = isDark ? DARK_HUE_LIGHTNESS : LIGHT_HUE_LIGHTNESS;
+  let primary = hslToHex(hue, saturation, lightness);
+
+  while (
+    contrastRatio(primary, pickContrastColor(primary)) < MIN_TINT_CONTRAST &&
+    lightness + step >= 0 &&
+    lightness + step <= 100
+  ) {
+    lightness += step;
+    primary = hslToHex(hue, saturation, lightness);
+  }
+
+  return primary;
+}
+
 export function resolveThemeColors(
   themeId: ThemeId,
   tintId?: TintId,
   mode: ThemeMode = DEFAULT_MODE,
+  hue?: number,
 ): ThemeColors {
   const theme = getTheme(themeId);
   const resolvedMode = theme.mode ?? mode;
   const isDark = resolvedMode === "dark";
   const neutrals = theme.neutrals ?? (isDark ? DARK_NEUTRALS : LIGHT_NEUTRALS);
   const primary = theme.tint
-    ? getTint(tintId ?? theme.tint.defaultTintId)[resolvedMode]
+    ? isTintHue(hue)
+      ? deriveHueTint(hue, resolvedMode)
+      : getTint(tintId ?? theme.tint.defaultTintId)[resolvedMode]
     : theme.primary;
   const secondary = mixHex(neutrals.background, primary, isDark ? 0.12 : 0.1);
   const secondaryForeground = mixHex(

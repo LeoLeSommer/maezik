@@ -49,6 +49,8 @@ pub struct ThemeSettings {
     pub mode: String,
     #[serde(default)]
     pub tints: BTreeMap<String, String>,
+    #[serde(default)]
+    pub tint_hues: BTreeMap<String, i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wallpaper: Option<String>,
 }
@@ -245,6 +247,7 @@ impl Default for PageDocument {
                 theme_id: registry.default_theme.clone(),
                 mode: registry.default_mode.clone(),
                 tints: registry.default_tints.clone(),
+                tint_hues: BTreeMap::new(),
                 wallpaper: None,
             },
             layouts: Layouts {
@@ -385,6 +388,24 @@ impl ThemeSettings {
 
             if !registry.tints.iter().any(|id| id == tint_id) {
                 errors.push(format!("theme.tints.{theme_id}: unknown tint"));
+            }
+        }
+
+        if self.tint_hues.len() > registry.themes.len() {
+            errors.push("theme.tintHues: too many entries".to_owned());
+        }
+
+        for (theme_id, hue) in &self.tint_hues {
+            if !registry.default_tints.contains_key(theme_id) {
+                errors.push(format!("theme.tintHues.{theme_id}: unknown theme"));
+            }
+
+            if !(0..=359).contains(hue) {
+                errors.push(format!("theme.tintHues.{theme_id}: out of range"));
+            }
+
+            if self.tints.contains_key(theme_id) {
+                errors.push(format!("theme.tintHues.{theme_id}: conflicts with tint"));
             }
         }
 
@@ -727,5 +748,73 @@ mod tests {
 
             assert!(document.validate().is_err(), "{uri} must be rejected");
         }
+    }
+
+    #[test]
+    fn tint_hues_round_trip_under_the_camel_case_key() {
+        let mut document = PageDocument::default();
+        document.theme.tints.remove("basic");
+        document.theme.tint_hues.insert("basic".to_owned(), 120);
+        assert!(document.validate().is_ok());
+
+        let json = serde_json::to_string(&document).expect("the document serializes");
+        assert!(json.contains("\"tintHues\":{\"basic\":120}"));
+
+        let round_trip: PageDocument = serde_json::from_str(&json).expect("the document deserializes");
+        assert_eq!(round_trip, document);
+    }
+
+    #[test]
+    fn tint_hues_accept_the_inclusive_bounds() {
+        for hue in [0, 359] {
+            let mut document = PageDocument::default();
+            document.theme.tints.remove("basic");
+            document.theme.tint_hues.insert("basic".to_owned(), hue);
+
+            assert!(document.validate().is_ok(), "{hue} must be accepted");
+        }
+    }
+
+    #[test]
+    fn tint_hues_reject_out_of_range_values() {
+        for hue in [-1, 360] {
+            let mut document = PageDocument::default();
+            document.theme.tints.remove("basic");
+            document.theme.tint_hues.insert("basic".to_owned(), hue);
+
+            assert!(document.validate().is_err(), "{hue} must be rejected");
+        }
+    }
+
+    #[test]
+    fn tint_hues_reject_unknown_and_fixed_palette_themes() {
+        for theme_id in ["unknown", "pop-punk", "hippie"] {
+            let mut document = PageDocument::default();
+            document.theme.tint_hues.insert(theme_id.to_owned(), 120);
+
+            assert!(document.validate().is_err(), "{theme_id} must be rejected");
+        }
+    }
+
+    #[test]
+    fn tint_hues_reject_a_theme_that_also_has_a_preset_tint() {
+        let mut document = PageDocument::default();
+        document.theme.tint_hues.insert("basic".to_owned(), 120);
+
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn tint_hues_reject_too_many_entries() {
+        let mut document = PageDocument::default();
+        document.theme.tints.clear();
+        for index in 0..=registry().themes.len() {
+            document.theme.tint_hues.insert(format!("theme-{index}"), 120);
+        }
+
+        let errors = document
+            .validate()
+            .expect_err("more entries than themes must be rejected");
+        assert!(errors.iter().any(|error| error == "theme.tintHues: too many entries"));
     }
 }
