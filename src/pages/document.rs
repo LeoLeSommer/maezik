@@ -55,8 +55,8 @@ pub struct ThemeSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Layouts {
-    pub mobile: Vec<GridCard>,
-    pub desktop: Vec<GridCard>,
+    pub mobile: Option<Vec<GridCard>>,
+    pub desktop: Option<Vec<GridCard>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -88,6 +88,8 @@ pub enum Widget {
     },
     Video {
         uri: String,
+        #[serde(default, rename = "loop")]
+        loop_video: bool,
     },
     Youtube {
         url: String,
@@ -151,37 +153,35 @@ fn registry() -> &'static ThemeRegistry {
     })
 }
 
-const SEED_TEXTS: [(&str, &str); 8] = [
-    ("card-1", "Bienvenue"),
-    ("card-2", "Une idée par jour"),
-    ("card-3", "Focus"),
-    ("card-4", "Le texte s'adapte à l'espace disponible"),
-    ("card-5", "2026"),
-    ("card-6", "Maezik"),
-    ("card-7", "Notes"),
-    ("card-8", "À faire"),
+const SEED_MOBILE: [(&str, &str, i32, i32); 9] = [
+    ("card-9", "2x4", 0, 0),
+    ("card-1", "2x2", 2, 0),
+    ("card-12", "1x1", 2, 2),
+    ("card-13", "1x1", 3, 2),
+    ("card-14", "1x1", 2, 3),
+    ("card-15", "1x1", 3, 3),
+    ("card-11", "4x2", 0, 4),
+    ("card-10", "4x2", 0, 6),
+    ("card-16", "4x4", 0, 8),
 ];
 
-const SEED_MOBILE: [(&str, &str, i32, i32); 8] = [
+const SEED_DESKTOP: [(&str, &str, i32, i32); 9] = [
     ("card-1", "2x2", 0, 0),
-    ("card-2", "2x4", 2, 0),
-    ("card-3", "2x2", 0, 2),
-    ("card-4", "4x2", 0, 4),
-    ("card-5", "2x2", 0, 6),
-    ("card-6", "4x4", 0, 8),
-    ("card-7", "2x2", 2, 6),
-    ("card-8", "2x2", 0, 12),
+    ("card-9", "2x4", 2, 0),
+    ("card-11", "4x2", 4, 0),
+    ("card-12", "1x1", 0, 2),
+    ("card-13", "1x1", 1, 2),
+    ("card-14", "1x1", 0, 3),
+    ("card-15", "1x1", 1, 3),
+    ("card-10", "4x2", 0, 4),
+    ("card-16", "4x4", 4, 2),
 ];
 
-const SEED_DESKTOP: [(&str, &str, i32, i32); 8] = [
-    ("card-1", "2x2", 0, 0),
-    ("card-2", "2x4", 2, 0),
-    ("card-3", "2x2", 4, 0),
-    ("card-4", "4x2", 4, 2),
-    ("card-5", "2x2", 6, 0),
-    ("card-6", "4x4", 0, 4),
-    ("card-7", "2x2", 0, 2),
-    ("card-8", "2x2", 4, 4),
+const SEED_LINKS: [(&str, &str, &str); 4] = [
+    ("card-12", "https://www.instagram.com/", ""),
+    ("card-13", "https://www.tiktok.com/fr/", ""),
+    ("card-14", "https://www.facebook.com/", ""),
+    ("card-15", "https://www.linkedin.com/feed/", ""),
 ];
 
 impl Default for PageDocument {
@@ -189,16 +189,53 @@ impl Default for PageDocument {
         let registry = registry();
         let mut widgets = BTreeMap::new();
 
-        for (id, text) in SEED_TEXTS {
-            widgets.insert(id.to_owned(), Widget::Text { text: text.to_owned() });
+        widgets.insert(
+            "card-1".to_owned(),
+            Widget::Text {
+                text: "Exprimez votre vibe !".to_owned(),
+            },
+        );
+        widgets.insert(
+            "card-9".to_owned(),
+            Widget::Image {
+                uri: "/examples/image.png".to_owned(),
+                scale: 1.0,
+                offset_x: 0.0,
+                offset_y: 0.0,
+                aspect_ratio: 0.5,
+            },
+        );
+        widgets.insert(
+            "card-11".to_owned(),
+            Widget::Video {
+                uri: "/examples/video.mp4".to_owned(),
+                loop_video: true,
+            },
+        );
+        widgets.insert(
+            "card-10".to_owned(),
+            Widget::Link {
+                url: "https://fr.pinterest.com/".to_owned(),
+                label: "Partagez vos réseaux".to_owned(),
+                image: None,
+            },
+        );
+
+        for (id, url, label) in SEED_LINKS {
+            widgets.insert(
+                id.to_owned(),
+                Widget::Link {
+                    url: url.to_owned(),
+                    label: label.to_owned(),
+                    image: None,
+                },
+            );
         }
 
         widgets.insert(
-            "card-3".to_owned(),
-            Widget::Link {
-                url: "https://docs.expo.dev".to_owned(),
-                label: "Documentation".to_owned(),
-                image: None,
+            "card-16".to_owned(),
+            Widget::Spotify {
+                url: "https://open.spotify.com/intl-fr/playlist/37i9dQZF1DWVuV87wUBNwc".to_owned(),
             },
         );
 
@@ -211,8 +248,8 @@ impl Default for PageDocument {
                 wallpaper: None,
             },
             layouts: Layouts {
-                mobile: seed_cards(&SEED_MOBILE),
-                desktop: seed_cards(&SEED_DESKTOP),
+                mobile: Some(seed_cards(&SEED_MOBILE)),
+                desktop: Some(seed_cards(&SEED_DESKTOP)),
             },
             widgets,
         }
@@ -257,15 +294,32 @@ impl PageDocument {
         self.profile.validate(&mut errors);
         self.theme.validate(&mut errors);
 
-        let mobile_ids = validate_cards(&self.layouts.mobile, "layouts.mobile", &mut errors);
-        let desktop_ids = validate_cards(&self.layouts.desktop, "layouts.desktop", &mut errors);
+        let mobile_ids = self
+            .layouts
+            .mobile
+            .as_ref()
+            .map(|cards| validate_cards(cards, "layouts.mobile", &mut errors));
+        let desktop_ids = self
+            .layouts
+            .desktop
+            .as_ref()
+            .map(|cards| validate_cards(cards, "layouts.desktop", &mut errors));
+        let widget_ids = self.widgets.keys().cloned().collect::<BTreeSet<_>>();
 
-        if mobile_ids != desktop_ids {
+        if widget_ids.len() > MAX_CARDS {
+            errors.push("widgets: too many widgets".to_owned());
+        }
+
+        if let (Some(mobile_ids), Some(desktop_ids)) = (&mobile_ids, &desktop_ids)
+            && mobile_ids != desktop_ids
+        {
             errors.push("layouts: card ids must match between mobile and desktop".to_owned());
         }
 
-        if self.widgets.keys().cloned().collect::<BTreeSet<_>>() != mobile_ids {
-            errors.push("widgets: every card must have exactly one widget".to_owned());
+        for ids in [mobile_ids, desktop_ids].into_iter().flatten() {
+            if ids != widget_ids {
+                errors.push("widgets: every card must have exactly one widget".to_owned());
+            }
         }
 
         for (card_id, widget) in &self.widgets {
@@ -385,7 +439,7 @@ impl Widget {
                     errors.push(format!("{}: out of range", path("transform")));
                 }
             }
-            Self::Video { uri } => validate_uri(uri, true, &path("uri"), errors),
+            Self::Video { uri, loop_video: _ } => validate_uri(uri, true, &path("uri"), errors),
             Self::Youtube { url } | Self::Spotify { url } | Self::Deezer { url } => {
                 validate_http_url(url, &path("url"), errors);
             }
@@ -485,9 +539,15 @@ fn validate_uri(value: &str, allow_empty: bool, label: &str, errors: &mut Vec<St
         return;
     }
 
-    if !is_media_uri(value) && !is_http_url(value) {
-        errors.push(format!("{label}: must be a media: or http(s) URI"));
+    if !is_media_uri(value) && !is_http_url(value) && !is_public_path(value) {
+        errors.push(format!("{label}: must be a media:, http(s) or /path URI"));
     }
+}
+
+fn is_public_path(value: &str) -> bool {
+    value
+        .strip_prefix('/')
+        .is_some_and(|path| !path.is_empty() && !path.contains("..") && !path.contains("//"))
 }
 
 fn is_media_uri(value: &str) -> bool {
@@ -551,6 +611,28 @@ mod tests {
     }
 
     #[test]
+    fn video_widgets_default_loop_to_false() {
+        let widget: Widget = serde_json::from_str(r#"{"type":"video","uri":"media:clip.mp4"}"#)
+            .expect("the widget deserializes without loop");
+        assert_eq!(
+            widget,
+            Widget::Video {
+                uri: "media:clip.mp4".to_owned(),
+                loop_video: false,
+            }
+        );
+
+        let looping = Widget::Video {
+            uri: "media:clip.mp4".to_owned(),
+            loop_video: true,
+        };
+        let json = serde_json::to_string(&looping).expect("the widget serializes");
+        assert!(json.contains("\"loop\":true"));
+        let round_trip: Widget = serde_json::from_str(&json).expect("the widget deserializes");
+        assert_eq!(round_trip, looping);
+    }
+
+    #[test]
     fn gallery_widgets_accept_valid_image_uris() {
         let mut document = PageDocument::default();
         let widget = Widget::Gallery {
@@ -587,6 +669,48 @@ mod tests {
             .collect();
         document.widgets.insert("card-1".to_owned(), Widget::Gallery { images });
 
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn layouts_accept_missing_values() {
+        let layouts: Layouts = serde_json::from_str(r#"{"mobile":null}"#).expect("the layouts deserialize");
+        assert!(layouts.mobile.is_none());
+        assert!(layouts.desktop.is_none());
+
+        let missing: Layouts = serde_json::from_str(r#"{}"#).expect("empty layouts are optional");
+        assert!(missing.mobile.is_none());
+        assert!(missing.desktop.is_none());
+    }
+
+    #[test]
+    fn layouts_round_trip_optional_cards() {
+        let layouts = Layouts {
+            mobile: Some(vec![GridCard {
+                id: "card-1".to_owned(),
+                size: "2x2".to_owned(),
+                x: 0,
+                y: 0,
+            }]),
+            desktop: None,
+        };
+        let json = serde_json::to_string(&layouts).expect("the layouts serialize");
+
+        assert!(json.contains("\"desktop\":null"));
+        let round_trip: Layouts = serde_json::from_str(&json).expect("the layouts deserialize");
+        assert_eq!(round_trip, layouts);
+    }
+
+    #[test]
+    fn missing_layouts_are_validated_when_present() {
+        let mut document = PageDocument::default();
+        document.layouts.desktop = None;
+        assert!(document.validate().is_ok());
+
+        document.layouts.mobile = None;
+        assert!(document.validate().is_ok());
+
+        document.layouts.mobile = Some(Vec::new());
         assert!(document.validate().is_err());
     }
 

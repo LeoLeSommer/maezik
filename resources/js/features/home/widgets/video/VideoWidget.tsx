@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, Video } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { WidgetBodyProps } from "@/features/home/widgets/definition";
@@ -9,13 +9,44 @@ import type { VideoWidgetData } from "@/features/home/widgets/video/types";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
 
+import VideoControls from "./VideoControls";
+
 export type VideoWidgetProps = WidgetBodyProps<VideoWidgetData>;
 
 export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
   const { t } = useTranslation();
   const { url, loading } = useMediaUrl(widget.uri);
   const [errorUrl, setErrorUrl] = useState<string | null>(null);
+  const [controlsVisible, setControlsVisible] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const loop = widget.loop ?? false;
   const hasError = errorUrl !== null && errorUrl === url;
+
+  useEffect(() => {
+    const video = videoRef.current;
+
+    if (!video) {
+      return;
+    }
+
+    if (editing || hasError) {
+      video.pause();
+      setControlsVisible(false);
+      return;
+    }
+
+    if (loop) {
+      video.muted = true;
+      void video.play().catch(() => {});
+    }
+  }, [editing, hasError, loop, url]);
+
+  useEffect(() => {
+    if (editing) {
+      setControlsVisible(false);
+    }
+  }, [editing]);
 
   if (widget.uri === "") {
     return (
@@ -34,7 +65,10 @@ export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
   }
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-black">
+    <div
+      className="relative flex-1 overflow-hidden bg-black"
+      ref={containerRef}
+    >
       {loading || url === "" ? (
         <Skeleton className="h-full w-full rounded-none" />
       ) : (
@@ -43,14 +77,38 @@ export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
         >
           <video
             className="h-full w-full object-cover"
-            controls={!editing}
+            controls={false}
+            loop={loop}
             onError={() => setErrorUrl(url)}
             playsInline
             preload="metadata"
+            ref={videoRef}
             src={url}
           />
         </div>
       )}
+
+      {!editing && url !== "" && !hasError ? (
+        <>
+          <button
+            aria-label={t(
+              controlsVisible
+                ? "home.widgets.video.hideControls"
+                : "home.widgets.video.showControls",
+            )}
+            className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+            onClick={() => setControlsVisible((visible) => !visible)}
+            type="button"
+          />
+          {controlsVisible ? (
+            <VideoControls
+              containerRef={containerRef}
+              onHide={() => setControlsVisible(false)}
+              videoRef={videoRef}
+            />
+          ) : null}
+        </>
+      ) : null}
 
       {hasError ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70 px-3 text-white">

@@ -84,6 +84,7 @@
         "emptyHint": "Choisissez une vidéo dans votre galerie",
         "pick": "Choisir une vidéo",
         "replace": "Remplacer la vidéo",
+        "loop": "Lecture en boucle",
         "error": "Cette vidéo ne peut pas être lue",
         "play": "Lire",
         "pause": "Pause",
@@ -159,9 +160,11 @@
     "onboarding": {
       "profileLabel": "Profil",
       "profileHint": "Votre nom et votre photo",
+      "tooltip": "Créez votre premier widget avec +",
       "nameLabel": "Votre nom",
       "namePlaceholder": "Votre nom",
       "nameRequired": "Entrez votre nom pour continuer.",
+      "nameTooltip": "Écrivez votre nom pour commencer",
       "nameTooLong": "Votre nom doit contenir 200 caractères maximum.",
       "confirm": "Créer mon profil",
       "saveError": "Échec de l'enregistrement. Réessayez."
@@ -215,22 +218,28 @@
     "dashboard": "Mon dashboard"
   },
   "login": {
-    "title": "Se connecter",
-    "description": "Entrez votre adresse e-mail pour recevoir un lien de connexion.",
+    "title": "Connectez-vous",
     "emailLabel": "Adresse e-mail",
     "emailPlaceholder": "vous@exemple.com",
     "submit": "Continuer",
     "sentTitle": "Vérifiez votre boîte mail",
     "sentMessage": "Si un compte correspond à cette adresse, un lien de connexion vient d'être envoyé. Il expire dans 15 minutes.",
-    "useAnotherEmail": "Utiliser une autre adresse"
+    "resend": "Renvoyer le lien",
+    "resending": "Envoi…",
+    "resent": "Lien renvoyé",
+    "back": "Revenir à la connexion"
   },
   "slug": {
-    "title": "Choisissez votre adresse",
-    "description": "Votre page sera publiée à cette adresse. Vous pourrez la partager ensuite.",
+    "title": "Votre histoire commence ici",
+    "description": "Choisissez le lien de votre page",
     "label": "Adresse de la page",
     "placeholder": "mon-url",
     "submit": "Créer ma page",
-    "preview": "Votre page :"
+    "preview": "Votre page :",
+    "errors": {
+      "unavailable": "Cette adresse n'est pas disponible.",
+      "taken": "Cette adresse est déjà prise."
+    }
   },
   "page": {
     "saving": "Enregistrement…",

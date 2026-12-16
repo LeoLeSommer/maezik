@@ -178,6 +178,26 @@ describe("updateWidget", () => {
     expect(next.a).toEqual({ type: "video", uri: "file://second.mp4" });
   });
 
+  it("updates the video loop option", () => {
+    const initial = updateWidget({}, "a", {
+      type: "video",
+      uri: "file://clip.mp4",
+      loop: false,
+    });
+    const next = updateWidget(initial, "a", {
+      type: "video",
+      uri: "file://clip.mp4",
+      loop: true,
+    });
+
+    expect(next).not.toBe(initial);
+    expect(next.a).toEqual({
+      type: "video",
+      uri: "file://clip.mp4",
+      loop: true,
+    });
+  });
+
   it("returns the same map when a YouTube widget is unchanged", () => {
     const initial = updateWidget({}, "a", {
       type: "youtube",

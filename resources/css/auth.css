@@ -1,0 +1,89 @@
+/* Auth screens: monochrome written-in title and staged form entry. */
+
+.auth-title-char {
+  display: inline-block;
+  color: color-mix(
+    in oklab,
+    var(--foreground) calc(var(--auth-ink, 100) * 1%),
+    var(--muted-foreground)
+  );
+}
+
+.auth-title-writing .auth-title-char {
+  animation: auth-write 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--auth-char-delay, 0) * 1ms);
+}
+
+@keyframes auth-write {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(0.16em) rotate(-1.5deg);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+.auth-back {
+  animation: auth-fade 0.35s ease-out both;
+}
+
+@keyframes auth-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.auth-step-leaving {
+  animation: auth-step-out 0.24s ease-in both;
+  pointer-events: none;
+}
+
+@keyframes auth-step-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.auth-reveal {
+  animation: auth-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.auth-reveal-description {
+  animation-delay: calc(var(--auth-title-end, 800ms) + 100ms);
+}
+
+.auth-field {
+  animation: auth-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--auth-title-end, 800ms) + 220ms);
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-title-writing .auth-title-char,
+  .auth-back,
+  .auth-step-leaving,
+  .auth-reveal,
+  .auth-field {
+    animation: none;
+  }
+}

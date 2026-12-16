@@ -33,6 +33,7 @@ export default function LinkWidget({
   const { t } = useTranslation();
   const urlRef = useRef<HTMLInputElement>(null);
   const labelRef = useRef<HTMLTextAreaElement>(null);
+  const labelWidthRef = useRef(-1);
   const url = normalizeLinkUrl(widget.url);
   const host = getLinkHost(widget.url);
   const label = getLinkLabel(widget);
@@ -73,8 +74,31 @@ export default function LinkWidget({
   }, []);
 
   useEffect(() => {
+    if (!editing || !allowsMultilineLabel) {
+      return;
+    }
+
+    const element = labelRef.current;
+
+    if (!element) {
+      return;
+    }
+
     resizeLabel();
-  }, [resizeLabel, widget.label]);
+    labelWidthRef.current = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === labelWidthRef.current) {
+        return;
+      }
+
+      labelWidthRef.current = element.clientWidth;
+      resizeLabel();
+    });
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [allowsMultilineLabel, editing, resizeLabel, widget.label]);
 
   const handleOpen = useCallback(() => {
     if (url === "") {

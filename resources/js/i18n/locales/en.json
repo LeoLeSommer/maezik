@@ -84,6 +84,7 @@
         "emptyHint": "Pick a video from your library",
         "pick": "Choose a video",
         "replace": "Replace video",
+        "loop": "Loop",
         "error": "This video cannot be played",
         "play": "Play",
         "pause": "Pause",
@@ -159,9 +160,11 @@
     "onboarding": {
       "profileLabel": "Profile",
       "profileHint": "Your name and photo",
+      "tooltip": "Create your first widget with +",
       "nameLabel": "Your name",
       "namePlaceholder": "Your name",
       "nameRequired": "Enter your name to continue.",
+      "nameTooltip": "Enter your name to get started",
       "nameTooLong": "Your name must be 200 characters or fewer.",
       "confirm": "Create my profile",
       "saveError": "Could not save. Please try again."
@@ -216,21 +219,27 @@
   },
   "login": {
     "title": "Sign in",
-    "description": "Enter your email address to receive a sign-in link.",
     "emailLabel": "Email address",
     "emailPlaceholder": "you@example.com",
     "submit": "Continue",
     "sentTitle": "Check your mailbox",
     "sentMessage": "If an account matches this address, a sign-in link was just sent. It expires in 15 minutes.",
-    "useAnotherEmail": "Use another email address"
+    "resend": "Resend the link",
+    "resending": "Sending…",
+    "resent": "Link sent",
+    "back": "Back to sign in"
   },
   "slug": {
-    "title": "Choose your address",
-    "description": "Your page will be published at this address. You can share it afterwards.",
+    "title": "Your story starts here",
+    "description": "Choose your page link",
     "label": "Page address",
     "placeholder": "my-url",
     "submit": "Create my page",
-    "preview": "Your page:"
+    "preview": "Your page:",
+    "errors": {
+      "unavailable": "This address is not available.",
+      "taken": "This address is already taken."
+    }
   },
   "page": {
     "saving": "Saving…",

@@ -1,37 +1,95 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Link } from "@inertiajs/react";
+import { cn } from "cn";
+import { ArrowLeft } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { splitTitleForWriting } from "@/features/auth/helpers/titleWrite";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 export type AuthShellProps = {
   title: string;
   description?: string;
   children: ReactNode;
+  className?: string;
+  backHref?: string;
+  backLabel?: string;
 };
 
 export default function AuthShell({
   title,
   description,
   children,
+  className,
+  backHref,
+  backLabel,
 }: AuthShellProps) {
+  const writing = splitTitleForWriting(title);
+  const style = {
+    "--auth-title-end": `${writing.endMs}ms`,
+  } as CSSProperties;
+
   return (
-    <main className="relative z-10 flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">{title}</CardTitle>
+    <main
+      className={cn(
+        "relative z-10 flex min-h-dvh items-center justify-center bg-background px-5 py-16 text-foreground",
+        className,
+      )}
+      style={style}
+    >
+      {backHref ? (
+        <Link
+          aria-label={backLabel}
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "auth-back absolute top-5 left-5 size-11 rounded-full",
+          )}
+          href={backHref}
+        >
+          <ArrowLeft aria-hidden="true" />
+        </Link>
+      ) : null}
+      <div className="flex w-full max-w-lg flex-col items-center gap-10">
+        <header className="flex max-w-md flex-col items-center gap-3 text-center">
+          <h1 className="font-script auth-title-writing text-balance text-[clamp(2.5rem,8vw,3.75rem)] leading-[1.06]">
+            <span className="sr-only">{title}</span>
+            <span aria-hidden="true">
+              {writing.words
+                .map((word, wordIndex) => (
+                  <span
+                    key={wordIndex}
+                    className="inline-block whitespace-nowrap"
+                  >
+                    {word.chars.map((char, charIndex) => (
+                      <span
+                        key={charIndex}
+                        className="auth-title-char"
+                        style={
+                          {
+                            "--auth-char-delay": char.delayMs,
+                            "--auth-ink": char.ink,
+                          } as CSSProperties
+                        }
+                      >
+                        {char.char}
+                      </span>
+                    ))}
+                  </span>
+                ))
+                .flatMap((node, wordIndex, nodes) =>
+                  wordIndex < nodes.length - 1 ? [node, " "] : [node],
+                )}
+            </span>
+          </h1>
           {description ? (
-            <CardDescription>{description}</CardDescription>
+            <p className="auth-reveal auth-reveal-description max-w-sm text-pretty text-[15px] leading-relaxed text-muted-foreground">
+              {description}
+            </p>
           ) : null}
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-      </Card>
+        </header>
+        <div className="flex w-full max-w-sm flex-col">{children}</div>
+      </div>
     </main>
   );
 }

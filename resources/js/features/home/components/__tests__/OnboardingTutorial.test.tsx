@@ -9,6 +9,7 @@ vi.mock("@inertiajs/react", () => ({
 }));
 
 import OnboardingTutorial, {
+  OnboardingMenuEntries,
   OnboardingProfileCard,
   OnboardingProfileEntry,
 } from "@/features/home/components/OnboardingTutorial";
@@ -53,6 +54,32 @@ describe("OnboardingTutorial", () => {
     expect(markup).not.toContain('data-onboarding="profile-card"');
   });
 
+  it("shows a tooltip explaining how to create the first widget", () => {
+    const markup = render(
+      <OnboardingTutorial
+        compact={false}
+        onDone={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(true)}
+      />,
+    );
+
+    expect(markup).toContain('role="tooltip"');
+    expect(markup).toContain("Create your first widget with +");
+    expect(markup).toContain('aria-describedby="onboarding-widget-tooltip"');
+  });
+
+  it("lists the locked widget options below Profil in the onboarding menu", () => {
+    const markup = render(<OnboardingMenuEntries onSelectProfile={vi.fn()} />);
+
+    expect(markup.indexOf('data-onboarding-entry="profile"')).toBeLessThan(
+      markup.indexOf('data-onboarding-locked="text"'),
+    );
+    expect(markup).toContain("Text");
+    expect(markup).toContain("Link");
+    expect(markup.match(/data-onboarding-locked=/g)).toHaveLength(9);
+    expect(markup.match(/<button[^>]*\sdisabled(?:\s|=|>)/g)?.length).toBe(9);
+  });
+
   it("offers a single Profil entry in the menu", () => {
     const markup = render(<OnboardingProfileEntry onSelect={vi.fn()} />);
 
@@ -67,6 +94,40 @@ describe("OnboardingTutorial", () => {
 
     expect(markup).toContain("Profil");
     expect(markup.match(/data-onboarding-entry=/g)).toHaveLength(1);
+  });
+
+  it("spots the name field with an overlay and a tooltip until a name is entered", () => {
+    const markup = render(
+      <OnboardingProfileCard
+        disabled
+        error={null}
+        name=""
+        onChange={vi.fn()}
+        onConfirm={vi.fn()}
+        saveError={false}
+        submitting={false}
+      />,
+    );
+
+    expect(markup).toContain('data-onboarding="profile-overlay"');
+    expect(markup).toContain('role="tooltip"');
+    expect(markup).toContain("Enter your name to get started");
+    expect(markup).toContain('aria-describedby="onboarding-name-tooltip"');
+
+    const typed = render(
+      <OnboardingProfileCard
+        disabled={false}
+        error={null}
+        name="Taylor"
+        onChange={vi.fn()}
+        onConfirm={vi.fn()}
+        saveError={false}
+        submitting={false}
+      />,
+    );
+
+    expect(typed).not.toContain('data-onboarding="profile-overlay"');
+    expect(typed).not.toContain('role="tooltip"');
   });
 
   it("disables confirm while the name is invalid and shows the error", () => {

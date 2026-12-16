@@ -26,10 +26,16 @@ async fn request_link(app: &Application, email: &str) -> String {
 async fn requesting_a_magic_link_emails_a_sign_in_link(app: Application) -> laravel::Result<()> {
     let mail_fake = mail::fake();
 
-    app.post("/login")
-        .form([("email", " Taylor@Example.com ")])
+    let response = app.post("/login").form([("email", " Taylor@Example.com ")]).await;
+    response.assert_redirect_to("/login");
+
+    app.get("/login")
+        .with_cookies_from(&response)
         .await
-        .assert_redirect_to("/login");
+        .assert_inertia()
+        .component("Login")
+        .flash("sent", true)
+        .flash("email", "taylor@example.com");
 
     mail_fake.assert_sent_where::<MagicLink>(|sent| {
         sent.has_to("taylor@example.com")

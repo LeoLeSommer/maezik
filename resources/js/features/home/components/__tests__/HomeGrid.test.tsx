@@ -70,13 +70,15 @@ describe("HomeGrid page ownership", () => {
     expectReadOnly(renderPage(null));
   });
 
-  it("keeps the edit affordances for the owner", () => {
+  it("opens edit mode by default for the owner", () => {
     pageState.user = owner;
     const markup = renderPage(owner.id);
 
     expect(markup).toContain("Taylor");
-    expect(markup).toContain(">Edit<");
+    expect(markup).toContain(">Done<");
+    expect(markup).not.toContain(">Edit<");
     expect(markup).toContain("Add a widget");
+    expect(markup).toContain("settings-panel");
   });
 });
 
@@ -112,6 +114,6 @@ describe("HomeGrid onboarding", () => {
 
     expect(markup).not.toContain('data-onboarding="add-widget"');
     expect(markup).toContain("Taylor");
-    expect(markup).toContain(">Edit<");
+    expect(markup).toContain(">Done<");
   });
 });

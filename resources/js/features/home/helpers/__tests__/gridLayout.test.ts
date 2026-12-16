@@ -10,6 +10,7 @@ import {
   getSpan,
   moveCards,
   normalizeCards,
+  createLayoutFromWidgets,
   resizeCards,
   resolveLayout,
   resolveTargetCell,
@@ -435,6 +436,61 @@ describe("addCardToGrid", () => {
     expect(slot).toEqual({ x: 0, y: 6 });
     expect(added).toMatchObject(slot);
     expect(placement).toMatchObject(slot);
+  });
+});
+
+describe("createLayoutFromWidgets", () => {
+  it("uses the other layout sizes and fills holes compactly", () => {
+    const desktop = [
+      card("a", "2x2", 0, 0),
+      card("b", "2x4", 2, 0),
+      card("c", "2x2", 4, 0),
+      card("d", "4x2", 4, 2),
+    ];
+    const ids = desktop.map((item) => item.id);
+
+    const mobile = createLayoutFromWidgets(ids, desktop, 4);
+
+    expect(mobile.map((item) => [item.id, item.size])).toEqual([
+      ["b", "2x4"],
+      ["d", "4x2"],
+      ["a", "2x2"],
+      ["c", "2x2"],
+    ]);
+    expectValidLayout(resolveLayout(mobile, 4), mobile);
+    expect(mobile).toEqual(createInitialCards(mobile, 4));
+
+    const back = createLayoutFromWidgets(ids, mobile, 8);
+
+    expect(back.map((item) => [item.id, item.size])).toEqual([
+      ["b", "2x4"],
+      ["d", "4x2"],
+      ["a", "2x2"],
+      ["c", "2x2"],
+    ]);
+    expectValidLayout(resolveLayout(back, 8), back);
+  });
+
+  it("falls back to 2x2 for widgets without a source card", () => {
+    const layout = createLayoutFromWidgets(["card-1", "card-2"], null, 4);
+
+    expect(layout).toEqual([
+      { id: "card-1", size: "2x2", x: 0, y: 0 },
+      { id: "card-2", size: "2x2", x: 2, y: 0 },
+    ]);
+  });
+
+  it("is deterministic", () => {
+    const cards = [
+      card("a", "2x2", 2, 0),
+      card("b", "4x2", 0, 2),
+      card("c", "2x4", 6, 0),
+    ];
+    const ids = cards.map((item) => item.id);
+
+    expect(createLayoutFromWidgets(ids, cards, 4)).toEqual(
+      createLayoutFromWidgets(ids, cards, 4),
+    );
   });
 });
 

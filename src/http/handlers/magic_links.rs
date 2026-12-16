@@ -41,6 +41,7 @@ pub async fn store(request: ValidRequest<RequestMagicLink>) -> laravel::Result<R
     mail::to(&email).send(MagicLink { url }).await?;
 
     inertia::flash("sent", true)?;
+    inertia::flash("email", &email)?;
 
     Ok(Redirect::to("/login"))
 }

@@ -1,6 +1,7 @@
 export type LoginNotice = {
   sent: boolean;
   error: string | null;
+  email: string | null;
 };
 
 export function getLoginNotice(
@@ -10,6 +11,10 @@ export function getLoginNotice(
     typeof flash?.error === "string" && flash.error.trim() !== ""
       ? flash.error
       : null;
+  const email =
+    typeof flash?.email === "string" && flash.email.trim() !== ""
+      ? flash.email
+      : null;
 
-  return { sent: flash?.sent === true, error };
+  return { sent: flash?.sent === true, error, email };
 }

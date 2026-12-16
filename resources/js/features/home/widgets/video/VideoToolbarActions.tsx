@@ -1,6 +1,6 @@
 "use client";
 
-import { Video } from "lucide-react";
+import { Repeat, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { WidgetToolbarActionsProps } from "@/features/home/widgets/definition";
@@ -31,6 +31,20 @@ export default function VideoToolbarActions({
     <>
       <Separator className="mx-1 h-6" orientation="vertical" />
       <div className="flex flex-1 items-center justify-end gap-1">
+        <Button
+          aria-label={t("home.widgets.video.loop")}
+          aria-pressed={widget.loop ?? false}
+          className={
+            (widget.loop ?? false) ? "bg-muted text-foreground" : undefined
+          }
+          disabled={widget.uri === ""}
+          onClick={() => onChange({ ...widget, loop: !(widget.loop ?? false) })}
+          size="icon-sm"
+          type="button"
+          variant="ghost"
+        >
+          <Repeat />
+        </Button>
         <Button
           aria-label={
             widget.uri === ""
