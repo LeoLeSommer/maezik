@@ -10,6 +10,7 @@ import {
   getSiteIconUrl,
 } from "@/features/home/widgets/link/link";
 import type { LinkWidgetData } from "@/features/home/widgets/link/types";
+import useMediaUrl from "@/shared/hooks/useMediaUrl";
 
 const FAVICON_DEBOUNCE_MS = 500;
 
@@ -27,6 +28,7 @@ export default function LinkIcon({
   const [failedUris, setFailedUris] = useState<string[]>([]);
   const [faviconUrl, setFaviconUrl] = useState(widget.url);
   const customUri = widget.image?.uri.trim() ?? "";
+  const { url: customUrl } = useMediaUrl(customUri || undefined);
   const faviconUri = getFaviconUrl(faviconUrl);
   const siteIconUri = getSiteIconUrl(faviconUrl);
   const borderRadius = fill ? 0 : Math.min(28, Math.max(10, size * 0.22));
@@ -40,11 +42,11 @@ export default function LinkIcon({
     return () => clearTimeout(timer);
   }, [widget.url]);
 
-  const sources = [customUri, faviconUri, siteIconUri].filter(
+  const sources = [customUrl, faviconUri, siteIconUri].filter(
     (uri, index, all) => uri !== "" && all.indexOf(uri) === index,
   );
   const source = sources.find((uri) => !failedUris.includes(uri)) ?? null;
-  const isCustom = customUri !== "" && source === customUri;
+  const isCustom = customUrl !== "" && source === customUrl;
   const brand = getLinkBrand(widget.url);
   const isEmpty =
     source === null && widget.image === undefined && widget.url.trim() === "";
@@ -101,7 +103,7 @@ export default function LinkIcon({
           style={{
             width: size,
             height: size,
-            transform: `scale(${widget.image.scale}) translate(${widget.image.offsetX * size}px, ${widget.image.offsetY * size}px)`,
+            transform: `translate(${widget.image.offsetX * size}px, ${widget.image.offsetY * size}px) scale(${widget.image.scale})`,
           }}
         />
       </span>
