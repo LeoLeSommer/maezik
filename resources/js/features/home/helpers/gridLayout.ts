@@ -263,6 +263,53 @@ export function findFirstFreeCell(
   return findFreeCell(occupied, layout.columns, width, height);
 }
 
+export function createLayoutFromWidgets(
+  widgetIds: readonly string[],
+  sourceCards: readonly GridCard[] | null,
+  columns: number,
+): GridCard[] {
+  const widgetSet = new Set(widgetIds);
+  const sizes = new Map(
+    (sourceCards ?? []).map((card) => [card.id, card.size]),
+  );
+  const sourceIds = (sourceCards ?? [])
+    .filter((card) => widgetSet.has(card.id))
+    .sort((first, second) => {
+      if (first.y !== second.y) {
+        return first.y - second.y;
+      }
+
+      if (first.x !== second.x) {
+        return first.x - second.x;
+      }
+
+      return compareCardIds(first.id, second.id);
+    })
+    .map((card) => card.id);
+  const remaining = widgetIds
+    .filter((id) => !sizes.has(id))
+    .sort(compareCardIds);
+  const ordered = [...sourceIds, ...remaining].map((id, index) => {
+    const size = sizes.get(id) ?? "2x2";
+    const span = getSpan(size, columns);
+
+    return { id, size, index, area: span.width * span.height };
+  });
+
+  ordered.sort(
+    (first, second) => second.area - first.area || first.index - second.index,
+  );
+
+  return createInitialCards(
+    ordered.map(({ id, size }) => ({ id, size })),
+    columns,
+  );
+}
+
+function compareCardIds(first: string, second: string): number {
+  return first.localeCompare(second, undefined, { numeric: true });
+}
+
 export function addCardToGrid(
   cards: readonly GridCard[],
   columns: number,

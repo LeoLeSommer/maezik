@@ -55,8 +55,8 @@ pub struct ThemeSettings {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Layouts {
-    pub mobile: Vec<GridCard>,
-    pub desktop: Vec<GridCard>,
+    pub mobile: Option<Vec<GridCard>>,
+    pub desktop: Option<Vec<GridCard>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -213,8 +213,8 @@ impl Default for PageDocument {
                 wallpaper: None,
             },
             layouts: Layouts {
-                mobile: seed_cards(&SEED_MOBILE),
-                desktop: seed_cards(&SEED_DESKTOP),
+                mobile: Some(seed_cards(&SEED_MOBILE)),
+                desktop: Some(seed_cards(&SEED_DESKTOP)),
             },
             widgets,
         }
@@ -259,15 +259,32 @@ impl PageDocument {
         self.profile.validate(&mut errors);
         self.theme.validate(&mut errors);
 
-        let mobile_ids = validate_cards(&self.layouts.mobile, "layouts.mobile", &mut errors);
-        let desktop_ids = validate_cards(&self.layouts.desktop, "layouts.desktop", &mut errors);
+        let mobile_ids = self
+            .layouts
+            .mobile
+            .as_ref()
+            .map(|cards| validate_cards(cards, "layouts.mobile", &mut errors));
+        let desktop_ids = self
+            .layouts
+            .desktop
+            .as_ref()
+            .map(|cards| validate_cards(cards, "layouts.desktop", &mut errors));
+        let widget_ids = self.widgets.keys().cloned().collect::<BTreeSet<_>>();
 
-        if mobile_ids != desktop_ids {
+        if widget_ids.len() > MAX_CARDS {
+            errors.push("widgets: too many widgets".to_owned());
+        }
+
+        if let (Some(mobile_ids), Some(desktop_ids)) = (&mobile_ids, &desktop_ids)
+            && mobile_ids != desktop_ids
+        {
             errors.push("layouts: card ids must match between mobile and desktop".to_owned());
         }
 
-        if self.widgets.keys().cloned().collect::<BTreeSet<_>>() != mobile_ids {
-            errors.push("widgets: every card must have exactly one widget".to_owned());
+        for ids in [mobile_ids, desktop_ids].into_iter().flatten() {
+            if ids != widget_ids {
+                errors.push("widgets: every card must have exactly one widget".to_owned());
+            }
         }
 
         for (card_id, widget) in &self.widgets {
@@ -611,6 +628,50 @@ mod tests {
             .collect();
         document.widgets.insert("card-1".to_owned(), Widget::Gallery { images });
 
+        assert!(document.validate().is_err());
+    }
+
+    #[test]
+    fn layouts_accept_missing_values() {
+        let layouts: Layouts = serde_json::from_str(r#"{"mobile":null}"#)
+            .expect("the layouts deserialize");
+        assert!(layouts.mobile.is_none());
+        assert!(layouts.desktop.is_none());
+
+        let missing: Layouts =
+            serde_json::from_str(r#"{}"#).expect("empty layouts are optional");
+        assert!(missing.mobile.is_none());
+        assert!(missing.desktop.is_none());
+    }
+
+    #[test]
+    fn layouts_round_trip_optional_cards() {
+        let layouts = Layouts {
+            mobile: Some(vec![GridCard {
+                id: "card-1".to_owned(),
+                size: "2x2".to_owned(),
+                x: 0,
+                y: 0,
+            }]),
+            desktop: None,
+        };
+        let json = serde_json::to_string(&layouts).expect("the layouts serialize");
+
+        assert!(json.contains("\"desktop\":null"));
+        let round_trip: Layouts = serde_json::from_str(&json).expect("the layouts deserialize");
+        assert_eq!(round_trip, layouts);
+    }
+
+    #[test]
+    fn missing_layouts_are_validated_when_present() {
+        let mut document = PageDocument::default();
+        document.layouts.desktop = None;
+        assert!(document.validate().is_ok());
+
+        document.layouts.mobile = None;
+        assert!(document.validate().is_ok());
+
+        document.layouts.mobile = Some(Vec::new());
         assert!(document.validate().is_err());
     }
 
