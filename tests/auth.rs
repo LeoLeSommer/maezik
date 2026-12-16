@@ -26,10 +26,7 @@ async fn request_link(app: &Application, email: &str) -> String {
 async fn requesting_a_magic_link_emails_a_sign_in_link(app: Application) -> laravel::Result<()> {
     let mail_fake = mail::fake();
 
-    let response = app
-        .post("/login")
-        .form([("email", " Taylor@Example.com ")])
-        .await;
+    let response = app.post("/login").form([("email", " Taylor@Example.com ")]).await;
     response.assert_redirect_to("/login");
 
     app.get("/login")

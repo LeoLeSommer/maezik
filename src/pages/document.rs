@@ -674,13 +674,11 @@ mod tests {
 
     #[test]
     fn layouts_accept_missing_values() {
-        let layouts: Layouts = serde_json::from_str(r#"{"mobile":null}"#)
-            .expect("the layouts deserialize");
+        let layouts: Layouts = serde_json::from_str(r#"{"mobile":null}"#).expect("the layouts deserialize");
         assert!(layouts.mobile.is_none());
         assert!(layouts.desktop.is_none());
 
-        let missing: Layouts =
-            serde_json::from_str(r#"{}"#).expect("empty layouts are optional");
+        let missing: Layouts = serde_json::from_str(r#"{}"#).expect("empty layouts are optional");
         assert!(missing.mobile.is_none());
         assert!(missing.desktop.is_none());
     }
