@@ -5,13 +5,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Rect } from "@/features/home/helpers/gridLayout";
-import { WIDGET_CATALOG } from "@/features/home/widgets/definitions";
 import type { WidgetType } from "@/features/home/widgets/types";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
+import WidgetCatalogList from "./WidgetCatalogList";
 
 const SLOT_CLASSNAME =
   "theme-slot flex h-full w-full cursor-pointer items-center justify-center rounded-3xl border-2 border-dashed border-primary/25 bg-primary/5 transition hover:border-primary/40 hover:bg-primary/10 active:scale-[0.98]";
@@ -69,30 +69,16 @@ export default function AddWidgetSlot({
               </button>
             }
           />
-          <PopoverContent align="start" className="w-80 p-2">
-            {WIDGET_CATALOG.map((definition) => (
-              <button
-                key={definition.type}
-                className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent"
-                onClick={() => {
-                  setOpen(false);
-                  onSelect(definition.type);
-                }}
-                type="button"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-surface-foreground">
-                  <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
-                </span>
-                <span className="flex flex-1 flex-col">
-                  <span className="text-sm font-semibold text-foreground">
-                    {t(definition.add.labelKey)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {t(definition.add.hintKey)}
-                  </span>
-                </span>
-              </button>
-            ))}
+          <PopoverContent
+            align="start"
+            className="max-h-[min(70dvh,34rem)] w-80 overflow-y-auto overscroll-contain p-2"
+          >
+            <WidgetCatalogList
+              onSelect={(type) => {
+                setOpen(false);
+                onSelect(type);
+              }}
+            />
           </PopoverContent>
         </Popover>
       )}

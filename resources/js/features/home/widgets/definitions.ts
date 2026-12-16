@@ -40,3 +40,32 @@ export function getWidgetDefinition<T extends HomeWidget>(
 export const WIDGET_CATALOG = WIDGET_MODEL_ORDER.map(
   (type) => WIDGET_DEFINITIONS[type],
 );
+
+export type WidgetGroup = {
+  id: string;
+  labelKey: string;
+  types: readonly WidgetType[];
+};
+
+export const WIDGET_GROUPS: readonly WidgetGroup[] = [
+  {
+    id: "essentials",
+    labelKey: "home.widgets.groups.essentials",
+    types: ["text", "link"],
+  },
+  {
+    id: "images",
+    labelKey: "home.widgets.groups.images",
+    types: ["image", "gallery"],
+  },
+  {
+    id: "video",
+    labelKey: "home.widgets.groups.video",
+    types: ["video", "youtube"],
+  },
+  {
+    id: "music",
+    labelKey: "home.widgets.groups.music",
+    types: ["bandcamp", "spotify", "deezer"],
+  },
+];
