@@ -41,13 +41,12 @@ function renderTheme(theme: PageDocument["theme"]): string {
   );
 }
 
-describe("ThemeProvider tint hues", () => {
+describe("ThemeProvider global tint", () => {
   it("applies a custom hue as inline CSS variables without data-tint", () => {
     const markup = renderTheme({
       themeId: "basic",
       mode: "light",
-      tints: {},
-      tintHues: { basic: 210 },
+      tintHue: 210,
     });
     const expected = resolveThemeColors("basic", undefined, "light", 210);
 
@@ -60,10 +59,38 @@ describe("ThemeProvider tint hues", () => {
     const markup = renderTheme({
       themeId: "basic",
       mode: "light",
-      tints: { basic: "ocean" },
+      tint: "ocean",
     });
 
     expect(markup).toContain('data-tint="ocean"');
     expect(markup).not.toContain("--primary:");
+  });
+
+  it("applies the global preset to another active theme", () => {
+    const markup = renderTheme({
+      themeId: "dots",
+      mode: "light",
+      tint: "rose",
+    });
+
+    expect(markup).toContain('data-theme="dots"');
+    expect(markup).toContain('data-tint="rose"');
+  });
+
+  it("ignores the global tint on fixed-palette themes", () => {
+    for (const theme of [
+      {
+        themeId: "pop-punk" as const,
+        mode: "light" as const,
+        tint: "rose" as const,
+      },
+      { themeId: "hippie" as const, mode: "dark" as const, tintHue: 210 },
+    ]) {
+      const markup = renderTheme(theme);
+
+      expect(markup).toContain(`data-theme="${theme.themeId}"`);
+      expect(markup).not.toContain("data-tint");
+      expect(markup).not.toContain("--primary:");
+    }
   });
 });

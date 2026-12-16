@@ -23,7 +23,7 @@ import { DEFAULT_TINTS, deriveHueTint, getTint } from "@/themes/themeTokens";
 
 const pageDocument: PageDocument = {
   profile: { name: "Taylor", description: "" },
-  theme: { themeId: "basic", mode: "light", tints: {} },
+  theme: { themeId: "basic", mode: "light" },
   layouts: { mobile: [], desktop: [] },
   widgets: {},
 };
@@ -124,7 +124,6 @@ describe("SettingsPanel", () => {
     const markup = render("en", {
       themeId: "pop-punk",
       mode: "dark",
-      tints: {},
     });
 
     expect(markup).not.toContain('type="range"');
@@ -135,19 +134,36 @@ describe("SettingsPanel", () => {
     const withPreset = render("en", {
       themeId: "basic",
       mode: "light",
-      tints: { basic: "sage" },
+      tint: "sage",
     });
     expect(withPreset).toContain('aria-label="Sage" aria-pressed="true"');
 
     const withHue = render("en", {
       themeId: "basic",
       mode: "light",
-      tints: {},
-      tintHues: { basic: 210 },
+      tintHue: 210,
     });
     expect(withHue).toContain('aria-valuetext="210°"');
     expect(withHue).not.toMatch(
       /aria-label="(Sage|Ocean|Plum|Terracotta|Amber|Rose)"[^>]*aria-pressed="true"/,
     );
+  });
+
+  it("applies the global preset to another active theme's swatch", () => {
+    const markup = render("en", {
+      themeId: "dots",
+      mode: "light",
+      tint: "sage",
+    });
+
+    expect(markup).toContain('aria-label="Sage" aria-pressed="true"');
+    expect(markup).not.toContain('aria-label="Ocean" aria-pressed="true"');
+  });
+
+  it("renders the tint heading without the active theme suffix", () => {
+    const markup = render("en");
+
+    expect(markup).toContain(">Dominant color<");
+    expect(markup).not.toContain("— Basic");
   });
 });

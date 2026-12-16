@@ -6,8 +6,8 @@ import type { ThemeId, ThemeMode, TintId } from "@/themes/themeTokens";
 export type ThemeSettings = {
   themeId: ThemeId;
   mode: ThemeMode;
-  tints: Partial<Record<ThemeId, TintId>>;
-  tintHues?: Partial<Record<ThemeId, number>>;
+  tint?: TintId;
+  tintHue?: number;
   wallpaper?: string;
 };
 

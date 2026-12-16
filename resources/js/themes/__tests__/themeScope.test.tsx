@@ -27,7 +27,7 @@ type PageThemeId = PageDocument["theme"]["themeId"];
 
 const baseDocument: PageDocument = {
   profile: { name: "Taylor", description: "A few words" },
-  theme: { themeId: "basic", mode: "light", tints: {} },
+  theme: { themeId: "basic", mode: "light" },
   layouts: { mobile: [], desktop: [] },
   widgets: {},
 };
@@ -38,7 +38,7 @@ function documentWithTheme(
 ): PageDocument {
   return {
     ...baseDocument,
-    theme: { themeId, mode, tints: {} },
+    theme: { themeId, mode },
   };
 }
 

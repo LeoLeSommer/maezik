@@ -21,7 +21,7 @@ const visitor = { id: 2, email: "visitor@example.com", name: "Visitor" };
 
 const pageDocument: PageDocument = {
   profile: { name: "Taylor", description: "A few words" },
-  theme: { themeId: "basic", mode: "light", tints: {} },
+  theme: { themeId: "basic", mode: "light" },
   layouts: { mobile: [], desktop: [] },
   widgets: {},
 };
