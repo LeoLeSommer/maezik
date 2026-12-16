@@ -40,6 +40,7 @@ describe("WidgetCatalogList", () => {
       "Bandcamp",
       "Spotify",
       "Deezer",
+      "Apple Music",
     ]) {
       expect(markup).not.toContain(label);
     }

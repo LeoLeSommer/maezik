@@ -1,3 +1,4 @@
+import { appleMusicDefinition } from "@/features/home/widgets/apple-music/definition";
 import { bandcampDefinition } from "@/features/home/widgets/bandcamp/definition";
 import { deezerDefinition } from "@/features/home/widgets/deezer/definition";
 import type { WidgetDefinition } from "@/features/home/widgets/definition";
@@ -29,6 +30,7 @@ const WIDGET_DEFINITIONS: WidgetDefinitionMap = {
   bandcamp: bandcampDefinition,
   spotify: spotifyDefinition,
   deezer: deezerDefinition,
+  apple_music: appleMusicDefinition,
 };
 
 export function getWidgetDefinition<T extends HomeWidget>(
@@ -68,6 +70,6 @@ export const WIDGET_GROUPS: readonly WidgetGroup[] = [
   {
     id: "music",
     labelKey: "home.widgets.groups.music",
-    types: ["bandcamp", "spotify", "deezer"],
+    types: ["bandcamp", "spotify", "deezer", "apple_music"],
   },
 ];
