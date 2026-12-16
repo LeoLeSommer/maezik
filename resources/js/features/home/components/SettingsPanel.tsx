@@ -6,12 +6,13 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Palette,
   Pencil,
   Smartphone,
   Sun,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import WallpaperPicker from "@/features/home/components/WallpaperPicker";
@@ -21,6 +22,12 @@ import ThemePickerCard from "@/shared/components/theme/ThemePickerCard";
 import TintSwatch from "@/shared/components/theme/TintSwatch";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useAuth from "@/shared/hooks/useAuth";
 import useTheme from "@/shared/hooks/useTheme";
@@ -53,6 +60,7 @@ export default function SettingsPanel({
   const showDeviceControl = viewportWidth >= GRID_BREAKPOINT;
   const showToggle =
     !open || viewportWidth >= SETTINGS_PANEL_WIDTH + FAB_PANEL_CLEARANCE;
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -149,18 +157,24 @@ export default function SettingsPanel({
                 {t("theme.title")}
               </h2>
 
-              <div className="grid grid-cols-2 gap-3">
-                {THEMES.map((entry) => (
-                  <ThemePickerCard
-                    key={entry.id}
-                    mode={preferredMode}
-                    onPress={() => setThemeId(entry.id)}
-                    selected={entry.id === themeId}
-                    theme={entry}
-                    tintId={tints[entry.id]}
-                  />
-                ))}
-              </div>
+              <ThemePickerCard
+                mode={preferredMode}
+                onPress={() => setGalleryOpen(true)}
+                selected
+                theme={theme}
+                tintId={tints[themeId]}
+              />
+
+              <Button
+                aria-label={t("settings.changeTheme")}
+                className="w-full"
+                onClick={() => setGalleryOpen(true)}
+                type="button"
+                variant="outline"
+              >
+                <Palette />
+                {t("settings.changeTheme")}
+              </Button>
             </section>
 
             {theme.mode === null ? (
@@ -212,31 +226,54 @@ export default function SettingsPanel({
             ) : null}
 
             {theme.wallpaper ? <WallpaperPicker /> : null}
-
-            {user ? (
-              <>
-                <Separator />
-
-                <section className="flex flex-col gap-3">
-                  <p className="truncate text-sm text-muted-foreground">
-                    {user.email}
-                  </p>
-
-                  <Button
-                    className="w-full"
-                    onClick={() => router.post("/logout")}
-                    type="button"
-                    variant="outline"
-                  >
-                    <LogOut />
-                    {t("settings.signOut")}
-                  </Button>
-                </section>
-              </>
-            ) : null}
           </div>
+
+          {user ? (
+            <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-4">
+              <p className="truncate text-sm text-muted-foreground">
+                {user.email}
+              </p>
+
+              <Button
+                className="w-full"
+                onClick={() => router.post("/logout")}
+                type="button"
+                variant="outline"
+              >
+                <LogOut />
+                {t("settings.signOut")}
+              </Button>
+            </footer>
+          ) : null}
         </aside>
       ) : null}
+
+      <Sheet open={galleryOpen} onOpenChange={setGalleryOpen}>
+        <SheetContent
+          className="max-h-[90dvh] overflow-y-auto px-5 pb-8 pt-4"
+          side="bottom"
+        >
+          <SheetHeader>
+            <SheetTitle>{t("settings.themeGalleryTitle")}</SheetTitle>
+          </SheetHeader>
+
+          <div className="grid grid-cols-2 gap-3">
+            {THEMES.map((entry) => (
+              <ThemePickerCard
+                key={entry.id}
+                mode={preferredMode}
+                onPress={() => {
+                  setThemeId(entry.id);
+                  setGalleryOpen(false);
+                }}
+                selected={entry.id === themeId}
+                theme={entry}
+                tintId={tints[entry.id]}
+              />
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
