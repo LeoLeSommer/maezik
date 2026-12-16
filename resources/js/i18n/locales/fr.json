@@ -37,12 +37,11 @@
           "editorTitle": "Image du lien",
           "sourceFavicon": "Favicon",
           "sourceCustom": "Image",
-          "urlLabel": "URL de l’image",
-          "urlPlaceholder": "Collez une URL d’image",
-          "load": "Charger",
+          "sourceLabel": "Source de l’image",
           "noFavicon": "Ajoutez une URL au lien pour utiliser son favicon",
           "faviconHint": "Le favicon du site est utilisé automatiquement.",
-          "empty": "Collez une URL d’image pour commencer"
+          "pick": "Choisir une image",
+          "replace": "Changer l’image"
         }
       },
       "image": {
