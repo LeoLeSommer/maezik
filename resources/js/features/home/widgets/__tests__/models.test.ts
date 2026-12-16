@@ -1,3 +1,4 @@
+import { appleMusicModel } from "@/features/home/widgets/apple-music/model";
 import { bandcampModel } from "@/features/home/widgets/bandcamp/model";
 import { deezerModel } from "@/features/home/widgets/deezer/model";
 import { imageModel } from "@/features/home/widgets/image/model";
@@ -24,6 +25,7 @@ describe("WIDGET_MODELS", () => {
       "bandcamp",
       "spotify",
       "deezer",
+      "apple_music",
     ]);
   });
 
@@ -76,6 +78,12 @@ describe("widget model sizes and widths", () => {
     expect(deezerModel.toolbarWidth).toBe(208);
     expect(deezerModel.defaultSize).toBe("4x4");
   });
+
+  it("restricts Apple Music widgets to their allowed sizes", () => {
+    expect(appleMusicModel.sizes).toEqual(["4x4"]);
+    expect(appleMusicModel.toolbarWidth).toBe(208);
+    expect(appleMusicModel.defaultSize).toBe("4x4");
+  });
 });
 
 describe("widget model defaults", () => {
@@ -108,6 +116,10 @@ describe("widget model defaults", () => {
     });
     expect(spotifyModel.createData()).toEqual({ type: "spotify", url: "" });
     expect(deezerModel.createData()).toEqual({ type: "deezer", url: "" });
+    expect(appleMusicModel.createData()).toEqual({
+      type: "apple_music",
+      url: "",
+    });
   });
 
   it("focuses the URL field only when creating a link", () => {
@@ -119,6 +131,7 @@ describe("widget model defaults", () => {
     expect(bandcampModel.focusOnCreate).toBeUndefined();
     expect(spotifyModel.focusOnCreate).toBeUndefined();
     expect(deezerModel.focusOnCreate).toBeUndefined();
+    expect(appleMusicModel.focusOnCreate).toBeUndefined();
   });
 
   it("opens the URL editor for empty YouTube, Bandcamp, Spotify, and Deezer widgets", () => {
@@ -160,6 +173,21 @@ describe("widget model defaults", () => {
     expect(
       deezerModel.autoOpenUrlEditor?.(
         { type: "deezer", url: "https://www.deezer.com/fr/track/3135556" },
+        "4x4",
+      ),
+    ).toBe(false);
+    expect(
+      appleMusicModel.autoOpenUrlEditor?.(
+        { type: "apple_music", url: "" },
+        "4x4",
+      ),
+    ).toBe(true);
+    expect(
+      appleMusicModel.autoOpenUrlEditor?.(
+        {
+          type: "apple_music",
+          url: "https://music.apple.com/fr/album/random-access-memories/617154241",
+        },
         "4x4",
       ),
     ).toBe(false);
@@ -214,6 +242,9 @@ describe("widget model defaults", () => {
     expect(deezerModel.isFullBleed({ type: "deezer", url: "" }, "4x4")).toBe(
       true,
     );
+    expect(
+      appleMusicModel.isFullBleed({ type: "apple_music", url: "" }, "4x4"),
+    ).toBe(true);
   });
 });
 
@@ -368,6 +399,32 @@ describe("widget model equality", () => {
       ),
     ).toBe(false);
   });
+  it("compares Apple Music fields", () => {
+    expect(
+      appleMusicModel.equals(
+        {
+          type: "apple_music",
+          url: "https://music.apple.com/fr/album/x/617154241",
+        },
+        {
+          type: "apple_music",
+          url: "https://music.apple.com/fr/album/x/617154241",
+        },
+      ),
+    ).toBe(true);
+    expect(
+      appleMusicModel.equals(
+        {
+          type: "apple_music",
+          url: "https://music.apple.com/fr/album/x/617154241",
+        },
+        {
+          type: "apple_music",
+          url: "https://music.apple.com/fr/album/x/617154242",
+        },
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("widget model validation", () => {
@@ -491,6 +548,18 @@ describe("widget model validation", () => {
     ).toBe(true);
     expect(deezerModel.validate({ type: "deezer", url: 42 })).toBe(false);
   });
+
+  it("validates Apple Music widgets", () => {
+    expect(
+      appleMusicModel.validate({
+        type: "apple_music",
+        url: "https://music.apple.com/fr/album/x/617154241",
+      }),
+    ).toBe(true);
+    expect(appleMusicModel.validate({ type: "apple_music", url: 42 })).toBe(
+      false,
+    );
+  });
 });
 
 describe("widget model normalization", () => {
@@ -543,6 +612,15 @@ describe("widget model normalization", () => {
     ).toEqual({
       type: "deezer",
       url: "https://www.deezer.com/fr/track/3135556",
+    });
+    expect(
+      appleMusicModel.normalize({
+        type: "apple_music",
+        url: " https://music.apple.com/fr/album/x/617154241 ",
+      }),
+    ).toEqual({
+      type: "apple_music",
+      url: "https://music.apple.com/fr/album/x/617154241",
     });
     expect(
       bandcampModel.normalize({

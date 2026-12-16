@@ -385,6 +385,42 @@ async fn invalid_documents_are_rejected(app: Application) -> laravel::Result<()>
 }
 
 #[laravel::test]
+async fn apple_music_widgets_round_trip_and_validate(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    let widget = Widget::AppleMusic {
+        url: "https://music.apple.com/fr/album/random-access-memories/617154241".to_owned(),
+    };
+    content.widgets.insert("card-1".to_owned(), widget.clone());
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    assert_eq!(updated.content.widgets.get("card-1"), Some(&widget));
+
+    let mut content = updated.content.clone();
+    content.widgets.insert(
+        "card-1".to_owned(),
+        Widget::AppleMusic {
+            url: "not-a-url".to_owned(),
+        },
+    );
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": updated.revision, "content": content }))
+        .await
+        .assert_unprocessable();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn deezer_widgets_round_trip_and_validate(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
     let page = seed_page("hello", Some(owner.id as i64)).await?;

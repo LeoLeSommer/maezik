@@ -150,6 +150,17 @@
         "empty": "Ajouter un lien Deezer",
         "emptyHint": "Collez un lien Deezer en mode édition",
         "invalid": "Ce lien Deezer n'est pas valide"
+      },
+      "apple_music": {
+        "addLabel": "Apple Music",
+        "addHint": "Intégrer un titre, un album ou une playlist",
+        "editLink": "Modifier le lien",
+        "urlLabel": "Lien Apple Music",
+        "urlPlaceholder": "Collez un lien Apple Music",
+        "playerLabel": "Lecteur Apple Music",
+        "empty": "Ajouter un lien Apple Music",
+        "emptyHint": "Collez un lien Apple Music en mode édition",
+        "invalid": "Ce lien Apple Music n'est pas valide"
       }
     },
     "imageCropHint": "Pincez pour zoomer, faites glisser pour recadrer",

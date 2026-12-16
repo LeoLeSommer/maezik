@@ -1,3 +1,4 @@
+import { appleMusicModel } from "@/features/home/widgets/apple-music/model";
 import { bandcampModel } from "@/features/home/widgets/bandcamp/model";
 import { deezerModel } from "@/features/home/widgets/deezer/model";
 import type { WidgetModel } from "@/features/home/widgets/definition";
@@ -26,6 +27,7 @@ export const WIDGET_MODELS: WidgetModelMap = {
   bandcamp: bandcampModel,
   spotify: spotifyModel,
   deezer: deezerModel,
+  apple_music: appleMusicModel,
 };
 
 export const WIDGET_MODEL_ORDER: readonly WidgetType[] = [
@@ -38,6 +40,7 @@ export const WIDGET_MODEL_ORDER: readonly WidgetType[] = [
   "bandcamp",
   "spotify",
   "deezer",
+  "apple_music",
 ];
 
 export function getWidgetModel<T extends HomeWidget>(

@@ -150,6 +150,17 @@
         "empty": "Add a Deezer link",
         "emptyHint": "Paste a Deezer link in edit mode",
         "invalid": "This Deezer link is not valid"
+      },
+      "apple_music": {
+        "addLabel": "Apple Music",
+        "addHint": "Embed a song, album or playlist",
+        "editLink": "Edit link",
+        "urlLabel": "Apple Music link",
+        "urlPlaceholder": "Paste an Apple Music link",
+        "playerLabel": "Apple Music player",
+        "empty": "Add an Apple Music link",
+        "emptyHint": "Paste an Apple Music link in edit mode",
+        "invalid": "This Apple Music link is not valid"
       }
     },
     "imageCropHint": "Pinch to zoom, drag to crop",

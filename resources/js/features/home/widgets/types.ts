@@ -1,3 +1,4 @@
+import type { AppleMusicWidgetData } from "@/features/home/widgets/apple-music/types";
 import type { BandcampWidgetData } from "@/features/home/widgets/bandcamp/types";
 import type { DeezerWidgetData } from "@/features/home/widgets/deezer/types";
 import type { GalleryWidgetData } from "@/features/home/widgets/gallery/types";
@@ -12,6 +13,7 @@ export type {
   BandcampItemType,
   BandcampWidgetData,
 } from "@/features/home/widgets/bandcamp/types";
+export type { AppleMusicWidgetData } from "@/features/home/widgets/apple-music/types";
 export type { DeezerWidgetData } from "@/features/home/widgets/deezer/types";
 export type { GalleryWidgetData } from "@/features/home/widgets/gallery/types";
 export type { ImageWidgetData } from "@/features/home/widgets/image/types";
@@ -33,7 +35,8 @@ export type HomeWidget =
   | YoutubeWidgetData
   | BandcampWidgetData
   | SpotifyWidgetData
-  | DeezerWidgetData;
+  | DeezerWidgetData
+  | AppleMusicWidgetData;
 
 export type WidgetType = HomeWidget["type"];
 
