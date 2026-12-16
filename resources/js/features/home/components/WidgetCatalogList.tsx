@@ -12,8 +12,12 @@ import {
 import type { WidgetType } from "@/features/home/widgets/types";
 
 export type WidgetCatalogListProps = {
+  disabled?: boolean;
   onSelect: (type: WidgetType) => void;
 };
+
+const ITEM_CLASSNAME =
+  "flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent active:bg-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:active:bg-transparent";
 
 type CatalogDefinition = (typeof WIDGET_CATALOG)[number];
 
@@ -24,16 +28,19 @@ const ENTER_ANIMATION = {
 
 function WidgetCatalogButton({
   definition,
+  disabled,
   onSelect,
 }: {
   definition: CatalogDefinition;
+  disabled?: boolean;
   onSelect: (type: WidgetType) => void;
 }) {
   const { t } = useTranslation();
 
   return (
     <button
-      className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent active:bg-accent"
+      className={ITEM_CLASSNAME}
+      disabled={disabled}
       onClick={() => onSelect(definition.type)}
       type="button"
     >
@@ -54,6 +61,7 @@ function WidgetCatalogButton({
 }
 
 export default function WidgetCatalogList({
+  disabled,
   onSelect,
 }: WidgetCatalogListProps) {
   const { t } = useTranslation();
@@ -82,6 +90,7 @@ export default function WidgetCatalogList({
         <WidgetCatalogButton
           key={type}
           definition={definition}
+          disabled={disabled}
           onSelect={onSelect}
         />
       ) : null;
@@ -116,25 +125,20 @@ export default function WidgetCatalogList({
   return (
     <div
       key="root"
-      className={`flex flex-col gap-3 ${direction ? ENTER_ANIMATION[direction] : ""}`}
+      className={`flex flex-col gap-1 ${direction ? ENTER_ANIMATION[direction] : ""}`}
     >
       {inlineGroups.map((group) => (
-        <section key={group.id} className="flex flex-col">
-          <h3 className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {t(group.labelKey)}
-          </h3>
+        <div key={group.id} className="flex flex-col">
           {renderGroupWidgets(group)}
-        </section>
+        </div>
       ))}
 
-      <section className="flex flex-col">
-        <h3 className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {t("home.widgets.groups.categories")}
-        </h3>
+      <div className="flex flex-col">
         {categoryGroups.map((group) => (
           <button
             key={group.id}
-            className="flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left transition hover:bg-accent active:bg-accent"
+            className={`${ITEM_CLASSNAME} justify-between`}
+            disabled={disabled}
             onClick={() => openGroup(group.id)}
             type="button"
           >
@@ -147,7 +151,7 @@ export default function WidgetCatalogList({
             />
           </button>
         ))}
-      </section>
+      </div>
     </div>
   );
 }

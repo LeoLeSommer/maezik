@@ -11,7 +11,6 @@ import {
   type ProfileNameError,
 } from "@/features/home/helpers/onboarding";
 import { getProfileInitials } from "@/features/home/helpers/profile";
-import { WIDGET_CATALOG } from "@/features/home/widgets/definitions";
 import ThemeProfileDecoration from "@/shared/components/theme/ThemeProfileDecoration";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -25,6 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/shared/components/ui/sheet";
+import WidgetCatalogList from "./WidgetCatalogList";
 
 const SLOT_CLASSNAME =
   "theme-slot flex aspect-square w-full cursor-pointer items-center justify-center rounded-3xl border-2 border-dashed border-primary/25 bg-primary/5 transition hover:border-primary/40 hover:bg-primary/10 active:scale-[0.98]";
@@ -131,33 +131,10 @@ export function OnboardingMenuEntries({
 }: {
   onSelectProfile: () => void;
 }) {
-  const { t } = useTranslation();
-
   return (
     <div className="flex flex-col gap-1">
       <OnboardingProfileEntry onSelect={onSelectProfile} />
-      {WIDGET_CATALOG.map((definition) => (
-        <button
-          key={definition.type}
-          aria-disabled="true"
-          className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl p-3 text-left opacity-40"
-          data-onboarding-locked={definition.type}
-          disabled
-          type="button"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-surface-foreground">
-            <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
-          </span>
-          <span className="flex flex-1 flex-col">
-            <span className="text-sm font-semibold text-foreground">
-              {t(definition.add.labelKey)}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {t(definition.add.hintKey)}
-            </span>
-          </span>
-        </button>
-      ))}
+      <WidgetCatalogList disabled onSelect={() => undefined} />
     </div>
   );
 }

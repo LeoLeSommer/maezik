@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Rect } from "@/features/home/helpers/gridLayout";
@@ -31,6 +31,28 @@ export default function AddWidgetSlot({
 }: AddWidgetSlotProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [placement, setPlacement] = useState<{
+    side: "bottom" | "top";
+    maxHeight: number | null;
+  }>({ side: "bottom", maxHeight: null });
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const margin = 12;
+      const spaceBelow = window.innerHeight - rect.bottom - margin;
+      const spaceAbove = rect.top - margin;
+      const side = spaceBelow >= spaceAbove ? "bottom" : "top";
+      setPlacement({
+        side,
+        maxHeight: Math.max(side === "bottom" ? spaceBelow : spaceAbove, 160),
+      });
+    }
+
+    setOpen(nextOpen);
+  }
+
   const slotFace = (
     <span className="theme-slot-face flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
       <Plus className="size-8" strokeWidth={1.5} />
@@ -56,10 +78,11 @@ export default function AddWidgetSlot({
           {slotFace}
         </button>
       ) : (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={handleOpenChange}>
           <PopoverTrigger
             render={
               <button
+                ref={triggerRef}
                 aria-expanded={open}
                 aria-label={t("home.widgets.common.addWidget")}
                 className={SLOT_CLASSNAME}
@@ -71,7 +94,11 @@ export default function AddWidgetSlot({
           />
           <PopoverContent
             align="start"
-            className="max-h-[min(70dvh,34rem)] w-80 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
+            className="w-80 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
+            side={placement.side}
+            style={{
+              maxHeight: placement.maxHeight ?? "min(70dvh, 34rem)",
+            }}
           >
             <WidgetCatalogList
               onSelect={(type) => {
