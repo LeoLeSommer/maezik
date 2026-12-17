@@ -65,7 +65,7 @@ describe("PremiumContent", () => {
     expect(
       text.match(/14 jours d'essai gratuit, carte bancaire requise/g),
     ).toHaveLength(2);
-    expect(text).toContain("50 artistes fondatrices");
+    expect(text).toContain("50 artistes fondateurs");
     expect(text).toContain("FONDATEUR");
     expect(text).toContain("Essayer 14 jours — 6 €/mois");
     expect(text).toContain("Essayer 14 jours — 54 €/an");
