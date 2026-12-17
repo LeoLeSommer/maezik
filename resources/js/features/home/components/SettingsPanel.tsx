@@ -166,8 +166,6 @@ export default function SettingsPanel({
             </Button>
           </div>
 
-          <PremiumPreviewBanner active={isPreviewing} />
-
           <div className="relative min-h-0 flex-1 overflow-hidden">
             <div
               className={`flex h-full transition-transform duration-300 ease-out motion-reduce:transition-none ${
@@ -217,6 +215,8 @@ export default function SettingsPanel({
                   <h2 className="text-sm font-semibold text-foreground">
                     {t("theme.title")}
                   </h2>
+
+                  <PremiumPreviewBanner active={isPreviewing} />
 
                   <ThemePickerCard
                     hue={hue}

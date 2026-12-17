@@ -3,6 +3,7 @@
 import { useTranslation } from "react-i18next";
 
 import { usePageDocument } from "@/shared/page/PageDocumentProvider";
+import { canRetryExplicitly } from "@/shared/page/savePolicy";
 
 export default function SaveIndicator() {
   const { saveState, retry } = usePageDocument();
@@ -12,7 +13,7 @@ export default function SaveIndicator() {
     return null;
   }
 
-  const failed = saveState === "error" || saveState === "conflict";
+  const retryable = canRetryExplicitly(saveState);
 
   return (
     <div
@@ -21,11 +22,11 @@ export default function SaveIndicator() {
     >
       <span>{t(`page.${saveState}`)}</span>
 
-      {failed ? (
+      {retryable || saveState === "conflict" ? (
         <button
           className="font-medium text-foreground underline underline-offset-4"
           onClick={
-            saveState === "error"
+            retryable
               ? retry
               : () => {
                   window.location.reload();
@@ -33,7 +34,7 @@ export default function SaveIndicator() {
           }
           type="button"
         >
-          {t(saveState === "error" ? "page.retry" : "page.reload")}
+          {t(retryable ? "page.retry" : "page.reload")}
         </button>
       ) : null}
     </div>

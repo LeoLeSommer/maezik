@@ -29,6 +29,7 @@ import DevicePreviewFrame, {
 import HomeCanvas from "./HomeCanvas";
 import HomeOverlays, { HomeSettingsPanel } from "./HomeOverlays";
 import OnboardingTutorial from "./OnboardingTutorial";
+import PremiumPreviewToast from "./PremiumPreviewToast";
 import ProfileCard from "./ProfileCard";
 import { SETTINGS_PANEL_WIDTH } from "./SettingsPanel";
 
@@ -244,6 +245,7 @@ export default function HomeGrid({
           )}
         </div>
       </div>
+      <PremiumPreviewToast insetRight={previewActive ? 0 : panelInset} />
       <HomeOverlays editor={editor} isCompact={isCompact} widgets={widgets} />
     </main>
   );
