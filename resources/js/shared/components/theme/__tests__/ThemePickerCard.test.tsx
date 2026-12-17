@@ -1,15 +1,5 @@
-import type { AnchorHTMLAttributes } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@inertiajs/react", () => ({
-  Link: ({
-    href,
-    ...props
-  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props} />
-  ),
-}));
 
 import Providers from "@/shared/components/Providers";
 import ThemePickerCard from "@/shared/components/theme/ThemePickerCard";
@@ -17,8 +7,11 @@ import { getTheme } from "@/themes/themeTokens";
 
 function renderCard(
   themeId: "basic" | "pop-punk",
-  locked: boolean,
-  locale: "en" | "fr" = "en",
+  {
+    locked = false,
+    selected = false,
+    locale = "en",
+  }: { locked?: boolean; selected?: boolean; locale?: "en" | "fr" } = {},
 ): string {
   return renderToStaticMarkup(
     <Providers locale={locale}>
@@ -27,7 +20,7 @@ function renderCard(
         locked={locked}
         mode="dark"
         onPress={vi.fn()}
-        selected={false}
+        selected={selected}
         theme={getTheme(themeId)}
         tintId={undefined}
       />
@@ -36,18 +29,30 @@ function renderCard(
 }
 
 describe("ThemePickerCard", () => {
-  it("links a locked premium theme to the premium page with its badge", () => {
-    const markup = renderCard("pop-punk", true);
+  it("renders a locked premium theme as a button with its badge", () => {
+    const markup = renderCard("pop-punk", { locked: true });
 
-    expect(markup).toContain('<a href="/premium" aria-label="Pop-punk"');
+    expect(markup).toContain('<button aria-label="Pop-punk"');
+    expect(markup).toContain('aria-pressed="false"');
     expect(markup).toContain("lucide-lock");
     expect(markup).toContain("Premium");
-    expect(markup).not.toContain('aria-pressed="false"');
-    expect(markup).not.toContain('role="button"');
+    expect(markup).not.toContain('href="/premium"');
+    expect(markup).not.toContain("<a ");
   });
 
-  it("renders a free theme as an unlocked button", () => {
-    const markup = renderCard("basic", false);
+  it("shows a check state on a previewed locked theme", () => {
+    const markup = renderCard("pop-punk", { locked: true, selected: true });
+
+    expect(markup).toContain('<button aria-label="Pop-punk"');
+    expect(markup).toContain('aria-pressed="true"');
+    expect(markup).toContain("lucide-check");
+    expect(markup).toContain("lucide-lock");
+    expect(markup).toContain("Premium");
+    expect(markup).not.toContain('href="/premium"');
+  });
+
+  it("renders a free theme as an unlocked button without premium markers", () => {
+    const markup = renderCard("basic");
 
     expect(markup).toContain('<button aria-label="Basic"');
     expect(markup).toContain('aria-pressed="false"');
@@ -57,7 +62,7 @@ describe("ThemePickerCard", () => {
   });
 
   it("localizes the locked badge", () => {
-    const markup = renderCard("pop-punk", true, "fr");
+    const markup = renderCard("pop-punk", { locked: true, locale: "fr" });
 
     expect(markup).toContain('aria-label="Pop-punk"');
     expect(markup).toContain("Premium");

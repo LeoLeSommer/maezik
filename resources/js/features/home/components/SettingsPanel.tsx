@@ -18,6 +18,7 @@ import {
 import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PremiumPreviewBanner from "@/features/home/components/PremiumPreviewBanner";
 import WallpaperPicker from "@/features/home/components/WallpaperPicker";
 import { GRID_BREAKPOINT } from "@/features/home/helpers/gridLayout";
 import ButtonGroup from "@/shared/components/ButtonGroup";
@@ -61,10 +62,14 @@ export default function SettingsPanel({
     tintHue,
     preferredMode,
     mode,
+    previewThemeId,
+    isPreviewing,
     setThemeId,
     setMode,
     setTint,
     setTintHue,
+    previewTheme,
+    clearPreview,
   } = useTheme();
   const activeTint = resolveThemeTint(theme, tint, tintHue);
   const activeTintId = activeTint.tintId;
@@ -84,8 +89,11 @@ export default function SettingsPanel({
       preloadThemeUis();
     } else {
       setGalleryOpen(false);
+      clearPreview();
     }
-  }, [open]);
+  }, [clearPreview, open]);
+
+  useEffect(() => () => clearPreview(), [clearPreview]);
 
   useEffect(() => {
     if (galleryOpen) {
@@ -157,6 +165,8 @@ export default function SettingsPanel({
               <X />
             </Button>
           </div>
+
+          <PremiumPreviewBanner active={isPreviewing} />
 
           <div className="relative min-h-0 flex-1 overflow-hidden">
             <div
@@ -316,16 +326,23 @@ export default function SettingsPanel({
                   <div className="grid grid-cols-2 gap-3">
                     {THEMES.map((entry) => {
                       const preview = resolveThemeTint(entry, tint, tintHue);
+                      const locked = !premium && entry.premium;
 
                       return (
                         <ThemePickerCard
                           hue={preview.hue}
                           key={entry.id}
-                          locked={
-                            !premium && entry.premium && entry.id !== themeId
-                          }
+                          locked={locked}
                           mode={preferredMode}
                           onPress={() => {
+                            if (locked) {
+                              if (previewThemeId !== entry.id) {
+                                previewTheme(entry.id);
+                              }
+
+                              return;
+                            }
+
                             setThemeId(entry.id);
                             setGalleryOpen(false);
                           }}

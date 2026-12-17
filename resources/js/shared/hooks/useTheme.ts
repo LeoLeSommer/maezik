@@ -29,11 +29,17 @@ export type AppTheme = {
   tintHue: number | undefined;
   colors: ThemeColors;
   wallpaper: string | null;
+  previewThemeId: ThemeId | null;
+  previewWallpaper: string | null;
+  isPreviewing: boolean;
   setThemeId: (themeId: ThemeId) => void;
   setMode: (mode: ThemeMode) => void;
   setTint: (tintId: TintId) => void;
   setTintHue: (hue: number) => void;
   setWallpaper: (uri: string | null) => void;
+  previewTheme: (themeId: ThemeId) => void;
+  previewWallpaperFile: (file: File) => void;
+  clearPreview: () => void;
 };
 
 export default function useTheme(): AppTheme {
@@ -49,11 +55,16 @@ export default function useTheme(): AppTheme {
     tint,
     tintHue,
     wallpaper,
+    previewThemeId,
+    previewWallpaper,
     setThemeId,
     setMode,
     setTint,
     setTintHue,
     setWallpaper,
+    previewTheme,
+    previewWallpaperFile,
+    clearPreview,
   } = context;
   const theme = getTheme(themeId);
   const mode = resolveThemeMode(themeId, preferredMode);
@@ -75,10 +86,16 @@ export default function useTheme(): AppTheme {
     tintHue,
     colors,
     wallpaper,
+    previewThemeId,
+    previewWallpaper,
+    isPreviewing: previewThemeId !== null || previewWallpaper !== null,
     setThemeId,
     setMode,
     setTint,
     setTintHue,
     setWallpaper,
+    previewTheme,
+    previewWallpaperFile,
+    clearPreview,
   };
 }

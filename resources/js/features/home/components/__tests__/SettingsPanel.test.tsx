@@ -199,26 +199,38 @@ describe("SettingsPanel", () => {
     expect(markup).not.toContain("— Basic");
   });
 
-  it("shows the wallpaper row locked for free owners", () => {
+  it("shows the active wallpaper preview picker for free owners", () => {
     const markup = render();
+    const start = markup.indexOf(">Wallpaper<");
+    expect(start).toBeGreaterThan(-1);
+    const wallpaperSection = markup.slice(start);
 
-    expect(markup).toContain(">Wallpaper<");
-    expect(markup).toContain("Available with Premium");
-    expect(markup).toContain("lucide-lock");
-    expect(markup).toContain('href="/premium"');
-    expect(markup).not.toContain("Choose an image");
+    expect(wallpaperSection).toContain("Premium");
+    expect(wallpaperSection).toContain("lucide-lock");
+    expect(wallpaperSection).toContain("Choose an image");
+    expect(wallpaperSection).not.toContain("Remove</button>");
     expect(markup).not.toContain('type="file"');
+    expect(markup).not.toContain("Available with Premium");
 
     const french = render("fr");
     expect(french).toContain(">Fond d&#x27;écran<");
-    expect(french).toContain("Disponible avec Premium");
+    expect(french).toContain("Choisir une image");
+    expect(french).not.toContain("Retirer</button>");
+    expect(french).not.toContain("Disponible avec Premium");
   });
 
   it("keeps the wallpaper picker unlocked for premium owners", () => {
     const markup = render("en", pageDocument.theme, true);
 
     expect(markup).toContain("Choose an image");
-    expect(markup).not.toContain("Available with Premium");
+    expect(markup).toContain("Remove");
     expect(markup).not.toContain("lucide-lock");
+  });
+
+  it("does not show the premium preview banner without an active preview", () => {
+    const markup = render();
+
+    expect(markup).not.toContain("Premium preview");
+    expect(markup).not.toContain("Unlock");
   });
 });

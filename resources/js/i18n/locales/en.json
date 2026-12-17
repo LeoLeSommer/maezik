@@ -219,7 +219,8 @@
     "wallpaperChoose": "Choose an image",
     "wallpaperRemove": "Remove",
     "premiumBadge": "Premium",
-    "premiumLocked": "Available with Premium"
+    "previewBanner": "Premium preview — not saved",
+    "previewUnlock": "Unlock — {{price}}"
   },
   "settings": {
     "title": "Settings",
