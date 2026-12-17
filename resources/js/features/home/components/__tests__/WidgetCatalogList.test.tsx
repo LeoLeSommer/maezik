@@ -142,6 +142,7 @@ describe("WidgetCatalogButton", () => {
     expect(markup).toMatch(/^<button[^>]*>/);
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain('data-active="true"');
+    expect(markup).toContain("relative z-10");
     expect(markup).toContain("ring-1 ring-primary/40");
     expect(markup).toContain("bg-accent");
     expect(markup).toContain("lucide-lock");

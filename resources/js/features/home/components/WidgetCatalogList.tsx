@@ -22,7 +22,8 @@ export type WidgetCatalogListProps = {
 const ITEM_CLASSNAME =
   "flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent active:bg-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:active:bg-transparent";
 
-const LOCKED_SELECTED_CLASSNAME = "bg-accent ring-1 ring-primary/40";
+const LOCKED_SELECTED_CLASSNAME =
+  "relative z-10 bg-accent ring-1 ring-primary/40";
 
 type CatalogDefinition = (typeof WIDGET_CATALOG)[number];
 
