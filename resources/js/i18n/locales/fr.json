@@ -327,5 +327,9 @@
     "invalid": "Premium requis pour enregistrer",
     "retry": "Réessayer",
     "reload": "Recharger"
+  },
+  "footer": {
+    "madeWith": "Fait avec Tilink",
+    "createYours": "Créer la mienne"
   }
 }
