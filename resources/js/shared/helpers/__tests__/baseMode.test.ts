@@ -44,22 +44,22 @@ describe("base mode helper", () => {
     expect(resolveUiMode("light", null)).toBe("light");
   });
 
-  it("round-trips the stored preference under maezik:base-mode", () => {
+  it("round-trips the stored preference under tilink:base-mode", () => {
     const state: StorageState = {};
     (globalThis as { localStorage?: unknown }).localStorage =
       createStorage(state);
 
-    expect(BASE_MODE_STORAGE_KEY).toBe("maezik:base-mode");
+    expect(BASE_MODE_STORAGE_KEY).toBe("tilink:base-mode");
     expect(loadBaseMode()).toBe("auto");
 
     saveBaseMode("dark");
-    expect(state["maezik:base-mode"]).toBe("dark");
+    expect(state["tilink:base-mode"]).toBe("dark");
     expect(loadBaseMode()).toBe("dark");
 
     saveBaseMode("light");
     expect(loadBaseMode()).toBe("light");
 
-    state["maezik:base-mode"] = "purple";
+    state["tilink:base-mode"] = "purple";
     expect(loadBaseMode()).toBe("auto");
   });
 

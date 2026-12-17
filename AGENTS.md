@@ -117,7 +117,7 @@ Run these from the repository root:
 - Only the user merges. Agents never merge a pull request or push to `main`.
 - Feature intake: once the user and an agent agree on a new feature in chat,
   open a GitHub issue from `.github/ISSUE_TEMPLATE/task.md` with the settled
-  design decisions, then create a Hermes kanban task on the `maezik` board
+  design decisions, then create a Hermes kanban task on the `tilink` board
   assigned to the `default` profile. The task body carries the issue link, the
   settled decisions, and the delivery steps: work in the task worktree, run the
   validation commands, commit and push the branch, open the draft pull request,

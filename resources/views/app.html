@@ -8,7 +8,7 @@
         <script>
             (function () {
                 try {
-                    var stored = localStorage.getItem("maezik:base-mode");
+                    var stored = localStorage.getItem("tilink:base-mode");
                     var mode = stored === "light" || stored === "dark"
                         ? stored
                         : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches

@@ -2878,22 +2878,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "maezik"
-version = "0.1.0"
-dependencies = [
- "hex",
- "laravel-rust",
- "mimalloc",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
- "tokio",
- "tracing",
- "url",
-]
-
-[[package]]
 name = "mail-builder"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4081,6 +4065,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
 dependencies = [
  "cfg-if",
+]
+
+[[package]]
+name = "tilink"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "laravel-rust",
+ "mimalloc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]

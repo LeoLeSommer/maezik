@@ -44,7 +44,7 @@ assert_pr() {
 }
 
 worktree_for() { echo "$WORKTREE_ROOT/preview-pr-$1"; }
-project_for() { echo "maezik-pr-$1"; }
+project_for() { echo "tilink-pr-$1"; }
 app_port() { echo $((8100 + $1)); }
 db_port() { echo $((15400 + $1)); }
 s3_port() { echo $((19000 + $1)); }
@@ -106,16 +106,16 @@ cmd_up() {
   dp="$(db_port "$pr")"
   sp="$(s3_port "$pr")"
   scp="$(s3_console_port "$pr")"
-  # Older PR branches still name the shared `maezik-app:latest` image; the
+  # Older PR branches still name the shared `tilink-app:latest` image; the
   # override gives every preview its own tag even before compose.yaml lands.
   # The production build rejects hosts other than APP_URL's (TrustHosts), so
   # point APP_URL at this preview's own host.
   cat >"$ov" <<EOF
 services:
   migrate:
-    image: maezik-app:pr-$pr
+    image: tilink-app:pr-$pr
   app:
-    image: maezik-app:pr-$pr
+    image: tilink-app:pr-$pr
     environment:
       APP_URL: $(preview_url "$pr")
       TRUSTED_PROXIES: $(HOST_GATEWAY_IP)
@@ -159,20 +159,20 @@ cmd_down() {
     git -C "$REPO_DIR" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf -- "$wt"
     git -C "$REPO_DIR" worktree prune >/dev/null 2>&1 || true
   fi
-  docker image rm "maezik-app:pr-$pr" >/dev/null 2>&1 || true
+  docker image rm "tilink-app:pr-$pr" >/dev/null 2>&1 || true
   echo "preview removed: pr-$pr"
 }
 
 projects() {
   docker ps -a --filter 'label=com.docker.compose.project' \
     --format '{{.Label "com.docker.compose.project"}}' \
-    | grep -E '^maezik-pr-[0-9]+$' | sort -u || true
+    | grep -E '^tilink-pr-[0-9]+$' | sort -u || true
 }
 
 preview_prs() {
   local d f name
   {
-    projects | sed -E 's/^maezik-pr-//'
+    projects | sed -E 's/^tilink-pr-//'
     for d in "$WORKTREE_ROOT"/preview-pr-*; do
       [[ -d "$d" ]] || continue
       name="${d##*/}"
@@ -190,7 +190,7 @@ cmd_list() {
   local p pr status found=0
   while read -r p; do
     [[ -n "$p" ]] || continue
-    pr="${p#maezik-pr-}"
+    pr="${p#tilink-pr-}"
     status="$(docker ps -a --filter "label=com.docker.compose.project=$p" --format '{{.Service}}={{.Status}}' | sort | paste -sd, -)"
     printf 'pr-%s  %s  [%s]\n' "$pr" "$(preview_url "$pr")" "$status"
     found=1

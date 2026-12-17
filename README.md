@@ -1,6 +1,6 @@
-# Maezik
+# Tilink
 
-Maezik is a self-hosted personal page builder. Each page is a responsive grid of
+Tilink is a self-hosted personal page builder. Each page is a responsive grid of
 widgets — text, links, images, videos, music — arranged around a profile card,
 dressed with a theme, and stored on the server. Pages live at `/{slug}` and are
 editable in place from the settings panel: no account, no dashboard.
@@ -59,15 +59,15 @@ For the Compose services, the local `.env` needs at least:
 
 ```dotenv
 APP_URL=http://localhost:8000
-DATABASE_URL=postgres://maezik:maezik@127.0.0.1:5433/maezik
+DATABASE_URL=postgres://tilink:tilink@127.0.0.1:5433/tilink
 
 FILESYSTEM_DISK=s3
 AWS_ACCESS_KEY_ID=minioadmin
 AWS_SECRET_ACCESS_KEY=minioadmin
 AWS_DEFAULT_REGION=us-east-1
-AWS_BUCKET=maezik-media
+AWS_BUCKET=tilink-media
 AWS_ENDPOINT=http://localhost:9100
-AWS_URL=http://localhost:9100/maezik-media
+AWS_URL=http://localhost:9100/tilink-media
 AWS_USE_PATH_STYLE_ENDPOINT=true
 ```
 

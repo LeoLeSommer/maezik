@@ -1,4 +1,4 @@
-name: maezik
+name: tilink
 
 x-app-environment: &app-environment
   APP_ENV: production
@@ -6,30 +6,30 @@ x-app-environment: &app-environment
   APP_URL: http://localhost:8000
   SERVER_HOST: 0.0.0.0
   SERVER_PORT: "8000"
-  DATABASE_URL: postgres://maezik:maezik@db:5432/maezik
+  DATABASE_URL: postgres://tilink:tilink@db:5432/tilink
   FILESYSTEM_DISK: s3
   AWS_ACCESS_KEY_ID: minioadmin
   AWS_SECRET_ACCESS_KEY: minioadmin
   AWS_DEFAULT_REGION: us-east-1
-  AWS_BUCKET: maezik-media
+  AWS_BUCKET: tilink-media
   AWS_USE_PATH_STYLE_ENDPOINT: "true"
   AWS_ENDPOINT: http://s3:9000
-  AWS_URL: http://localhost:9100/maezik-media
+  AWS_URL: http://localhost:9100/tilink-media
   INERTIA_SSR: "true"
 
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: maezik
-      POSTGRES_USER: maezik
-      POSTGRES_PASSWORD: maezik
+      POSTGRES_DB: tilink
+      POSTGRES_USER: tilink
+      POSTGRES_PASSWORD: tilink
     ports:
       - "${DB_PORT:-5433}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U maezik -d maezik"]
+      test: ["CMD-SHELL", "pg_isready -U tilink -d tilink"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -66,21 +66,21 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        aws --endpoint-url http://s3:9000 s3api head-bucket --bucket maezik-media 2>/dev/null ||
-          aws --endpoint-url http://s3:9000 s3api create-bucket --bucket maezik-media
-        aws --endpoint-url http://s3:9000 s3api put-bucket-policy --bucket maezik-media --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::maezik-media/*"}]}'
+        aws --endpoint-url http://s3:9000 s3api head-bucket --bucket tilink-media 2>/dev/null ||
+          aws --endpoint-url http://s3:9000 s3api create-bucket --bucket tilink-media
+        aws --endpoint-url http://s3:9000 s3api put-bucket-policy --bucket tilink-media --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::tilink-media/*"}]}'
     restart: "no"
 
   migrate:
     profiles: ["full"]
-    image: maezik-app:${IMAGE_TAG:-latest}
+    image: tilink-app:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
     env_file:
       - ./.env
     environment: *app-environment
-    entrypoint: ["/app/maezik"]
+    entrypoint: ["/app/tilink"]
     command: ["migrate", "--force"]
     depends_on:
       db:
@@ -88,7 +88,7 @@ services:
 
   app:
     profiles: ["full"]
-    image: maezik-app:${IMAGE_TAG:-latest}
+    image: tilink-app:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile

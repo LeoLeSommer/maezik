@@ -44,7 +44,7 @@ jobs:
                       -o StrictHostKeyChecking=yes \
                       -o IdentitiesOnly=yes \
                       "$PREVIEW_USER@$PREVIEW_HOST" \
-                      "~/maezik/scripts/preview.sh $verb $PR_NUMBER"
+                      "~/tilink/scripts/preview.sh $verb $PR_NUMBER"
 
             - name: Update the preview link on the PR
               if: steps.deploy.outcome == 'success'
@@ -91,4 +91,4 @@ jobs:
                       -o StrictHostKeyChecking=yes \
                       -o IdentitiesOnly=yes \
                       "$PREVIEW_USER@$PREVIEW_HOST" \
-                      "~/maezik/scripts/preview.sh reconcile"
+                      "~/tilink/scripts/preview.sh reconcile"
