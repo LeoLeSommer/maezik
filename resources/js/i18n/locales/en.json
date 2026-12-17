@@ -271,16 +271,20 @@
   },
   "premium": {
     "title": "Premium",
+    "badge": "Tilink Premium",
     "pitch": "Unlock exclusive themes, wallpapers, video, a larger gallery and visitor statistics for your Tilink page.",
     "offers": {
       "monthly": "Monthly",
-      "annual": "Yearly"
+      "annual": "Yearly",
+      "recommended": "Best value"
     },
     "price": {
       "monthly": "€6/month",
       "annual": "€54/year",
+      "annualFullPrice": "€72/year",
       "annualEquivalent": "€4.50/month",
-      "annualSaving": "−25%"
+      "annualSaving": "−25%",
+      "annualSaveNote": "You save €18/year"
     },
     "trialNote": "14-day free trial, credit card required",
     "tryOffer": "Start 14-day trial — {{price}}",

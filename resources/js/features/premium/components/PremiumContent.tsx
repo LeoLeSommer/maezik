@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@inertiajs/react";
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import { cn } from "cn";
 
 export type PremiumContentProps = {
   locale: SupportedLanguage;
@@ -113,13 +114,27 @@ export default function PremiumContent({
       : "premium.status.active";
 
   return (
-    <main className="min-h-dvh bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:py-14">
-        <header className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+    <main className="relative isolate min-h-dvh overflow-hidden bg-background text-foreground">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+      >
+        <div className="absolute -top-40 left-1/2 h-[28rem] w-[46rem] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl premium-glow" />
+        <div className="absolute top-1/3 -left-32 size-80 rounded-full bg-primary/10 blur-3xl premium-drift" />
+        <div className="absolute -right-32 bottom-0 size-96 rounded-full bg-primary/10 blur-3xl premium-drift-reverse" />
+        <div className="premium-grid absolute inset-0 opacity-60" />
+      </div>
+
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-12 sm:py-16">
+        <header className="premium-reveal flex flex-col items-center gap-3 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <Sparkles aria-hidden="true" className="size-3.5" />
+            {t("premium.badge")}
+          </span>
+          <h1 className="bg-gradient-to-br from-foreground via-foreground to-muted-foreground bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
             {t("premium.title")}
           </h1>
-          <p className="text-base text-muted-foreground">
+          <p className="max-w-xl text-base text-muted-foreground sm:text-lg">
             {t("premium.pitch")}
           </p>
         </header>
@@ -131,20 +146,27 @@ export default function PremiumContent({
         ) : null}
 
         {premium ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("premium.status.title")}</CardTitle>
-              <p className="text-lg font-semibold text-foreground">
+          <Card
+            className="premium-reveal rounded-2xl border-primary/30 bg-gradient-to-b from-primary/15 via-card to-card shadow-xl shadow-primary/10 [animation-delay:80ms]"
+            style={{ animationDelay: "80ms" }}
+          >
+            <CardHeader className="gap-2">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                {t("premium.status.title")}
+              </span>
+              <CardTitle className="text-2xl font-semibold text-foreground">
                 {t(statusKey, { date: periodEnd })}
-              </p>
+              </CardTitle>
             </CardHeader>
-            <CardFooter>
+            <CardFooter className="pb-4">
               <Button
-                className="w-full sm:w-auto"
+                className="h-11 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/20 transition-transform hover:scale-[1.02] sm:w-auto"
                 disabled={pending !== null}
                 onClick={() => {
                   void redirect("portal");
                 }}
+                size="lg"
                 type="button"
               >
                 {t("premium.status.manage")}
@@ -153,40 +175,83 @@ export default function PremiumContent({
           </Card>
         ) : (
           <>
-            <section className="grid gap-4 md:grid-cols-2">
-              {OFFERS.map((offer) => (
-                <Card className="h-full" key={offer.interval}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle>{t(offer.nameKey)}</CardTitle>
+            <section className="grid items-stretch gap-4 md:grid-cols-2 md:gap-6">
+              {OFFERS.map((offer, index) => (
+                <Card
+                  className={cn(
+                    "premium-reveal relative h-full rounded-2xl transition-all duration-300 hover:-translate-y-1",
+                    offer.annual
+                      ? "bg-gradient-to-b from-primary/10 via-card to-card shadow-xl shadow-primary/10 ring-2 ring-primary md:scale-[1.03] hover:shadow-2xl hover:shadow-primary/15"
+                      : "bg-card/80 shadow-sm ring-1 ring-border backdrop-blur-sm hover:border-primary/40 hover:shadow-lg",
+                  )}
+                  key={offer.interval}
+                  style={{ animationDelay: `${80 + index * 90}ms` }}
+                >
+                  <CardHeader className="gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-1">
+                        <CardTitle className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                          {t(offer.nameKey)}
+                        </CardTitle>
+                        {offer.annual ? (
+                          <span className="w-fit rounded-full bg-primary/15 px-2 py-0.5 text-[0.7rem] font-semibold text-primary">
+                            {t("premium.offers.recommended")}
+                          </span>
+                        ) : null}
+                      </div>
                       {offer.annual ? (
-                        <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-primary to-primary/75 px-3 py-1 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/30">
                           {t("premium.price.annualSaving")}
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-3xl font-semibold tracking-tight">
-                      {t(offer.priceKey)}
-                    </p>
                     {offer.annual ? (
-                      <p className="text-sm text-muted-foreground">
-                        {t("premium.price.annualEquivalent")}
+                      <div className="flex items-end gap-2">
+                        <p className="text-4xl font-bold tracking-tight text-foreground">
+                          {t(offer.priceKey)}
+                        </p>
+                        <p className="pb-1 text-base font-medium text-muted-foreground line-through decoration-destructive/60">
+                          {t("premium.price.annualFullPrice")}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-4xl font-bold tracking-tight text-foreground">
+                        {t(offer.priceKey)}
                       </p>
+                    )}
+                    {offer.annual ? (
+                      <div className="flex flex-col gap-1">
+                        <p className="text-sm font-medium text-foreground">
+                          {t("premium.price.annualEquivalent")}
+                        </p>
+                        <p className="w-fit rounded-lg bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
+                          {t("premium.price.annualSaveNote")}
+                        </p>
+                      </div>
                     ) : null}
                   </CardHeader>
-                  <CardContent className="flex-1">
-                    <p className="text-sm text-muted-foreground">
+                  <CardContent className="flex flex-1 flex-col gap-4">
+                    <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <Sparkles
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-primary"
+                      />
                       {t("premium.trialNote")}
                     </p>
                   </CardContent>
-                  <CardFooter>
+                  <CardFooter className="pb-4">
                     <Button
-                      className="w-full"
+                      className={cn(
+                        "h-11 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/20 transition-transform hover:scale-[1.02] active:scale-[0.99]",
+                        offer.annual ? "" : "shadow-none",
+                      )}
                       disabled={!signedIn || pending !== null}
                       onClick={() => {
                         void redirect(offer.interval);
                       }}
+                      size="lg"
                       type="button"
+                      variant={offer.annual ? "default" : "outline"}
                     >
                       {t("premium.tryOffer", {
                         price: t(offer.priceKey),
@@ -198,10 +263,13 @@ export default function PremiumContent({
             </section>
 
             {signedIn ? null : (
-              <p className="text-sm text-muted-foreground">
-                {t("premium.loginPrompt")}{" "}
+              <p
+                className="premium-reveal flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-muted-foreground"
+                style={{ animationDelay: "260ms" }}
+              >
+                {t("premium.loginPrompt")}
                 <Link
-                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                  className="font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
                   href="/login"
                 >
                   {t("premium.loginLink")}
@@ -209,23 +277,35 @@ export default function PremiumContent({
               </p>
             )}
 
-            <p className="rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-              {t("premium.founderNote")}
+            <p
+              className="premium-reveal flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-4 py-4 text-sm text-foreground shadow-sm"
+              style={{ animationDelay: "300ms" }}
+            >
+              <Sparkles
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-primary"
+              />
+              <span>{t("premium.founderNote")}</span>
             </p>
           </>
         )}
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">
+        <section
+          className="premium-reveal flex flex-col gap-4"
+          style={{ animationDelay: "340ms" }}
+        >
+          <h2 className="text-center text-xl font-semibold tracking-tight">
             {t("premium.benefits.title")}
           </h2>
-          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {BENEFITS.map((key) => (
-              <li className="flex items-start gap-2" key={key}>
-                <Check
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-foreground"
-                />
+              <li
+                className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/70 p-4 text-sm shadow-sm backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                key={key}
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <Check aria-hidden="true" className="size-3.5" />
+                </span>
                 <span>{t(key)}</span>
               </li>
             ))}

@@ -271,16 +271,20 @@
   },
   "premium": {
     "title": "Premium",
+    "badge": "Tilink Premium",
     "pitch": "Débloque des thèmes exclusifs, des fonds d'écran, la vidéo, une galerie plus grande et les statistiques de ton profil.",
     "offers": {
       "monthly": "Mensuel",
-      "annual": "Annuel"
+      "annual": "Annuel",
+      "recommended": "Meilleure offre"
     },
     "price": {
       "monthly": "6 €/mois",
       "annual": "54 €/an",
+      "annualFullPrice": "72 €/an",
       "annualEquivalent": "soit 4,50 €/mois",
-      "annualSaving": "−25 %"
+      "annualSaving": "−25 %",
+      "annualSaveNote": "Tu économises 18 €/an"
     },
     "trialNote": "14 jours d'essai gratuit, carte bancaire requise",
     "tryOffer": "Essayer 14 jours — {{price}}",

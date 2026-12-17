@@ -23,6 +23,7 @@
 @import "../js/themes/settings-panel.css";
 @import "./auth.css";
 @import "./onboarding.css";
+@import "./premium.css";
 
 @custom-variant dark (&:is(.dark *));
 
