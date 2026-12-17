@@ -63,6 +63,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             .is_some_and(|subscription| subscription.grants_premium()),
         None => false,
     };
+    let branded = !owner_premium;
     let content = page.content.for_plan(owner_premium);
     let locale = locale::from_request(&request);
     let title = if page.content.profile.name.trim().is_empty() {
@@ -99,6 +100,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             edited => !unedited,
             ownerId => page.owner_id,
             onboarding => onboarding,
+            branded,
             locale => locale,
         },
     )

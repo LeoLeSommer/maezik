@@ -108,6 +108,37 @@ async fn guest_visitors_can_read_an_owned_page(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn pages_are_branded_unless_the_owner_is_premium(app: Application) -> laravel::Result<()> {
+    let free_owner = User::factory().create().await?;
+    let premium_owner = User::factory().create().await?;
+    grant_premium(&premium_owner).await?;
+    seed_page("free", Some(free_owner.id as i64)).await?;
+    seed_page("paid", Some(premium_owner.id as i64)).await?;
+    seed_page("orphan", None).await?;
+
+    app.get("/free")
+        .acting_as(&premium_owner)
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("branded", json!(true));
+
+    app.get("/paid")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("branded", json!(false));
+
+    app.get("/orphan")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("branded", json!(true));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn orphan_pages_are_readable(app: Application) -> laravel::Result<()> {
     seed_page("orphan", None).await?;
 
