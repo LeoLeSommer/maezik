@@ -14,7 +14,11 @@
         "setWidgetSize": "Size {{size}}",
         "validate": "Validate",
         "addWidgetClose": "Close",
-        "addWidgetBack": "Back"
+        "addWidgetBack": "Back",
+        "premiumLabel": "Premium",
+        "upgrade": "Go Premium",
+        "premiumBannerTitle": "This widget is a Premium feature",
+        "premiumBannerHint": "Upgrade to Premium to add it to your page."
       },
       "groups": {
         "essentials": "Essentials",
@@ -82,7 +86,8 @@
         "goToImage": "Go to image {{index}}",
         "open": "Open image",
         "viewerLabel": "Image viewer",
-        "done": "Done"
+        "done": "Done",
+        "freeCapNote": "The free plan is limited to 8 images."
       },
       "video": {
         "addLabel": "Video",

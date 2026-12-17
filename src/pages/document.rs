@@ -12,6 +12,7 @@ const MAX_TEXT: usize = 2_000;
 const MAX_NAME: usize = 200;
 const MAX_URL: usize = 2_048;
 const MAX_GALLERY_IMAGES: usize = 24;
+const FREE_GALLERY_IMAGES: usize = 8;
 const CARD_SIZES: &[&str] = &["1x1", "2x2", "2x4", "4x2", "4x4"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, laravel::db::Json)]
@@ -378,15 +379,44 @@ impl ThemeSettings {
 }
 
 impl PageDocument {
-    /// Read-time view for a non-Premium owner; never persisted.
+    /// Read-time view for a non-Premium owner; never persisted. Video cards are
+    /// stripped from the widgets and from both layouts, and galleries keep their
+    /// first free-plan images.
     pub fn for_plan(&self, premium: bool) -> Self {
-        Self {
-            theme: self.theme.for_plan(premium),
-            ..self.clone()
+        if premium {
+            return self.clone();
         }
+
+        let mut document = self.clone();
+        document.theme = self.theme.for_plan(false);
+
+        let hidden: BTreeSet<String> = document
+            .widgets
+            .iter()
+            .filter(|(_, widget)| matches!(widget, Widget::Video { .. }))
+            .map(|(card_id, _)| card_id.clone())
+            .collect();
+        document.widgets.retain(|card_id, _| !hidden.contains(card_id));
+
+        for widget in document.widgets.values_mut() {
+            if let Widget::Gallery { images } = widget
+                && images.len() > FREE_GALLERY_IMAGES
+            {
+                images.truncate(FREE_GALLERY_IMAGES);
+            }
+        }
+
+        for cards in [&mut document.layouts.mobile, &mut document.layouts.desktop]
+            .into_iter()
+            .flatten()
+        {
+            cards.retain(|card| !hidden.contains(&card.id));
+        }
+
+        document
     }
 
-    pub fn validate(&self, premium: bool) -> Result<(), Vec<String>> {
+    pub fn validate(&self, premium: bool, previous: Option<&PageDocument>) -> Result<(), Vec<String>> {
         let mut errors = Vec::new();
 
         self.profile.validate(&mut errors);
@@ -421,7 +451,11 @@ impl PageDocument {
         }
 
         for (card_id, widget) in &self.widgets {
-            widget.validate(card_id, &mut errors);
+            let preserved = previous
+                .and_then(|previous| previous.widgets.get(card_id))
+                .is_some_and(|stored| stored == widget);
+
+            widget.validate(card_id, premium, preserved, &mut errors);
         }
 
         if serde_json::to_vec(self).map_or(true, |bytes| bytes.len() > MAX_DOCUMENT_BYTES) {
@@ -501,7 +535,7 @@ impl ThemeSettings {
 }
 
 impl Widget {
-    fn validate(&self, card_id: &str, errors: &mut Vec<String>) {
+    fn validate(&self, card_id: &str, premium: bool, preserved: bool, errors: &mut Vec<String>) {
         let path = |field: &str| format!("widgets.{card_id}.{field}");
 
         match self {
@@ -545,7 +579,13 @@ impl Widget {
                     errors.push(format!("{}: out of range", path("transform")));
                 }
             }
-            Self::Video { uri, loop_video: _ } => validate_uri(uri, true, &path("uri"), errors),
+            Self::Video { uri, loop_video: _ } => {
+                if !premium && !preserved {
+                    errors.push(format!("widgets.{card_id}: premium required"));
+                }
+
+                validate_uri(uri, true, &path("uri"), errors);
+            }
             Self::Youtube { url } | Self::Spotify { url } | Self::Deezer { url } | Self::AppleMusic { url } => {
                 validate_http_url(url, &path("url"), errors);
             }
@@ -565,7 +605,12 @@ impl Widget {
                     errors.push(format!("{}: required", path("images")));
                 }
 
-                if images.len() > MAX_GALLERY_IMAGES {
+                if !premium && !preserved && images.len() > FREE_GALLERY_IMAGES {
+                    errors.push(format!(
+                        "{}: free plan allows up to {FREE_GALLERY_IMAGES} images",
+                        path("images")
+                    ));
+                } else if images.len() > MAX_GALLERY_IMAGES {
                     errors.push(format!("{}: too many images", path("images")));
                 }
 
@@ -675,7 +720,7 @@ mod tests {
 
     #[test]
     fn the_default_document_is_valid() {
-        assert!(PageDocument::default().validate(false).is_ok());
+        assert!(PageDocument::default().validate(true, None).is_ok());
     }
 
     #[test]
@@ -683,7 +728,7 @@ mod tests {
         let mut document = PageDocument::default();
         document.theme.theme_id = "unknown".to_owned();
 
-        assert!(document.validate(false).is_err());
+        assert!(document.validate(true, None).is_err());
     }
 
     #[test]
@@ -691,7 +736,7 @@ mod tests {
         let mut document = PageDocument::default();
         document.widgets.remove("card-1");
 
-        assert!(document.validate(false).is_err());
+        assert!(document.validate(true, None).is_err());
     }
 
     #[test]
@@ -704,7 +749,7 @@ mod tests {
             },
         );
 
-        assert!(document.validate(false).is_err());
+        assert!(document.validate(true, None).is_err());
     }
 
     #[test]
@@ -749,7 +794,7 @@ mod tests {
         };
         document.widgets.insert("card-1".to_owned(), widget.clone());
 
-        assert!(document.validate(false).is_ok());
+        assert!(document.validate(true, None).is_ok());
 
         let json = serde_json::to_string(&widget).expect("the widget serializes");
         assert!(json.contains("\"type\":\"gallery\""));
@@ -764,7 +809,7 @@ mod tests {
             .widgets
             .insert("card-1".to_owned(), Widget::Gallery { images: Vec::new() });
 
-        assert!(document.validate(false).is_err());
+        assert!(document.validate(true, None).is_err());
     }
 
     #[test]
@@ -775,7 +820,7 @@ mod tests {
             .collect();
         document.widgets.insert("card-1".to_owned(), Widget::Gallery { images });
 
-        assert!(document.validate(false).is_err());
+        assert!(document.validate(true, None).is_err());
     }
 
     #[test]
@@ -811,13 +856,13 @@ mod tests {
     fn missing_layouts_are_validated_when_present() {
         let mut document = PageDocument::default();
         document.layouts.desktop = None;
-        assert!(document.validate(false).is_ok());
+        assert!(document.validate(true, None).is_ok());
 
         document.layouts.mobile = None;
-        assert!(document.validate(false).is_ok());
+        assert!(document.validate(true, None).is_ok());
 
         document.layouts.mobile = Some(Vec::new());
-        assert!(document.validate(false).is_err());
+        assert!(document.validate(true, None).is_err());
     }
 
     #[test]
@@ -831,7 +876,7 @@ mod tests {
                 },
             );
 
-            assert!(document.validate(false).is_err(), "{uri} must be rejected");
+            assert!(document.validate(true, None).is_err(), "{uri} must be rejected");
         }
     }
 
@@ -839,7 +884,7 @@ mod tests {
     fn tint_and_tint_hue_round_trip_under_the_camel_case_keys() {
         let mut document = PageDocument::default();
         document.theme.tint = Some("ocean".to_owned());
-        assert!(document.validate(false).is_ok());
+        assert!(document.validate(true, None).is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
         assert!(json.contains("\"tint\":\"ocean\""));
@@ -851,7 +896,7 @@ mod tests {
 
         let mut document = PageDocument::default();
         document.theme.tint_hue = Some(120);
-        assert!(document.validate(false).is_ok());
+        assert!(document.validate(true, None).is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
         assert!(json.contains("\"tintHue\":120"));
@@ -879,7 +924,7 @@ mod tests {
             let mut document = PageDocument::default();
             document.theme.tint_hue = Some(hue);
 
-            assert!(document.validate(false).is_ok(), "{hue} must be accepted");
+            assert!(document.validate(true, None).is_ok(), "{hue} must be accepted");
         }
     }
 
@@ -890,7 +935,7 @@ mod tests {
             document.theme.tint_hue = Some(hue);
 
             let errors = document
-                .validate(false)
+                .validate(true, None)
                 .expect_err("out of range hues must be rejected");
             assert!(errors.iter().any(|error| error == "theme.tintHue: out of range"));
         }
@@ -906,7 +951,9 @@ mod tests {
         let mut document = PageDocument::default();
         document.theme.tint = Some("unknown".to_owned());
 
-        let errors = document.validate(false).expect_err("unknown tints must be rejected");
+        let errors = document
+            .validate(true, None)
+            .expect_err("unknown tints must be rejected");
         assert!(errors.iter().any(|error| error == "theme.tint: unknown tint"));
     }
 
@@ -917,7 +964,7 @@ mod tests {
         document.theme.tint_hue = Some(120);
 
         let errors = document
-            .validate(false)
+            .validate(true, None)
             .expect_err("tint and tintHue are mutually exclusive");
         assert!(errors.iter().any(|error| error == "theme.tintHue: conflicts with tint"));
     }
@@ -993,7 +1040,7 @@ mod tests {
         });
         let document: PageDocument = serde_json::from_value(legacy).expect("the legacy document deserializes");
 
-        assert!(document.validate(false).is_ok());
+        assert!(document.validate(false, None).is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
         assert!(json.contains("\"tint\":\"plum\""));
@@ -1032,16 +1079,18 @@ mod tests {
         let mut document = PageDocument::default();
         document.theme.theme_id = "pop-punk".to_owned();
 
-        let errors = document.validate(false).expect_err("premium themes require Premium");
+        let errors = document
+            .validate(false, None)
+            .expect_err("premium themes require Premium");
         assert!(errors.iter().any(|error| error == "theme.themeId: premium required"));
-        assert!(document.validate(true).is_ok());
+        assert!(document.validate(true, None).is_ok());
 
         let mut document = PageDocument::default();
         document.theme.wallpaper = Some("media:bg.jpg".to_owned());
 
-        let errors = document.validate(false).expect_err("wallpapers require Premium");
+        let errors = document.validate(false, None).expect_err("wallpapers require Premium");
         assert!(errors.iter().any(|error| error == "theme.wallpaper: premium required"));
-        assert!(document.validate(true).is_ok());
+        assert!(document.validate(true, None).is_ok());
     }
 
     #[test]
@@ -1050,14 +1099,16 @@ mod tests {
             let mut document = PageDocument::default();
             document.theme.theme_id = theme_id.to_owned();
 
-            assert!(document.validate(false).is_ok(), "{theme_id} must stay free");
+            assert!(document.validate(true, None).is_ok(), "{theme_id} must stay free");
         }
 
         for theme_id in ["stripes", "cracks", "pop-punk", "hippie"] {
             let mut document = PageDocument::default();
             document.theme.theme_id = theme_id.to_owned();
 
-            let errors = document.validate(false).expect_err("premium theme must be rejected");
+            let errors = document
+                .validate(false, None)
+                .expect_err("premium theme must be rejected");
             assert!(
                 errors.iter().any(|error| error == "theme.themeId: premium required"),
                 "{theme_id} must require Premium"
@@ -1094,5 +1145,130 @@ mod tests {
             wallpaper: None,
         };
         assert_eq!(free.for_plan(false), free);
+    }
+
+    fn free_document() -> PageDocument {
+        let mut document = PageDocument::default();
+        document.widgets.remove("card-11");
+
+        for cards in [&mut document.layouts.mobile, &mut document.layouts.desktop]
+            .into_iter()
+            .flatten()
+        {
+            cards.retain(|card| card.id != "card-11");
+        }
+
+        document
+    }
+
+    #[test]
+    fn free_videos_require_premium_unless_preserved() {
+        let mut document = free_document();
+        let video = Widget::Video {
+            uri: "media:clip.mp4".to_owned(),
+            loop_video: true,
+        };
+        document.widgets.insert("card-1".to_owned(), video.clone());
+
+        let errors = document.validate(false, None).expect_err("free videos require Premium");
+        assert!(errors.iter().any(|error| error == "widgets.card-1: premium required"));
+        assert!(document.validate(true, None).is_ok());
+
+        let previous = document.clone();
+        assert!(document.validate(false, Some(&previous)).is_ok());
+
+        document.widgets.insert(
+            "card-1".to_owned(),
+            Widget::Video {
+                uri: "media:other.mp4".to_owned(),
+                loop_video: true,
+            },
+        );
+        let errors = document
+            .validate(false, Some(&previous))
+            .expect_err("a modified free video must be rejected");
+        assert!(errors.iter().any(|error| error == "widgets.card-1: premium required"));
+    }
+
+    #[test]
+    fn free_galleries_are_capped_at_eight_images_unless_preserved() {
+        let images = |count: usize| {
+            (0..count)
+                .map(|index| format!("media:photos/{index}.jpg"))
+                .collect::<Vec<_>>()
+        };
+
+        let mut document = free_document();
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: images(8) });
+        assert!(document.validate(false, None).is_ok());
+
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: images(9) });
+        let errors = document
+            .validate(false, None)
+            .expect_err("free galleries allow 8 images");
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "widgets.card-1.images: free plan allows up to 8 images")
+        );
+
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: images(24) });
+        assert!(document.validate(true, None).is_ok());
+
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: images(12) });
+        let previous = document.clone();
+        assert!(document.validate(false, Some(&previous)).is_ok());
+
+        let mut modified = images(12);
+        modified[0] = "media:photos/new.jpg".to_owned();
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: modified });
+        let errors = document
+            .validate(false, Some(&previous))
+            .expect_err("a modified oversized free gallery must be rejected");
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "widgets.card-1.images: free plan allows up to 8 images")
+        );
+    }
+
+    #[test]
+    fn the_plan_fallback_strips_videos_and_truncates_galleries() {
+        let mut document = PageDocument::default();
+        let images = (0..12)
+            .map(|index| format!("media:photos/{index}.jpg"))
+            .collect::<Vec<_>>();
+        document
+            .widgets
+            .insert("card-1".to_owned(), Widget::Gallery { images: images.clone() });
+
+        let rendered = document.for_plan(false);
+        assert!(!rendered.widgets.contains_key("card-11"));
+        for cards in [&rendered.layouts.mobile, &rendered.layouts.desktop]
+            .into_iter()
+            .flatten()
+        {
+            assert!(cards.iter().all(|card| card.id != "card-11"));
+        }
+        assert_eq!(
+            rendered.widgets.get("card-1"),
+            Some(&Widget::Gallery {
+                images: images[..8].to_vec(),
+            })
+        );
+
+        assert!(document.widgets.contains_key("card-11"));
+        assert_eq!(document.widgets.get("card-1"), Some(&Widget::Gallery { images }));
+        assert_eq!(document.for_plan(true), document);
     }
 }

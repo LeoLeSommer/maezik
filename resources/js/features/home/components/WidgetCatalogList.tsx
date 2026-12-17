@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,14 +10,20 @@ import {
   type WidgetGroup,
 } from "@/features/home/widgets/definitions";
 import type { WidgetType } from "@/features/home/widgets/types";
+import usePremium from "@/shared/hooks/usePremium";
+import PremiumFeatureBanner from "./PremiumFeatureBanner";
 
 export type WidgetCatalogListProps = {
   disabled?: boolean;
+  initialGroupId?: string;
   onSelect: (type: WidgetType) => void;
 };
 
 const ITEM_CLASSNAME =
   "flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-accent active:bg-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:active:bg-transparent";
+
+const LOCKED_SELECTED_CLASSNAME =
+  "relative z-10 bg-accent ring-1 ring-primary/40";
 
 type CatalogDefinition = (typeof WIDGET_CATALOG)[number];
 
@@ -26,24 +32,25 @@ const ENTER_ANIMATION = {
   forward: "animate-in fade-in slide-in-from-right duration-200 ease-out",
 } as const;
 
-function WidgetCatalogButton({
+export function WidgetCatalogButton({
   definition,
   disabled,
+  locked,
+  onLockedPress,
   onSelect,
+  selected,
 }: {
   definition: CatalogDefinition;
   disabled?: boolean;
+  locked?: boolean;
+  onLockedPress?: (type: WidgetType) => void;
   onSelect: (type: WidgetType) => void;
+  selected?: boolean;
 }) {
   const { t } = useTranslation();
 
-  return (
-    <button
-      className={ITEM_CLASSNAME}
-      disabled={disabled}
-      onClick={() => onSelect(definition.type)}
-      type="button"
-    >
+  const content = (
+    <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-surface-foreground">
         <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
       </span>
@@ -56,42 +63,92 @@ function WidgetCatalogButton({
           {t(definition.add.hintKey)}
         </span>
       </span>
+
+      {locked ? (
+        <span className="flex shrink-0 items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <Lock aria-hidden className="size-3" />
+          {t("home.widgets.common.premiumLabel")}
+        </span>
+      ) : null}
+    </>
+  );
+
+  if (locked) {
+    return (
+      <button
+        aria-pressed={selected}
+        className={`${ITEM_CLASSNAME}${selected ? ` ${LOCKED_SELECTED_CLASSNAME}` : ""}`}
+        data-active={selected ? "true" : undefined}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) {
+            onLockedPress?.(definition.type);
+          }
+        }}
+        type="button"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      className={ITEM_CLASSNAME}
+      disabled={disabled}
+      onClick={() => onSelect(definition.type)}
+      type="button"
+    >
+      {content}
     </button>
   );
 }
 
 export default function WidgetCatalogList({
   disabled,
+  initialGroupId,
   onSelect,
 }: WidgetCatalogListProps) {
   const { t } = useTranslation();
-  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const premium = usePremium();
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(
+    initialGroupId ?? null,
+  );
   const [direction, setDirection] = useState<"forward" | "back" | null>(null);
+  const [selectedLockedType, setSelectedLockedType] =
+    useState<WidgetType | null>(null);
 
   const inlineGroups = WIDGET_GROUPS.filter((group) => group.expanded);
   const categoryGroups = WIDGET_GROUPS.filter((group) => !group.expanded);
   const activeGroup = WIDGET_GROUPS.find((group) => group.id === activeGroupId);
+  const bannerActive = !disabled && !premium && selectedLockedType !== null;
 
   function openGroup(groupId: string) {
     setDirection("forward");
     setActiveGroupId(groupId);
+    setSelectedLockedType(null);
   }
 
   function closeGroup() {
     setDirection("back");
     setActiveGroupId(null);
+    setSelectedLockedType(null);
   }
 
   function renderGroupWidgets(group: WidgetGroup) {
     return group.types.map((type) => {
       const definition = WIDGET_CATALOG.find((entry) => entry.type === type);
+      const locked = !premium && type === "video";
 
       return definition ? (
         <WidgetCatalogButton
           key={type}
           definition={definition}
           disabled={disabled}
+          locked={locked}
+          onLockedPress={setSelectedLockedType}
           onSelect={onSelect}
+          selected={locked && selectedLockedType === type}
         />
       ) : null;
     });
@@ -118,6 +175,8 @@ export default function WidgetCatalogList({
         </div>
 
         <div className="flex flex-col">{renderGroupWidgets(activeGroup)}</div>
+
+        <PremiumFeatureBanner active={bannerActive} />
       </div>
     );
   }
@@ -152,6 +211,8 @@ export default function WidgetCatalogList({
           </button>
         ))}
       </div>
+
+      <PremiumFeatureBanner active={bannerActive} />
     </div>
   );
 }

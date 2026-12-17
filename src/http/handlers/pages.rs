@@ -154,7 +154,7 @@ pub async fn update(Params(raw_slug): Params<String>, request: Request) -> larav
         }
     }
 
-    if let Err(errors) = content.validate(user.premium().await?) {
+    if let Err(errors) = content.validate(user.premium().await?, Some(&page.content)) {
         return Ok(Json(json!({ "error": "invalid_document", "errors": errors })).with_status(422));
     }
 

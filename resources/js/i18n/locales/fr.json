@@ -14,7 +14,11 @@
         "setWidgetSize": "Taille {{size}}",
         "validate": "Valider",
         "addWidgetClose": "Fermer",
-        "addWidgetBack": "Retour"
+        "addWidgetBack": "Retour",
+        "premiumLabel": "Premium",
+        "upgrade": "Passer à Premium",
+        "premiumBannerTitle": "Ce widget est une fonctionnalité Premium",
+        "premiumBannerHint": "Passez à Premium pour l'ajouter à votre page."
       },
       "groups": {
         "essentials": "Essentiels",
@@ -82,7 +86,8 @@
         "goToImage": "Aller à l’image {{index}}",
         "open": "Ouvrir l’image",
         "viewerLabel": "Visionneuse d’images",
-        "done": "Terminé"
+        "done": "Terminé",
+        "freeCapNote": "L’offre gratuite est limitée à 8 images."
       },
       "video": {
         "addLabel": "Vidéo",
