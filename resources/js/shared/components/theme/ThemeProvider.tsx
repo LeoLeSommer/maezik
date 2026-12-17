@@ -1,7 +1,15 @@
 "use client";
 
-import { createContext, useCallback, useEffect, useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
+import { createWallpaperPreview } from "@/shared/helpers/wallpaperPreview";
 import { usePageDocument } from "@/shared/page/PageDocumentProvider";
 import useBaseMode from "@/shared/hooks/useBaseMode";
 import {
@@ -24,11 +32,17 @@ export type ThemeContextValue = {
   tint: TintId | undefined;
   tintHue: number | undefined;
   wallpaper: string | null;
+  previewThemeId: ThemeId | null;
+  previewWallpaper: string | null;
   setThemeId: (themeId: ThemeId) => void;
   setMode: (mode: ThemeMode) => void;
   setTint: (tintId: TintId) => void;
   setTintHue: (hue: number) => void;
   setWallpaper: (uri: string | null) => void;
+  previewTheme: (themeId: ThemeId) => void;
+  previewWallpaperFile: (file: File) => void;
+  clearWallpaperPreview: () => void;
+  clearPreview: () => void;
 };
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -40,21 +54,57 @@ export type ThemeProviderProps = {
 export default function ThemeProvider({ children }: ThemeProviderProps) {
   const { document: pageDocument, update } = usePageDocument();
   const { setPageMode } = useBaseMode();
-  const themeId = (pageDocument.theme.themeId || DEFAULT_THEME_ID) as ThemeId;
+  const storedThemeId = (pageDocument.theme.themeId ||
+    DEFAULT_THEME_ID) as ThemeId;
   const preferredMode = (pageDocument.theme.mode || "light") as ThemeMode;
   const tint = pageDocument.theme.tint;
   const tintHue = pageDocument.theme.tintHue;
-  const wallpaper = pageDocument.theme.wallpaper ?? null;
+  const storedWallpaper = pageDocument.theme.wallpaper ?? null;
+  const [previewThemeId, setPreviewThemeId] = useState<ThemeId | null>(null);
+  const [previewWallpaper, setPreviewWallpaper] = useState<string | null>(null);
+  const wallpaperPreviewRef = useRef<{ release: () => void } | null>(null);
+  const themeId = previewThemeId ?? storedThemeId;
+  const wallpaper = previewWallpaper ?? storedWallpaper;
   const mode = resolveThemeMode(themeId, preferredMode);
+
+  const releaseWallpaperPreview = useCallback(() => {
+    wallpaperPreviewRef.current?.release();
+    wallpaperPreviewRef.current = null;
+  }, []);
+
+  const clearWallpaperPreview = useCallback(() => {
+    releaseWallpaperPreview();
+    setPreviewWallpaper(null);
+  }, [releaseWallpaperPreview]);
+
+  const clearPreview = useCallback(() => {
+    clearWallpaperPreview();
+    setPreviewThemeId(null);
+  }, [clearWallpaperPreview]);
+
+  const previewTheme = useCallback((nextThemeId: ThemeId) => {
+    setPreviewThemeId(nextThemeId);
+  }, []);
+
+  const previewWallpaperFile = useCallback(
+    (file: File) => {
+      releaseWallpaperPreview();
+      const preview = createWallpaperPreview(file);
+      wallpaperPreviewRef.current = preview;
+      setPreviewWallpaper(preview.url);
+    },
+    [releaseWallpaperPreview],
+  );
 
   const setThemeId = useCallback(
     (nextThemeId: ThemeId) => {
+      clearPreview();
       update((current) => ({
         ...current,
         theme: { ...current.theme, themeId: nextThemeId },
       }));
     },
-    [update],
+    [clearPreview, update],
   );
 
   const setMode = useCallback(
@@ -111,13 +161,17 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
 
   const setWallpaper = useCallback(
     (uri: string | null) => {
+      releaseWallpaperPreview();
+      setPreviewWallpaper(null);
       update((current) => ({
         ...current,
         theme: { ...current.theme, wallpaper: uri ?? undefined },
       }));
     },
-    [update],
+    [releaseWallpaperPreview, update],
   );
+
+  useEffect(() => releaseWallpaperPreview, [releaseWallpaperPreview]);
 
   useEffect(() => {
     preloadThemeUi(themeId);
@@ -147,14 +201,26 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
       tint,
       tintHue,
       wallpaper,
+      previewThemeId,
+      previewWallpaper,
       setThemeId,
       setMode,
       setTint,
       setTintHue,
       setWallpaper,
+      previewTheme,
+      previewWallpaperFile,
+      clearWallpaperPreview,
+      clearPreview,
     }),
     [
+      clearPreview,
+      clearWallpaperPreview,
       mode,
+      previewTheme,
+      previewThemeId,
+      previewWallpaper,
+      previewWallpaperFile,
       setMode,
       setThemeId,
       setTint,

@@ -94,6 +94,7 @@ type ThemeDefinition = {
   taglineKey: string;
   accents: number;
   wallpaper: boolean;
+  premium: boolean;
 } & (
   | { mode: null; tint: { defaultTintId: TintId }; neutrals: null }
   | { mode: ThemeMode; tint: null; primary: string; neutrals: NeutralColors }
@@ -109,6 +110,7 @@ export const THEMES = [
     neutrals: null,
     accents: 1,
     wallpaper: true,
+    premium: false,
   },
   {
     id: "dots",
@@ -119,6 +121,7 @@ export const THEMES = [
     neutrals: null,
     accents: 1,
     wallpaper: false,
+    premium: false,
   },
   {
     id: "stripes",
@@ -129,6 +132,7 @@ export const THEMES = [
     neutrals: null,
     accents: 1,
     wallpaper: false,
+    premium: true,
   },
   {
     id: "cracks",
@@ -139,6 +143,7 @@ export const THEMES = [
     neutrals: null,
     accents: 1,
     wallpaper: false,
+    premium: true,
   },
   {
     id: "pop-punk",
@@ -150,6 +155,7 @@ export const THEMES = [
     neutrals: POP_PUNK_NEUTRALS,
     accents: 6,
     wallpaper: false,
+    premium: true,
   },
   {
     id: "hippie",
@@ -161,6 +167,7 @@ export const THEMES = [
     neutrals: HIPPIE_NEUTRALS,
     accents: 6,
     wallpaper: false,
+    premium: true,
   },
 ] as const satisfies readonly ThemeDefinition[];
 

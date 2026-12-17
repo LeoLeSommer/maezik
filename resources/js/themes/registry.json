@@ -1,5 +1,6 @@
 {
   "themes": ["basic", "dots", "stripes", "cracks", "pop-punk", "hippie"],
+  "premiumThemes": ["stripes", "cracks", "pop-punk", "hippie"],
   "tints": ["sage", "ocean", "plum", "terracotta", "amber", "rose"],
   "defaultTheme": "basic",
   "defaultMode": "light",

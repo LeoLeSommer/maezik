@@ -16,3 +16,7 @@ export async function pickWallpaperAsync(): Promise<PickedWallpaper | null> {
 
   return uri === "" ? null : { uri };
 }
+
+export async function pickWallpaperPreviewAsync(): Promise<File | null> {
+  return pickFile("image/*");
+}

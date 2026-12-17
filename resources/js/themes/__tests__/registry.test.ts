@@ -24,4 +24,13 @@ describe("theme registry", () => {
       }
     }
   });
+
+  it("matches the premium themes of the client", () => {
+    expect(registry.premiumThemes).toEqual(
+      THEMES.filter((theme) => theme.premium).map((theme) => theme.id),
+    );
+    expect(
+      THEMES.filter((theme) => !theme.premium).map((theme) => theme.id),
+    ).toEqual(["basic", "dots"]);
+  });
 });

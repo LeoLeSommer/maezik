@@ -217,7 +217,12 @@
     "tintRose": "Rose",
     "wallpaperLabel": "Wallpaper",
     "wallpaperChoose": "Choose an image",
-    "wallpaperRemove": "Remove"
+    "wallpaperRemove": "Remove",
+    "premiumBadge": "Premium",
+    "previewBanner": "Premium preview — not saved",
+    "previewBannerHint": "Your public page stays on the free theme",
+    "previewUnlock": "Unlock — {{price}}",
+    "previewToastDismiss": "Leave preview"
   },
   "settings": {
     "title": "Settings",
@@ -314,6 +319,7 @@
     "saved": "Saved",
     "error": "Could not save",
     "conflict": "Changed in another tab",
+    "invalid": "Premium required to save",
     "retry": "Retry",
     "reload": "Reload"
   }

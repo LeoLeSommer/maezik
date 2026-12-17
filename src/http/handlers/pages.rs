@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::http::locale;
-use crate::models::{Page as PageRecord, User};
+use crate::models::{Page as PageRecord, Subscription, User};
 use crate::pages::document::PageDocument;
 use crate::pages::{slug, store};
 
@@ -57,6 +57,13 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
         && page
             .owner_id
             .is_some_and(|owner_id| viewer.as_ref().is_some_and(|user| user.id as i64 == owner_id));
+    let owner_premium = match page.owner_id {
+        Some(owner_id) => Subscription::first_where(Subscription::user_id.eq(owner_id))
+            .await?
+            .is_some_and(|subscription| subscription.grants_premium()),
+        None => false,
+    };
+    let content = page.content.for_plan(owner_premium);
     let locale = locale::from_request(&request);
     let title = if page.content.profile.name.trim().is_empty() {
         "Tilink".to_owned()
@@ -87,7 +94,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
         "Pages/Show",
         props! {
             slug => &page.slug,
-            content => &page.content,
+            content => &content,
             revision => page.revision,
             edited => !unedited,
             ownerId => page.owner_id,
@@ -147,7 +154,7 @@ pub async fn update(Params(raw_slug): Params<String>, request: Request) -> larav
         }
     }
 
-    if let Err(errors) = content.validate() {
+    if let Err(errors) = content.validate(user.premium().await?) {
         return Ok(Json(json!({ "error": "invalid_document", "errors": errors })).with_status(422));
     }
 

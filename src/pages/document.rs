@@ -181,6 +181,7 @@ pub struct ThemeBoot {
 #[serde(rename_all = "camelCase")]
 struct ThemeRegistry {
     themes: Vec<String>,
+    premium_themes: Vec<String>,
     tints: Vec<String>,
     default_theme: String,
     default_mode: String,
@@ -334,6 +335,24 @@ impl ThemeSettings {
         }
     }
 
+    /// Read-time view for a non-Premium owner: a premium theme falls back to the
+    /// registry default and the wallpaper is dropped; the stored settings are untouched.
+    pub fn for_plan(&self, premium: bool) -> Self {
+        if premium {
+            return self.clone();
+        }
+
+        let registry = registry();
+        let mut settings = self.clone();
+
+        if registry.premium_themes.iter().any(|id| id == &settings.theme_id) {
+            settings.theme_id = registry.default_theme.clone();
+        }
+
+        settings.wallpaper = None;
+        settings
+    }
+
     fn migrate_legacy_tints(&mut self, tints: &BTreeMap<String, String>, tint_hues: &BTreeMap<String, i32>) {
         if tints.is_empty() && tint_hues.is_empty() {
             return;
@@ -359,11 +378,19 @@ impl ThemeSettings {
 }
 
 impl PageDocument {
-    pub fn validate(&self) -> Result<(), Vec<String>> {
+    /// Read-time view for a non-Premium owner; never persisted.
+    pub fn for_plan(&self, premium: bool) -> Self {
+        Self {
+            theme: self.theme.for_plan(premium),
+            ..self.clone()
+        }
+    }
+
+    pub fn validate(&self, premium: bool) -> Result<(), Vec<String>> {
         let mut errors = Vec::new();
 
         self.profile.validate(&mut errors);
-        self.theme.validate(&mut errors);
+        self.theme.validate(premium, &mut errors);
 
         let mobile_ids = self
             .layouts
@@ -434,11 +461,13 @@ impl Profile {
 }
 
 impl ThemeSettings {
-    fn validate(&self, errors: &mut Vec<String>) {
+    fn validate(&self, premium: bool, errors: &mut Vec<String>) {
         let registry = registry();
 
         if !registry.themes.iter().any(|id| id == &self.theme_id) {
             errors.push("theme.themeId: unknown theme".to_owned());
+        } else if !premium && registry.premium_themes.iter().any(|id| id == &self.theme_id) {
+            errors.push("theme.themeId: premium required".to_owned());
         }
 
         if !matches!(self.mode.as_str(), "light" | "dark") {
@@ -462,6 +491,10 @@ impl ThemeSettings {
         }
 
         if let Some(wallpaper) = &self.wallpaper {
+            if !premium {
+                errors.push("theme.wallpaper: premium required".to_owned());
+            }
+
             validate_uri(wallpaper, false, "theme.wallpaper", errors);
         }
     }
@@ -642,7 +675,7 @@ mod tests {
 
     #[test]
     fn the_default_document_is_valid() {
-        assert!(PageDocument::default().validate().is_ok());
+        assert!(PageDocument::default().validate(false).is_ok());
     }
 
     #[test]
@@ -650,7 +683,7 @@ mod tests {
         let mut document = PageDocument::default();
         document.theme.theme_id = "unknown".to_owned();
 
-        assert!(document.validate().is_err());
+        assert!(document.validate(false).is_err());
     }
 
     #[test]
@@ -658,7 +691,7 @@ mod tests {
         let mut document = PageDocument::default();
         document.widgets.remove("card-1");
 
-        assert!(document.validate().is_err());
+        assert!(document.validate(false).is_err());
     }
 
     #[test]
@@ -671,7 +704,7 @@ mod tests {
             },
         );
 
-        assert!(document.validate().is_err());
+        assert!(document.validate(false).is_err());
     }
 
     #[test]
@@ -716,7 +749,7 @@ mod tests {
         };
         document.widgets.insert("card-1".to_owned(), widget.clone());
 
-        assert!(document.validate().is_ok());
+        assert!(document.validate(false).is_ok());
 
         let json = serde_json::to_string(&widget).expect("the widget serializes");
         assert!(json.contains("\"type\":\"gallery\""));
@@ -731,7 +764,7 @@ mod tests {
             .widgets
             .insert("card-1".to_owned(), Widget::Gallery { images: Vec::new() });
 
-        assert!(document.validate().is_err());
+        assert!(document.validate(false).is_err());
     }
 
     #[test]
@@ -742,7 +775,7 @@ mod tests {
             .collect();
         document.widgets.insert("card-1".to_owned(), Widget::Gallery { images });
 
-        assert!(document.validate().is_err());
+        assert!(document.validate(false).is_err());
     }
 
     #[test]
@@ -778,13 +811,13 @@ mod tests {
     fn missing_layouts_are_validated_when_present() {
         let mut document = PageDocument::default();
         document.layouts.desktop = None;
-        assert!(document.validate().is_ok());
+        assert!(document.validate(false).is_ok());
 
         document.layouts.mobile = None;
-        assert!(document.validate().is_ok());
+        assert!(document.validate(false).is_ok());
 
         document.layouts.mobile = Some(Vec::new());
-        assert!(document.validate().is_err());
+        assert!(document.validate(false).is_err());
     }
 
     #[test]
@@ -798,7 +831,7 @@ mod tests {
                 },
             );
 
-            assert!(document.validate().is_err(), "{uri} must be rejected");
+            assert!(document.validate(false).is_err(), "{uri} must be rejected");
         }
     }
 
@@ -806,7 +839,7 @@ mod tests {
     fn tint_and_tint_hue_round_trip_under_the_camel_case_keys() {
         let mut document = PageDocument::default();
         document.theme.tint = Some("ocean".to_owned());
-        assert!(document.validate().is_ok());
+        assert!(document.validate(false).is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
         assert!(json.contains("\"tint\":\"ocean\""));
@@ -818,7 +851,7 @@ mod tests {
 
         let mut document = PageDocument::default();
         document.theme.tint_hue = Some(120);
-        assert!(document.validate().is_ok());
+        assert!(document.validate(false).is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
         assert!(json.contains("\"tintHue\":120"));
@@ -846,7 +879,7 @@ mod tests {
             let mut document = PageDocument::default();
             document.theme.tint_hue = Some(hue);
 
-            assert!(document.validate().is_ok(), "{hue} must be accepted");
+            assert!(document.validate(false).is_ok(), "{hue} must be accepted");
         }
     }
 
@@ -856,7 +889,9 @@ mod tests {
             let mut document = PageDocument::default();
             document.theme.tint_hue = Some(hue);
 
-            let errors = document.validate().expect_err("out of range hues must be rejected");
+            let errors = document
+                .validate(false)
+                .expect_err("out of range hues must be rejected");
             assert!(errors.iter().any(|error| error == "theme.tintHue: out of range"));
         }
     }
@@ -871,7 +906,7 @@ mod tests {
         let mut document = PageDocument::default();
         document.theme.tint = Some("unknown".to_owned());
 
-        let errors = document.validate().expect_err("unknown tints must be rejected");
+        let errors = document.validate(false).expect_err("unknown tints must be rejected");
         assert!(errors.iter().any(|error| error == "theme.tint: unknown tint"));
     }
 
@@ -882,7 +917,7 @@ mod tests {
         document.theme.tint_hue = Some(120);
 
         let errors = document
-            .validate()
+            .validate(false)
             .expect_err("tint and tintHue are mutually exclusive");
         assert!(errors.iter().any(|error| error == "theme.tintHue: conflicts with tint"));
     }
@@ -958,7 +993,7 @@ mod tests {
         });
         let document: PageDocument = serde_json::from_value(legacy).expect("the legacy document deserializes");
 
-        assert!(document.validate().is_ok());
+        assert!(document.validate(false).is_ok());
 
         let json = serde_json::to_string(&document).expect("the document serializes");
         assert!(json.contains("\"tint\":\"plum\""));
@@ -990,5 +1025,74 @@ mod tests {
         theme.theme_id = "hippie".to_owned();
         theme.tint_hue = None;
         assert_eq!(theme.boot().tint, None);
+    }
+
+    #[test]
+    fn premium_themes_and_wallpapers_require_a_premium_owner() {
+        let mut document = PageDocument::default();
+        document.theme.theme_id = "pop-punk".to_owned();
+
+        let errors = document.validate(false).expect_err("premium themes require Premium");
+        assert!(errors.iter().any(|error| error == "theme.themeId: premium required"));
+        assert!(document.validate(true).is_ok());
+
+        let mut document = PageDocument::default();
+        document.theme.wallpaper = Some("media:bg.jpg".to_owned());
+
+        let errors = document.validate(false).expect_err("wallpapers require Premium");
+        assert!(errors.iter().any(|error| error == "theme.wallpaper: premium required"));
+        assert!(document.validate(true).is_ok());
+    }
+
+    #[test]
+    fn basic_and_dots_stay_free_themes() {
+        for theme_id in ["basic", "dots"] {
+            let mut document = PageDocument::default();
+            document.theme.theme_id = theme_id.to_owned();
+
+            assert!(document.validate(false).is_ok(), "{theme_id} must stay free");
+        }
+
+        for theme_id in ["stripes", "cracks", "pop-punk", "hippie"] {
+            let mut document = PageDocument::default();
+            document.theme.theme_id = theme_id.to_owned();
+
+            let errors = document.validate(false).expect_err("premium theme must be rejected");
+            assert!(
+                errors.iter().any(|error| error == "theme.themeId: premium required"),
+                "{theme_id} must require Premium"
+            );
+        }
+    }
+
+    #[test]
+    fn the_plan_fallback_keeps_the_stored_settings_untouched() {
+        let theme = ThemeSettings {
+            theme_id: "pop-punk".to_owned(),
+            mode: "dark".to_owned(),
+            tint: Some("rose".to_owned()),
+            tint_hue: None,
+            wallpaper: Some("media:bg.jpg".to_owned()),
+        };
+
+        let fallback = theme.for_plan(false);
+        assert_eq!(fallback.theme_id, "basic");
+        assert_eq!(fallback.mode, "dark");
+        assert_eq!(fallback.tint.as_deref(), Some("rose"));
+        assert_eq!(fallback.wallpaper, None);
+        assert_eq!(fallback.boot().id, "basic");
+        assert_eq!(theme.theme_id, "pop-punk");
+        assert_eq!(theme.wallpaper.as_deref(), Some("media:bg.jpg"));
+
+        assert_eq!(theme.for_plan(true), theme);
+
+        let free = ThemeSettings {
+            theme_id: "dots".to_owned(),
+            mode: "light".to_owned(),
+            tint: None,
+            tint_hue: None,
+            wallpaper: None,
+        };
+        assert_eq!(free.for_plan(false), free);
     }
 }

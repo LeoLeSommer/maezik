@@ -15,6 +15,39 @@
   color: var(--foreground);
 }
 
+/* Premium preview ribbon: unfolds above the active theme card while previewing. */
+.premium-preview-banner {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 180ms ease-in;
+}
+
+.premium-preview-banner[data-active="true"] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.premium-preview-banner-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.premium-preview-banner-card {
+  transform: translateY(-4px);
+  opacity: 0;
+  transition:
+    opacity 180ms ease-in,
+    transform 180ms ease-in;
+}
+
+.premium-preview-banner[data-active="true"] .premium-preview-banner-card {
+  transform: none;
+  opacity: 1;
+  transition:
+    opacity 220ms ease 50ms,
+    transform 220ms ease 50ms;
+}
+
 /* Hue slider: rainbow track and a thumb showing the resolved tint colour. */
 .hue-slider {
   -webkit-appearance: none;
@@ -83,5 +116,12 @@
 @media (prefers-reduced-motion: reduce) {
   .settings-panel-aside {
     animation: none;
+  }
+
+  .premium-preview-banner,
+  .premium-preview-banner[data-active="true"],
+  .premium-preview-banner-card,
+  .premium-preview-banner[data-active="true"] .premium-preview-banner-card {
+    transition: none;
   }
 }

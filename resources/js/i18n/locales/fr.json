@@ -217,7 +217,12 @@
     "tintRose": "Rose",
     "wallpaperLabel": "Fond d'écran",
     "wallpaperChoose": "Choisir une image",
-    "wallpaperRemove": "Retirer"
+    "wallpaperRemove": "Retirer",
+    "premiumBadge": "Premium",
+    "previewBanner": "Aperçu Premium — non enregistré",
+    "previewBannerHint": "La page publique reste en thème gratuit",
+    "previewUnlock": "Débloquer — {{price}}",
+    "previewToastDismiss": "Quitter l'aperçu"
   },
   "settings": {
     "title": "Paramètres",
@@ -314,6 +319,7 @@
     "saved": "Enregistré",
     "error": "Échec de l'enregistrement",
     "conflict": "Modifiée dans un autre onglet",
+    "invalid": "Premium requis pour enregistrer",
     "retry": "Réessayer",
     "reload": "Recharger"
   }

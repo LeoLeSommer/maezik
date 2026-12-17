@@ -11,9 +11,10 @@ import {
 } from "react";
 
 import { patchPage } from "./pageApi";
+import { saveAttemptPolicy, type SaveState } from "./savePolicy";
 import type { PageDocument } from "./types";
 
-export type SaveState = "saved" | "saving" | "error" | "conflict";
+export type { SaveState } from "./savePolicy";
 
 export type PageDocumentContextValue = {
   document: PageDocument;
@@ -63,6 +64,7 @@ export default function PageDocumentProvider({
       dirtyRef.current = false;
       setSaveState("saving");
       const complete = onboardingComplete || onboardingPendingRef.current;
+      let autoRetry = true;
 
       try {
         const result = await patchPage(
@@ -74,31 +76,41 @@ export default function PageDocumentProvider({
           },
           keepalive,
         );
+        const policy = saveAttemptPolicy(result);
+
+        autoRetry = policy.autoRetry;
+        dirtyRef.current = policy.dirty;
 
         if (result.status === "saved") {
           onboardingPendingRef.current = false;
           revisionRef.current = result.revision;
           setRevision(result.revision);
-          setSaveState("saved");
-          return true;
         }
 
-        if (result.status === "unauthenticated") {
-          dirtyRef.current = false;
-          window.location.assign("/login");
-        } else if (result.status === "conflict") {
-          setSaveState("conflict");
-        } else {
-          dirtyRef.current = true;
-          setSaveState("error");
+        if (policy.saveState !== null) {
+          setSaveState(policy.saveState);
+        }
+
+        if (policy.redirectTo !== null) {
+          window.location.assign(policy.redirectTo);
+        }
+
+        if (result.status === "saved") {
+          return true;
         }
       } catch {
-        dirtyRef.current = true;
-        setSaveState("error");
+        const policy = saveAttemptPolicy({ status: "error" });
+
+        autoRetry = policy.autoRetry;
+        dirtyRef.current = policy.dirty;
+
+        if (policy.saveState !== null) {
+          setSaveState(policy.saveState);
+        }
       } finally {
         sendingRef.current = false;
 
-        if (dirtyRef.current && timerRef.current === null) {
+        if (autoRetry && dirtyRef.current && timerRef.current === null) {
           timerRef.current = window.setTimeout(() => {
             timerRef.current = null;
             void flush();
