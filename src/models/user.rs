@@ -4,6 +4,8 @@ use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
+use crate::models::Subscription;
+
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
@@ -19,6 +21,14 @@ pub struct User {
     pub provider_id: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    pub async fn premium(&self) -> laravel::Result<bool> {
+        let subscription = Subscription::first_where(Subscription::user_id.eq(self.id as i64)).await?;
+
+        Ok(subscription.is_some_and(|subscription| subscription.grants_premium()))
+    }
 }
 
 #[factory(User)]

@@ -14,6 +14,10 @@ impl inertia::Middleware for HandleInertiaRequests {
         let settings = config.section::<AppSettings>();
         let media = config.section::<Media>();
         let user: Option<User> = request.user().await?;
+        let premium = match &user {
+            Some(user) => user.premium().await?,
+            None => false,
+        };
         let auth = json!({
             "user": user.map(|user| json!({
                 "id": user.id,
@@ -29,6 +33,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             mediaBaseUrl => media.base_url.clone(),
             defaultSlug => settings.default_page_slug.clone(),
             auth => auth,
+            premium => premium,
         })
     }
 
