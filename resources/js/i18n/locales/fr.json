@@ -16,7 +16,9 @@
         "addWidgetClose": "Fermer",
         "addWidgetBack": "Retour",
         "premiumLabel": "Premium",
-        "upgrade": "Passer à Premium"
+        "upgrade": "Passer à Premium",
+        "premiumBannerTitle": "Ce widget est une fonctionnalité Premium",
+        "premiumBannerHint": "Passez à Premium pour l'ajouter à votre page."
       },
       "groups": {
         "essentials": "Essentiels",
