@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleAlert, Video } from "lucide-react";
+import { Link } from "@inertiajs/react";
+import { CircleAlert, Lock, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,6 +9,7 @@ import type { WidgetBodyProps } from "@/features/home/widgets/definition";
 import type { VideoWidgetData } from "@/features/home/widgets/video/types";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
+import usePremium from "@/shared/hooks/usePremium";
 
 import VideoControls from "./VideoControls";
 
@@ -15,6 +17,7 @@ export type VideoWidgetProps = WidgetBodyProps<VideoWidgetData>;
 
 export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
   const { t } = useTranslation();
+  const premium = usePremium();
   const { url, loading } = useMediaUrl(widget.uri);
   const [errorUrl, setErrorUrl] = useState<string | null>(null);
   const [controlsVisible, setControlsVisible] = useState(false);
@@ -22,6 +25,7 @@ export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const loop = widget.loop ?? false;
   const hasError = errorUrl !== null && errorUrl === url;
+  const locked = editing && !premium;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -47,6 +51,27 @@ export default function VideoWidget({ widget, editing }: VideoWidgetProps) {
       setControlsVisible(false);
     }
   }, [editing]);
+
+  if (locked) {
+    return (
+      <div className="relative flex flex-1 flex-col items-center justify-center gap-2 bg-muted px-2 text-center">
+        <Lock
+          aria-hidden
+          className="size-7 text-surface-foreground"
+          strokeWidth={1.8}
+        />
+        <span className="text-sm font-semibold text-foreground">
+          {t("home.widgets.common.premiumLabel")}
+        </span>
+        <Link
+          className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+          href="/premium"
+        >
+          {t("home.widgets.common.upgrade")}
+        </Link>
+      </div>
+    );
+  }
 
   if (widget.uri === "") {
     return (

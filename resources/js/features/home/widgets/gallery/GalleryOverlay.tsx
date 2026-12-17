@@ -24,6 +24,7 @@ import {
   ArrowLeft,
   ArrowRight,
   GripVertical,
+  Lock,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -34,10 +35,12 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { Link } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
 import {
   appendGalleryImages,
+  GALLERY_FREE_IMAGES,
   GALLERY_MAX_IMAGES,
   moveGalleryImage,
 } from "@/features/home/widgets/gallery/carousel";
@@ -55,6 +58,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import useMediaUrl from "@/shared/hooks/useMediaUrl";
+import usePremium from "@/shared/hooks/usePremium";
 import useReducedMotion from "@/shared/hooks/useReducedMotion";
 
 const REMOVE_DURATION_MS = 160;
@@ -102,6 +106,7 @@ type SortableGalleryItemProps = {
   position: number;
   count: number;
   entering: boolean;
+  locked: boolean;
   reducedMotion: boolean;
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
@@ -112,6 +117,7 @@ function SortableGalleryItem({
   position,
   count,
   entering,
+  locked,
   reducedMotion,
   onMove,
   onRemove,
@@ -127,6 +133,7 @@ function SortableGalleryItem({
     transition,
   } = useSortable({
     id: item.key,
+    disabled: locked,
     animateLayoutChanges: reducedMotion
       ? () => false
       : defaultAnimateLayoutChanges,
@@ -180,7 +187,8 @@ function SortableGalleryItem({
           {...attributes}
           {...listeners}
           aria-label={t("home.widgets.gallery.dragImage")}
-          className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95"
+          className="flex size-8 cursor-grab touch-none items-center justify-center rounded-lg bg-black/40 text-white transition hover:bg-black/60 active:cursor-grabbing active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+          disabled={locked}
           ref={setActivatorNodeRef}
           type="button"
         >
@@ -190,7 +198,7 @@ function SortableGalleryItem({
           <Button
             aria-label={t("home.widgets.gallery.moveImageLeft")}
             className="text-white hover:bg-black/50 hover:text-white"
-            disabled={position === 0}
+            disabled={locked || position === 0}
             onClick={() => onMove(position, position - 1)}
             size="icon-sm"
             type="button"
@@ -201,7 +209,7 @@ function SortableGalleryItem({
           <Button
             aria-label={t("home.widgets.gallery.moveImageRight")}
             className="text-white hover:bg-black/50 hover:text-white"
-            disabled={position === count - 1}
+            disabled={locked || position === count - 1}
             onClick={() => onMove(position, position + 1)}
             size="icon-sm"
             type="button"
@@ -212,6 +220,7 @@ function SortableGalleryItem({
           <Button
             aria-label={t("home.widgets.gallery.removeImage")}
             className="text-white hover:bg-black/50 hover:text-white"
+            disabled={locked}
             onClick={() => onRemove(position)}
             size="icon-sm"
             type="button"
@@ -231,8 +240,11 @@ export default function GalleryOverlay({
   onClose,
 }: WidgetOverlayProps<GalleryWidgetData>) {
   const { t } = useTranslation();
+  const premium = usePremium();
   const images = widget.images;
-  const isFull = images.length >= GALLERY_MAX_IMAGES;
+  const maxImages = premium ? GALLERY_MAX_IMAGES : GALLERY_FREE_IMAGES;
+  const locked = !premium && images.length > GALLERY_FREE_IMAGES;
+  const isFull = images.length >= maxImages;
   const reducedMotion = useReducedMotion();
   const listRef = useRef<HTMLUListElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -302,9 +314,13 @@ export default function GalleryOverlay({
   }, [images.length, scroller]);
 
   const handleAdd = async () => {
+    if (locked || isFull) {
+      return;
+    }
+
     try {
       const picked = await pickGalleryImagesAsync();
-      const next = appendGalleryImages(widget.images, picked);
+      const next = appendGalleryImages(widget.images, picked, maxImages);
 
       if (next !== widget.images) {
         onChange({ ...widget, images: next });
@@ -315,6 +331,10 @@ export default function GalleryOverlay({
   };
 
   const handleRemove = (index: number) => {
+    if (locked) {
+      return;
+    }
+
     const commit = () => {
       onChange({
         ...widget,
@@ -352,6 +372,10 @@ export default function GalleryOverlay({
   };
 
   const handleMove = (from: number, to: number) => {
+    if (locked) {
+      return;
+    }
+
     const next = moveGalleryImage(widget.images, from, to);
 
     if (next !== widget.images) {
@@ -437,6 +461,7 @@ export default function GalleryOverlay({
                           }
                           item={item}
                           key={item.key}
+                          locked={locked}
                           onMove={handleMove}
                           onRemove={handleRemove}
                           position={position}
@@ -466,7 +491,7 @@ export default function GalleryOverlay({
             <button
               aria-label={t("home.widgets.gallery.addImages")}
               className="flex aspect-square w-40 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-primary/25 bg-popover shadow-md transition hover:scale-[1.02] hover:border-primary/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 sm:w-44"
-              disabled={isFull}
+              disabled={isFull || locked}
               onClick={() => void handleAdd()}
               type="button"
             >
@@ -475,6 +500,19 @@ export default function GalleryOverlay({
               </span>
             </button>
           </div>
+
+          {!premium && images.length >= GALLERY_FREE_IMAGES ? (
+            <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+              <Lock aria-hidden className="size-3" />
+              {t("home.widgets.gallery.freeCapNote")}
+              <Link
+                className="font-medium text-primary underline-offset-2 hover:underline"
+                href="/premium"
+              >
+                {t("home.widgets.common.upgrade")}
+              </Link>
+            </p>
+          ) : null}
 
           <DialogFooter>
             <Button onClick={onClose} type="button">

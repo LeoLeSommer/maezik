@@ -1,4 +1,5 @@
 export const GALLERY_MAX_IMAGES = 24;
+export const GALLERY_FREE_IMAGES = 8;
 
 export function normalizeGalleryIndex(index: number, count: number): number {
   if (count <= 0) {

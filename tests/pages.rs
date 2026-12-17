@@ -1,5 +1,5 @@
 use app::models::{Page, Subscription, User};
-use app::pages::document::{PageDocument, Widget};
+use app::pages::document::{GridCard, PageDocument, Widget};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -611,6 +611,203 @@ async fn premium_owners_read_their_premium_theme_and_wallpaper(app: Application)
         .component("Pages/Show")
         .equals("content.theme.themeId", json!("pop-punk"))
         .equals("content.theme.wallpaper", json!("media:bg.jpg"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn free_owners_cannot_save_new_videos_but_keep_stored_ones(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+
+    let mut content = page.content.clone();
+    content.widgets.insert(
+        "card-1".to_owned(),
+        Widget::Video {
+            uri: "media:clip.mp4".to_owned(),
+            loop_video: false,
+        },
+    );
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({
+            "error": "invalid_document",
+            "errors": ["widgets.card-1: premium required"],
+        }));
+
+    let mut content = page.content.clone();
+    content.profile.name = "Taylor".to_owned();
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    let mut content = updated.content.clone();
+    content.widgets.insert(
+        "card-11".to_owned(),
+        Widget::Video {
+            uri: "media:other.mp4".to_owned(),
+            loop_video: true,
+        },
+    );
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": updated.revision, "content": content }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({
+            "error": "invalid_document",
+            "errors": ["widgets.card-11: premium required"],
+        }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn free_galleries_are_capped_at_eight_images_and_preserved_ones_are_accepted(
+    app: Application,
+) -> laravel::Result<()> {
+    let images = |count: usize| {
+        (0..count)
+            .map(|index| format!("media:photos/{index}.jpg"))
+            .collect::<Vec<_>>()
+    };
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+
+    let mut content = page.content.clone();
+    content
+        .widgets
+        .insert("card-1".to_owned(), Widget::Gallery { images: images(8) });
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    let mut content = updated.content.clone();
+    content
+        .widgets
+        .insert("card-1".to_owned(), Widget::Gallery { images: images(9) });
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": updated.revision, "content": content }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({
+            "error": "invalid_document",
+            "errors": ["widgets.card-1.images: free plan allows up to 8 images"],
+        }));
+
+    let mut stored = PageDocument::default();
+    stored
+        .widgets
+        .insert("card-1".to_owned(), Widget::Gallery { images: images(12) });
+    let other = User::factory().create().await?;
+    let page = create!(Page {
+        slug: "gallery",
+        content: stored,
+        owner_id: Some(other.id as i64),
+    })
+    .await?;
+    let mut content = page.content.clone();
+    content.profile.name = "Taylor".to_owned();
+    app.patch("/gallery")
+        .acting_as(&other)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    let mut content = updated.content.clone();
+    let mut modified = images(12);
+    modified[0] = "media:photos/new.jpg".to_owned();
+    content
+        .widgets
+        .insert("card-1".to_owned(), Widget::Gallery { images: modified });
+    app.patch("/gallery")
+        .acting_as(&other)
+        .json(json!({ "revision": updated.revision, "content": content }))
+        .await
+        .assert_status(422);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn premium_owners_can_save_twenty_four_image_galleries(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    grant_premium(&owner).await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    let images = (0..24)
+        .map(|index| format!("media:photos/{index}.jpg"))
+        .collect::<Vec<_>>();
+    content.widgets.insert("card-1".to_owned(), Widget::Gallery { images });
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn media_falls_back_for_free_owners_and_renders_as_stored_for_premium(app: Application) -> laravel::Result<()> {
+    let images = (0..12)
+        .map(|index| format!("media:photos/{index}.jpg"))
+        .collect::<Vec<_>>();
+    let owner = User::factory().create().await?;
+    let mut stored = PageDocument::default();
+    stored
+        .widgets
+        .insert("card-1".to_owned(), Widget::Gallery { images: images.clone() });
+    let page = create!(Page {
+        slug: "hello",
+        content: stored.clone(),
+        owner_id: Some(owner.id as i64),
+    })
+    .await?;
+
+    let visible_cards = |cards: &Option<Vec<GridCard>>| {
+        cards
+            .clone()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|card| card.id != "card-11")
+            .collect::<Vec<_>>()
+    };
+    app.get("/hello")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .missing("content.widgets.card-11")
+        .equals("content.widgets.card-1.images", json!(&images[..8]))
+        .equals("content.layouts.mobile", json!(visible_cards(&stored.layouts.mobile)))
+        .equals("content.layouts.desktop", json!(visible_cards(&stored.layouts.desktop)));
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content, stored);
+
+    grant_premium(&owner).await?;
+    app.get("/hello")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals(
+            "content.widgets.card-11",
+            json!({"type": "video", "uri": "/examples/video.mp4", "loop": true}),
+        )
+        .equals("content.widgets.card-1.images", json!(images));
 
     Ok(())
 }

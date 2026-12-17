@@ -1,9 +1,41 @@
-use app::models::{Page, User};
+use app::models::{Page, Subscription, User};
 use app::pages::document::PageDocument;
 use laravel::http::client::Attachment;
 use laravel::model::create;
 use laravel::storage;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+
+async fn grant_premium(user: &User) -> laravel::Result<()> {
+    let end = Timestamp::from_second(laravel::now().timestamp().as_second() + 86_400).expect("a valid timestamp");
+
+    create!(Subscription {
+        user_id: user.id as i64,
+        stripe_customer_id: None::<String>,
+        stripe_subscription_id: None::<String>,
+        status: "active",
+        interval: "monthly",
+        price_id: None::<String>,
+        current_period_end: Some(end),
+        cancel_at_period_end: false,
+    })
+    .await?;
+
+    Ok(())
+}
+
+fn png_of_kilobytes(kilobytes: usize) -> Vec<u8> {
+    let mut bytes = vec![0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    bytes.resize(kilobytes * 1024, 0);
+    bytes
+}
+
+fn mp4_bytes() -> Vec<u8> {
+    let mut bytes = vec![0, 0, 0, 0x18];
+    bytes.extend_from_slice(b"ftypmp42");
+    bytes.extend_from_slice(&[0; 16]);
+    bytes
+}
 
 async fn seed_page(slug: &str, owner_id: Option<i64>) -> laravel::Result<Page> {
     create!(Page {
@@ -109,6 +141,78 @@ async fn media_files_are_stored_on_the_s3_disk(app: Application) -> laravel::Res
     let body = response.json();
     let key = body["key"].as_str().expect("the response includes a key").to_owned();
     disk.assert_exists(&key).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn free_images_are_allowed_up_to_ten_megabytes(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let owner = User::factory().create().await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
+
+    let response = app
+        .post("/hello/media")
+        .acting_as(&owner)
+        .attach("file", Attachment::from_data(png_of_kilobytes(5_120), "photo.png"))
+        .await;
+    response.assert_ok();
+
+    let body = response.json();
+    let key = body["key"].as_str().expect("the response includes a key").to_owned();
+    disk.assert_exists(&key).await;
+
+    app.post("/hello/media")
+        .acting_as(&owner)
+        .attach("file", Attachment::from_data(png_of_kilobytes(11_264), "photo.png"))
+        .await
+        .assert_status(422)
+        .assert_json(json!({ "error": "file_too_large" }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn videos_require_a_premium_owner(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let owner = User::factory().create().await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
+
+    app.post("/hello/media")
+        .acting_as(&owner)
+        .attach("file", Attachment::from_data(mp4_bytes(), "clip.mp4"))
+        .await
+        .assert_status(403)
+        .assert_json(json!({ "error": "premium_required" }));
+
+    grant_premium(&owner).await?;
+
+    let response = app
+        .post("/hello/media")
+        .acting_as(&owner)
+        .attach("file", Attachment::from_data(mp4_bytes(), "clip.mp4"))
+        .await;
+    response.assert_ok();
+
+    let body = response.json();
+    let key = body["key"].as_str().expect("the response includes a key").to_owned();
+    disk.assert_exists(&key).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn uploads_over_the_fifty_megabyte_ceiling_are_rejected(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    grant_premium(&owner).await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
+
+    app.post("/hello/media")
+        .acting_as(&owner)
+        .attach("file", Attachment::fake("clip.mp4", 51_201))
+        .await
+        .assert_redirect()
+        .assert_invalid(&["file"]);
 
     Ok(())
 }

@@ -8,14 +8,20 @@ import type { VideoWidgetData } from "@/features/home/widgets/video/types";
 import { pickVideoAsync } from "@/features/home/widgets/video/videoPicker";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
+import usePremium from "@/shared/hooks/usePremium";
 
 export default function VideoToolbarActions({
   widget,
   onChange,
 }: WidgetToolbarActionsProps<VideoWidgetData>) {
   const { t } = useTranslation();
+  const premium = usePremium();
 
   const handlePick = async () => {
+    if (!premium) {
+      return;
+    }
+
     try {
       const video = await pickVideoAsync();
 
@@ -37,7 +43,7 @@ export default function VideoToolbarActions({
           className={
             (widget.loop ?? false) ? "bg-muted text-foreground" : undefined
           }
-          disabled={widget.uri === ""}
+          disabled={!premium || widget.uri === ""}
           onClick={() => onChange({ ...widget, loop: !(widget.loop ?? false) })}
           size="icon-sm"
           type="button"
@@ -51,6 +57,7 @@ export default function VideoToolbarActions({
               ? t("home.widgets.video.pick")
               : t("home.widgets.video.replace")
           }
+          disabled={!premium}
           onClick={() => void handlePick()}
           size="icon-sm"
           type="button"

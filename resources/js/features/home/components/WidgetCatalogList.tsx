@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "@inertiajs/react";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,9 +11,11 @@ import {
   type WidgetGroup,
 } from "@/features/home/widgets/definitions";
 import type { WidgetType } from "@/features/home/widgets/types";
+import usePremium from "@/shared/hooks/usePremium";
 
 export type WidgetCatalogListProps = {
   disabled?: boolean;
+  initialGroupId?: string;
   onSelect: (type: WidgetType) => void;
 };
 
@@ -29,21 +32,18 @@ const ENTER_ANIMATION = {
 function WidgetCatalogButton({
   definition,
   disabled,
+  locked,
   onSelect,
 }: {
   definition: CatalogDefinition;
   disabled?: boolean;
+  locked?: boolean;
   onSelect: (type: WidgetType) => void;
 }) {
   const { t } = useTranslation();
 
-  return (
-    <button
-      className={ITEM_CLASSNAME}
-      disabled={disabled}
-      onClick={() => onSelect(definition.type)}
-      type="button"
-    >
+  const content = (
+    <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-surface-foreground">
         <definition.Icon aria-hidden size={20} strokeWidth={1.8} />
       </span>
@@ -56,16 +56,46 @@ function WidgetCatalogButton({
           {t(definition.add.hintKey)}
         </span>
       </span>
+
+      {locked ? (
+        <span className="flex shrink-0 items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <Lock aria-hidden className="size-3" />
+          {t("home.widgets.common.premiumLabel")}
+        </span>
+      ) : null}
+    </>
+  );
+
+  if (locked) {
+    return (
+      <Link className={ITEM_CLASSNAME} href="/premium">
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      className={ITEM_CLASSNAME}
+      disabled={disabled}
+      onClick={() => onSelect(definition.type)}
+      type="button"
+    >
+      {content}
     </button>
   );
 }
 
 export default function WidgetCatalogList({
   disabled,
+  initialGroupId,
   onSelect,
 }: WidgetCatalogListProps) {
   const { t } = useTranslation();
-  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const premium = usePremium();
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(
+    initialGroupId ?? null,
+  );
   const [direction, setDirection] = useState<"forward" | "back" | null>(null);
 
   const inlineGroups = WIDGET_GROUPS.filter((group) => group.expanded);
@@ -91,6 +121,7 @@ export default function WidgetCatalogList({
           key={type}
           definition={definition}
           disabled={disabled}
+          locked={!premium && type === "video"}
           onSelect={onSelect}
         />
       ) : null;

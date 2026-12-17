@@ -9,6 +9,7 @@ import type {
   GridCard as GridCardModel,
 } from "@/features/home/helpers/gridLayout";
 import { getWidgetDefinition } from "@/features/home/widgets/definitions";
+import { GALLERY_FREE_IMAGES } from "@/features/home/widgets/gallery/carousel";
 import type { HomeWidget } from "@/features/home/widgets/types";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
@@ -16,6 +17,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/shared/components/ui/toggle-group";
+import usePremium from "@/shared/hooks/usePremium";
 
 export const TOOLBAR_HEIGHT = 48;
 
@@ -45,7 +47,13 @@ export default function WidgetToolbar({
   onPressDelete,
 }: WidgetToolbarProps) {
   const { t } = useTranslation();
+  const premium = usePremium();
   const definition = getWidgetDefinition(widget);
+  const locked =
+    !premium &&
+    (widget.type === "video" ||
+      (widget.type === "gallery" &&
+        widget.images.length > GALLERY_FREE_IMAGES));
   const [isUrlEditorOpen, setIsUrlEditorOpen] = useState(
     definition.autoOpenUrlEditor?.(widget, card.size) ?? false,
   );
@@ -67,6 +75,7 @@ export default function WidgetToolbar({
         <>
           <ToggleGroup
             className="shrink-0"
+            disabled={locked}
             onValueChange={(values) => {
               const [next] = values;
 

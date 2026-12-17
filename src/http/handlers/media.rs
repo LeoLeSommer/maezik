@@ -8,6 +8,8 @@ use serde_json::json;
 use crate::models::{Page, User};
 use crate::pages::slug;
 
+const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
+
 #[laravel::input]
 #[validate(anyone)]
 pub struct UploadMedia {
@@ -30,11 +32,19 @@ pub async fn store(Params(raw_slug): Params<String>, request: ValidRequest<Uploa
     }
 
     let content_type = request.file.content_type().unwrap_or_default();
-    let allowed =
-        content_type.starts_with("image/") || matches!(content_type, "video/mp4" | "video/webm" | "video/quicktime");
+    let is_image = content_type.starts_with("image/");
+    let is_video = matches!(content_type, "video/mp4" | "video/webm" | "video/quicktime");
 
-    if !allowed {
+    if !is_image && !is_video {
         return Ok(Json(json!({ "error": "unsupported_type" })).with_status(422));
+    }
+
+    if is_video {
+        if !user.premium().await? {
+            return Ok(Json(json!({ "error": "premium_required" })).with_status(403));
+        }
+    } else if request.file.size() > MAX_IMAGE_BYTES {
+        return Ok(Json(json!({ "error": "file_too_large" })).with_status(422));
     }
 
     let key = request.file.store(format!("pages/{}", page.id)).disk("s3").await?;

@@ -1,19 +1,49 @@
+import type { AnchorHTMLAttributes } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+const pageState = vi.hoisted(() => ({ premium: false }));
+
+vi.mock("@inertiajs/react", () => ({
+  Link: ({
+    href,
+    ...props
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props} />
+  ),
+  usePage: () => ({
+    props: {
+      auth: { user: null },
+      mediaBaseUrl: "",
+      premium: pageState.premium,
+    },
+  }),
+  router: { post: vi.fn(), visit: vi.fn(), reload: vi.fn() },
+}));
 
 import WidgetCatalogList from "@/features/home/components/WidgetCatalogList";
 import Providers from "@/shared/components/Providers";
 
 function render({
   disabled = false,
+  initialGroupId,
   locale = "en",
+  premium = false,
 }: {
   disabled?: boolean;
+  initialGroupId?: string;
   locale?: "en" | "fr";
+  premium?: boolean;
 } = {}): string {
+  pageState.premium = premium;
+
   return renderToStaticMarkup(
     <Providers locale={locale}>
-      <WidgetCatalogList disabled={disabled} onSelect={vi.fn()} />
+      <WidgetCatalogList
+        disabled={disabled}
+        initialGroupId={initialGroupId}
+        onSelect={vi.fn()}
+      />
     </Providers>,
   );
 }
@@ -50,5 +80,24 @@ describe("WidgetCatalogList", () => {
     const markup = render({ disabled: true });
 
     expect(markup.match(/<button[^>]*\sdisabled(?:\s|=|>)/g)).toHaveLength(5);
+  });
+
+  it("locks the video entry for free owners with a link to Premium", () => {
+    const markup = render({ initialGroupId: "video" });
+
+    expect(markup).toContain("Video");
+    expect(markup).toContain("YouTube");
+    expect(markup).toContain('href="/premium"');
+    expect(markup).toContain("lucide-lock");
+    expect(markup).toContain("Premium");
+  });
+
+  it("leaves the video entry unlocked for premium owners", () => {
+    const markup = render({ initialGroupId: "video", premium: true });
+
+    expect(markup).toContain("Video");
+    expect(markup).toContain("YouTube");
+    expect(markup).not.toContain('href="/premium"');
+    expect(markup).not.toContain("lucide-lock");
   });
 });
