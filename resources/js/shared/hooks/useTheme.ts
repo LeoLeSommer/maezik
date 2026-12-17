@@ -39,6 +39,7 @@ export type AppTheme = {
   setWallpaper: (uri: string | null) => void;
   previewTheme: (themeId: ThemeId) => void;
   previewWallpaperFile: (file: File) => void;
+  clearWallpaperPreview: () => void;
   clearPreview: () => void;
 };
 
@@ -64,6 +65,7 @@ export default function useTheme(): AppTheme {
     setWallpaper,
     previewTheme,
     previewWallpaperFile,
+    clearWallpaperPreview,
     clearPreview,
   } = context;
   const theme = getTheme(themeId);
@@ -96,6 +98,7 @@ export default function useTheme(): AppTheme {
     setWallpaper,
     previewTheme,
     previewWallpaperFile,
+    clearWallpaperPreview,
     clearPreview,
   };
 }

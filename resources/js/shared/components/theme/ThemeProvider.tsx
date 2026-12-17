@@ -41,6 +41,7 @@ export type ThemeContextValue = {
   setWallpaper: (uri: string | null) => void;
   previewTheme: (themeId: ThemeId) => void;
   previewWallpaperFile: (file: File) => void;
+  clearWallpaperPreview: () => void;
   clearPreview: () => void;
 };
 
@@ -71,11 +72,15 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
     wallpaperPreviewRef.current = null;
   }, []);
 
-  const clearPreview = useCallback(() => {
+  const clearWallpaperPreview = useCallback(() => {
     releaseWallpaperPreview();
-    setPreviewThemeId(null);
     setPreviewWallpaper(null);
   }, [releaseWallpaperPreview]);
+
+  const clearPreview = useCallback(() => {
+    clearWallpaperPreview();
+    setPreviewThemeId(null);
+  }, [clearWallpaperPreview]);
 
   const previewTheme = useCallback((nextThemeId: ThemeId) => {
     setPreviewThemeId(nextThemeId);
@@ -205,10 +210,12 @@ export default function ThemeProvider({ children }: ThemeProviderProps) {
       setWallpaper,
       previewTheme,
       previewWallpaperFile,
+      clearWallpaperPreview,
       clearPreview,
     }),
     [
       clearPreview,
+      clearWallpaperPreview,
       mode,
       previewTheme,
       previewThemeId,

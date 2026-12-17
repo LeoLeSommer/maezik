@@ -15,7 +15,13 @@ import useTheme from "@/shared/hooks/useTheme";
 export default function WallpaperPicker() {
   const { t } = useTranslation();
   const premium = usePremium();
-  const { wallpaper, setWallpaper, previewWallpaperFile } = useTheme();
+  const {
+    wallpaper,
+    setWallpaper,
+    previewWallpaper,
+    previewWallpaperFile,
+    clearWallpaperPreview,
+  } = useTheme();
   const { url } = useMediaUrl(wallpaper ?? undefined);
 
   const replaceWallpaper = async () => {
@@ -41,6 +47,11 @@ export default function WallpaperPicker() {
   };
 
   const removeWallpaper = () => {
+    if (previewWallpaper !== null) {
+      clearWallpaperPreview();
+      return;
+    }
+
     setWallpaper(null);
   };
 
@@ -78,7 +89,7 @@ export default function WallpaperPicker() {
           {t("theme.wallpaperChoose")}
         </Button>
 
-        {premium ? (
+        {premium || previewWallpaper !== null ? (
           <Button
             disabled={wallpaper === null}
             onClick={removeWallpaper}
