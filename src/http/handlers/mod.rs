@@ -1,3 +1,4 @@
+pub mod billing;
 pub mod embeds;
 pub mod magic_links;
 pub mod media;

@@ -1,0 +1,570 @@
+use app::models::{Page, Subscription, User};
+use app::pages::document::PageDocument;
+use laravel::http::Method;
+use laravel::http::client;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+
+const SECRET_KEY: &str = "***";
+const WEBHOOK_SECRET: &str = "whsec_test_secret";
+const API_BASE: &str = "https://stripe.test";
+
+fn billing_app() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("STRIPE_SECRET_KEY", SECRET_KEY),
+            ("STRIPE_WEBHOOK_SECRET", WEBHOOK_SECRET),
+            ("STRIPE_PRICE_MONTHLY", "price_monthly_test"),
+            ("STRIPE_PRICE_ANNUAL", "price_annual_test"),
+            ("STRIPE_API_BASE", API_BASE),
+        ])
+        .create()
+}
+
+fn unconfigured_app() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("STRIPE_SECRET_KEY", ""),
+            ("STRIPE_WEBHOOK_SECRET", ""),
+            ("STRIPE_PRICE_MONTHLY", ""),
+            ("STRIPE_PRICE_ANNUAL", ""),
+            ("STRIPE_API_BASE", API_BASE),
+        ])
+        .create()
+}
+
+fn period_end(offset_seconds: i64) -> Timestamp {
+    Timestamp::from_second(laravel::now().timestamp().as_second() + offset_seconds).expect("a valid timestamp")
+}
+
+async fn seed_subscription(user: &User, status: &str, end: Option<Timestamp>) -> laravel::Result<Subscription> {
+    create!(Subscription {
+        user_id: user.id as i64,
+        stripe_customer_id: None::<String>,
+        stripe_subscription_id: None::<String>,
+        status: status,
+        interval: "monthly",
+        price_id: None::<String>,
+        current_period_end: end,
+        cancel_at_period_end: false,
+    })
+    .await
+}
+
+fn sign(secret: &str, timestamp: i64, body: &str) -> String {
+    let mut block = [0u8; 64];
+    if secret.len() > 64 {
+        block[..32].copy_from_slice(&Sha256::digest(secret.as_bytes()));
+    } else {
+        block[..secret.len()].copy_from_slice(secret.as_bytes());
+    }
+    let mut ipad = [0x36u8; 64];
+    let mut opad = [0x5cu8; 64];
+    for i in 0..64 {
+        ipad[i] ^= block[i];
+        opad[i] ^= block[i];
+    }
+    let mut inner = ipad.to_vec();
+    inner.extend_from_slice(format!("{timestamp}.{body}").as_bytes());
+    let digest = Sha256::digest(&inner);
+    let mut outer = opad.to_vec();
+    outer.extend_from_slice(&digest);
+
+    format!("t={timestamp},v1={}", hex::encode(Sha256::digest(&outer)))
+}
+
+fn subscription_event(
+    event_type: &str,
+    subscription_id: &str,
+    user_id: Option<&str>,
+    status: &str,
+    interval: &str,
+    end: i64,
+    cancel_at_period_end: bool,
+) -> String {
+    let metadata = match user_id {
+        Some(user_id) => json!({ "user_id": user_id }),
+        None => json!({}),
+    };
+    let recurring = if interval == "annual" { "year" } else { "month" };
+
+    json!({
+        "id": "evt_test",
+        "type": event_type,
+        "data": {
+            "object": {
+                "id": subscription_id,
+                "customer": "cus_test",
+                "status": status,
+                "metadata": metadata,
+                "items": { "data": [{ "price": { "id": format!("price_{interval}"), "recurring": { "interval": recurring } } }] },
+                "current_period_end": end,
+                "cancel_at_period_end": cancel_at_period_end
+            }
+        }
+    })
+    .to_string()
+}
+
+async fn post_webhook(app: &Application, body: &str, header: Option<String>) -> laravel::testing::TestResponse {
+    let mut request = app
+        .post("/stripe/webhook")
+        .header("content-type", "application/json")
+        .body(body.to_owned());
+    if let Some(header) = header {
+        request = request.header("stripe-signature", header);
+    }
+    request.await
+}
+
+#[laravel::test]
+async fn premium_entitlement_follows_subscription_status_and_period(app: Application) -> laravel::Result<()> {
+    for status in ["trialing", "active", "past_due"] {
+        let user = User::factory().create().await?;
+        seed_subscription(&user, status, Some(period_end(3_600))).await?;
+        assert!(user.premium().await?, "{status} with a future period grants premium");
+    }
+
+    let canceled = User::factory().create().await?;
+    seed_subscription(&canceled, "canceled", Some(period_end(3_600))).await?;
+    assert!(!canceled.premium().await?);
+
+    let expired = User::factory().create().await?;
+    seed_subscription(&expired, "active", Some(period_end(-3_600))).await?;
+    assert!(!expired.premium().await?);
+
+    let missing = User::factory().create().await?;
+    assert!(!missing.premium().await?);
+
+    app.assert_database_count("subscriptions", 5).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn checkout_rejects_guests(app: Application) {
+    app.post("/premium/checkout")
+        .json(json!({ "interval": "monthly" }))
+        .await
+        .assert_status(401);
+}
+
+#[laravel::test(app = billing_app)]
+async fn checkout_rejects_unknown_intervals(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "*/v1/checkout/sessions",
+        json!({ "url": "https://checkout.stripe.com/cs_test" }),
+    );
+    let user = User::factory().create().await?;
+
+    app.post("/premium/checkout")
+        .acting_as(&user)
+        .json(json!({ "interval": "weekly" }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({ "error": "invalid_interval" }));
+
+    app.post("/premium/checkout")
+        .acting_as(&user)
+        .json(json!({}))
+        .await
+        .assert_status(422)
+        .assert_json(json!({ "error": "invalid_interval" }));
+
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = unconfigured_app)]
+async fn checkout_requires_billing_configuration(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let user = User::factory().create().await?;
+
+    app.post("/premium/checkout")
+        .acting_as(&user)
+        .json(json!({ "interval": "monthly" }))
+        .await
+        .assert_status(503)
+        .assert_json(json!({ "error": "billing_unconfigured" }));
+
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn checkout_creates_a_monthly_stripe_session(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "*/v1/checkout/sessions",
+        json!({ "url": "https://checkout.stripe.com/c/pay/cs_monthly" }),
+    );
+    let user = User::factory().create().await?;
+    let app_url = laravel::config().app.url.trim_end_matches('/').to_owned();
+    create!(Page {
+        slug: "lea",
+        content: PageDocument::default(),
+        owner_id: Some(user.id as i64),
+    })
+    .await?;
+
+    app.post("/premium/checkout")
+        .acting_as(&user)
+        .json(json!({ "interval": "monthly" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "url": "https://checkout.stripe.com/c/pay/cs_monthly" }));
+
+    let user_id = user.id.to_string();
+    http.assert_sent(|request| {
+        let data = request.data();
+        let fields = data.as_object().expect("a form body");
+        request.method() == Method::POST
+            && request.url() == format!("{API_BASE}/v1/checkout/sessions")
+            && request.has_header("authorization", &format!("Bearer {SECRET_KEY}"))
+            && fields.len() == 11
+            && data["mode"] == "subscription"
+            && data["line_items[0][price]"] == "price_monthly_test"
+            && data["line_items[0][quantity]"] == "1"
+            && data["subscription_data[trial_period_days]"] == "14"
+            && data["subscription_data[metadata][user_id]"] == user_id
+            && data["metadata[user_id]"] == user_id
+            && data["client_reference_id"] == user_id
+            && data["customer_email"] == user.email
+            && data["allow_promotion_codes"] == "true"
+            && data["success_url"] == format!("{app_url}/lea?premium=success")
+            && data["cancel_url"] == format!("{app_url}/lea?premium=cancel")
+            && !fields.contains_key("payment_method_collection")
+    });
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn checkout_sends_users_without_a_page_to_onboarding(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "*/v1/checkout/sessions",
+        json!({ "url": "https://checkout.stripe.com/c/pay/cs_annual" }),
+    );
+    let user = User::factory().create().await?;
+    let app_url = laravel::config().app.url.trim_end_matches('/').to_owned();
+
+    app.post("/premium/checkout")
+        .acting_as(&user)
+        .json(json!({ "interval": "annual" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "url": "https://checkout.stripe.com/c/pay/cs_annual" }));
+
+    http.assert_sent(|request| {
+        let data = request.data();
+        request.method() == Method::POST
+            && data["line_items[0][price]"] == "price_annual_test"
+            && data["subscription_data[trial_period_days]"] == "14"
+            && data["success_url"] == format!("{app_url}/onboarding/slug?premium=success")
+            && data["cancel_url"] == format!("{app_url}/onboarding/slug?premium=cancel")
+            && data["allow_promotion_codes"] == "true"
+    });
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn portal_requires_a_subscription_customer(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let user = User::factory().create().await?;
+
+    app.post("/premium/portal")
+        .acting_as(&user)
+        .await
+        .assert_status(409)
+        .assert_json(json!({ "error": "no_subscription" }));
+
+    seed_subscription(&user, "active", Some(period_end(3_600))).await?;
+
+    app.post("/premium/portal")
+        .acting_as(&user)
+        .await
+        .assert_status(409)
+        .assert_json(json!({ "error": "no_subscription" }));
+
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn portal_creates_a_billing_portal_session(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "*/v1/billing_portal/sessions",
+        json!({ "url": "https://billing.stripe.com/p/session_test" }),
+    );
+    let user = User::factory().create().await?;
+    let app_url = laravel::config().app.url.trim_end_matches('/').to_owned();
+    create!(Subscription {
+        user_id: user.id as i64,
+        stripe_customer_id: Some("cus_test".to_owned()),
+        stripe_subscription_id: Some("sub_test".to_owned()),
+        status: "active".to_owned(),
+        interval: "monthly".to_owned(),
+        price_id: Some("price_monthly_test".to_owned()),
+        current_period_end: Some(period_end(3_600)),
+        cancel_at_period_end: false,
+    })
+    .await?;
+
+    app.post("/premium/portal")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "url": "https://billing.stripe.com/p/session_test" }));
+
+    http.assert_sent(|request| {
+        let data = request.data();
+        request.method() == Method::POST
+            && request.url() == format!("{API_BASE}/v1/billing_portal/sessions")
+            && request.has_header("authorization", &format!("Bearer {SECRET_KEY}"))
+            && data["customer"] == "cus_test"
+            && data["return_url"] == format!("{app_url}/premium")
+    });
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn webhook_rejects_invalid_signatures(app: Application) -> laravel::Result<()> {
+    let now = laravel::now().timestamp().as_second();
+    let body = subscription_event(
+        "customer.subscription.created",
+        "sub_test",
+        Some("1"),
+        "trialing",
+        "monthly",
+        now + 86_400,
+        false,
+    );
+
+    post_webhook(&app, &body, None)
+        .await
+        .assert_status(400)
+        .assert_json(json!({ "error": "invalid_signature" }));
+
+    post_webhook(&app, &body, Some(format!("t={now},v1=deadbeef")))
+        .await
+        .assert_status(400)
+        .assert_json(json!({ "error": "invalid_signature" }));
+
+    let stale = now - 301;
+    let stale_header = sign(WEBHOOK_SECRET, stale, &body);
+    post_webhook(&app, &body, Some(stale_header))
+        .await
+        .assert_status(400)
+        .assert_json(json!({ "error": "invalid_signature" }));
+
+    app.assert_database_count("subscriptions", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn webhook_upserts_subscriptions_through_the_lifecycle(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let user_id = user.id.to_string();
+    let now = laravel::now().timestamp().as_second();
+
+    let created = subscription_event(
+        "customer.subscription.created",
+        "sub_lifecycle",
+        Some(&user_id),
+        "trialing",
+        "monthly",
+        now + 86_400,
+        false,
+    );
+    post_webhook(&app, &created, Some(sign(WEBHOOK_SECRET, now, &created)))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+
+    let row = Subscription::first_where(Subscription::stripe_subscription_id.eq("sub_lifecycle"))
+        .await?
+        .expect("the subscription row exists");
+    assert_eq!(row.user_id, user.id as i64);
+    assert_eq!(row.stripe_customer_id.as_deref(), Some("cus_test"));
+    assert_eq!(row.status, "trialing");
+    assert_eq!(row.interval, "monthly");
+    assert_eq!(row.price_id.as_deref(), Some("price_monthly"));
+    assert_eq!(row.current_period_end.map(Timestamp::as_second), Some(now + 86_400));
+    assert!(!row.cancel_at_period_end);
+
+    post_webhook(&app, &created, Some(sign(WEBHOOK_SECRET, now, &created)))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+    app.assert_database_count("subscriptions", 1).await;
+
+    let updated = subscription_event(
+        "customer.subscription.updated",
+        "sub_lifecycle",
+        Some(&user_id),
+        "active",
+        "annual",
+        now + 2_592_000,
+        true,
+    );
+    post_webhook(&app, &updated, Some(sign(WEBHOOK_SECRET, now, &updated)))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+
+    let row = Subscription::first_where(Subscription::stripe_subscription_id.eq("sub_lifecycle"))
+        .await?
+        .expect("the subscription row exists");
+    assert_eq!(row.status, "active");
+    assert_eq!(row.interval, "annual");
+    assert_eq!(row.price_id.as_deref(), Some("price_annual"));
+    assert_eq!(row.current_period_end.map(Timestamp::as_second), Some(now + 2_592_000));
+    assert!(row.cancel_at_period_end);
+    app.assert_database_count("subscriptions", 1).await;
+
+    let deleted = subscription_event(
+        "customer.subscription.deleted",
+        "sub_lifecycle",
+        Some(&user_id),
+        "active",
+        "annual",
+        now + 2_592_000,
+        false,
+    );
+    post_webhook(&app, &deleted, Some(sign(WEBHOOK_SECRET, now, &deleted)))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+
+    let row = Subscription::first_where(Subscription::stripe_subscription_id.eq("sub_lifecycle"))
+        .await?
+        .expect("the subscription row exists");
+    assert_eq!(row.status, "canceled");
+    app.assert_database_count("subscriptions", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = billing_app)]
+async fn webhook_ignores_unknown_users_and_unrelated_events(app: Application) -> laravel::Result<()> {
+    let now = laravel::now().timestamp().as_second();
+
+    let missing_user = subscription_event(
+        "customer.subscription.created",
+        "sub_unknown",
+        Some("999999"),
+        "active",
+        "monthly",
+        now + 86_400,
+        false,
+    );
+    post_webhook(&app, &missing_user, Some(sign(WEBHOOK_SECRET, now, &missing_user)))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+
+    let missing_metadata = subscription_event(
+        "customer.subscription.created",
+        "sub_no_meta",
+        None,
+        "active",
+        "monthly",
+        now + 86_400,
+        false,
+    );
+    post_webhook(
+        &app,
+        &missing_metadata,
+        Some(sign(WEBHOOK_SECRET, now, &missing_metadata)),
+    )
+    .await
+    .assert_ok()
+    .assert_json(json!({ "received": true }));
+
+    let user = User::factory().create().await?;
+    let unrelated = subscription_event(
+        "invoice.paid",
+        "sub_invoice",
+        Some(&user.id.to_string()),
+        "active",
+        "monthly",
+        now + 86_400,
+        false,
+    );
+    post_webhook(&app, &unrelated, Some(sign(WEBHOOK_SECRET, now, &unrelated)))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "received": true }));
+
+    app.assert_database_count("subscriptions", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn premium_prop_is_shared_with_inertia_pages(app: Application) -> laravel::Result<()> {
+    let premium_user = User::factory().create().await?;
+    seed_subscription(&premium_user, "active", Some(period_end(3_600))).await?;
+    let free_user = User::factory().create().await?;
+
+    app.get("/")
+        .acting_as(&premium_user)
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("premium", json!(true));
+
+    app.get("/")
+        .acting_as(&free_user)
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("premium", json!(false));
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("premium", json!(false));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn premium_routes_do_not_shadow_page_slugs(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    create!(Page {
+        slug: "premium",
+        content: PageDocument::default(),
+        owner_id: Some(owner.id as i64),
+    })
+    .await?;
+    create!(Page {
+        slug: "hello",
+        content: PageDocument::default(),
+        owner_id: None::<i64>,
+    })
+    .await?;
+
+    app.get("/premium")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("slug", "premium");
+
+    app.get("/hello")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("slug", "hello");
+
+    Ok(())
+}

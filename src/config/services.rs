@@ -47,3 +47,17 @@ pub struct Brevo {
     #[env("BREVO_ENDPOINT")]
     pub endpoint: Option<String>,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Stripe {
+    #[env("STRIPE_SECRET_KEY", default = "")]
+    pub secret_key: String,
+    #[env("STRIPE_WEBHOOK_SECRET", default = "")]
+    pub webhook_secret: String,
+    #[env("STRIPE_PRICE_MONTHLY", default = "")]
+    pub price_monthly: String,
+    #[env("STRIPE_PRICE_ANNUAL", default = "")]
+    pub price_annual: String,
+    #[env("STRIPE_API_BASE", default = "https://api.stripe.com")]
+    pub api_base: String,
+}
