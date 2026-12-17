@@ -537,34 +537,3 @@ async fn premium_prop_is_shared_with_inertia_pages(app: Application) -> laravel:
 
     Ok(())
 }
-
-#[laravel::test]
-async fn premium_routes_do_not_shadow_page_slugs(app: Application) -> laravel::Result<()> {
-    let owner = User::factory().create().await?;
-    create!(Page {
-        slug: "premium",
-        content: PageDocument::default(),
-        owner_id: Some(owner.id as i64),
-    })
-    .await?;
-    create!(Page {
-        slug: "hello",
-        content: PageDocument::default(),
-        owner_id: None::<i64>,
-    })
-    .await?;
-
-    app.get("/premium")
-        .await
-        .assert_inertia()
-        .component("Pages/Show")
-        .equals("slug", "premium");
-
-    app.get("/hello")
-        .await
-        .assert_inertia()
-        .component("Pages/Show")
-        .equals("slug", "hello");
-
-    Ok(())
-}

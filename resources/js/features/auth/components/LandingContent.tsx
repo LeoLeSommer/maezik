@@ -32,6 +32,13 @@ export default function LandingContent({
       >
         {t(dashboardHref ? "landing.dashboard" : "landing.signIn")}
       </Link>
+
+      <Link
+        className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        href="/premium"
+      >
+        {t("landing.premium")}
+      </Link>
     </main>
   );
 }

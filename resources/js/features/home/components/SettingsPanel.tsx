@@ -1,15 +1,17 @@
 "use client";
 
-import { router } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
 import {
   ArrowLeft,
   Check,
+  ChevronRight,
   LogOut,
   Monitor,
   Moon,
   Palette,
   Pencil,
   Smartphone,
+  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -25,6 +27,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useAuth from "@/shared/hooks/useAuth";
+import usePremium from "@/shared/hooks/usePremium";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
 import { hexToHue } from "@/themes/themeColor";
@@ -50,6 +53,7 @@ export default function SettingsPanel({
 }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const premium = usePremium();
   const {
     theme,
     themeId,
@@ -339,6 +343,27 @@ export default function SettingsPanel({
               <p className="truncate text-sm text-muted-foreground">
                 {user.email}
               </p>
+
+              <Link
+                className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                href="/premium"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles aria-hidden="true" />
+                  {t("settings.premium")}
+                </span>
+                {premium ? (
+                  <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <Check aria-hidden="true" className="size-3.5" />
+                    {t("settings.premiumActive")}
+                  </span>
+                ) : (
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="text-muted-foreground"
+                  />
+                )}
+              </Link>
 
               <Button
                 className="w-full"
