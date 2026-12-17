@@ -2,11 +2,19 @@ import "@fontsource/montecarlo";
 import "../css/app.css";
 import { createInertiaApp, router } from "@inertiajs/react";
 
+import AppBackground from "@/shared/components/AppBackground";
+
 void createInertiaApp({
   serverHead: true,
   progress: {
     color: "#F53003",
   },
+  withApp: (app) => (
+    <>
+      <AppBackground />
+      {app}
+    </>
+  ),
 });
 
 if (import.meta.env.DEV && typeof document !== "undefined") {

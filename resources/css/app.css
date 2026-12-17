@@ -24,6 +24,7 @@
 @import "./auth.css";
 @import "./onboarding.css";
 @import "./premium.css";
+@import "./app-background.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -76,7 +76,7 @@ describe("PremiumContent", () => {
     expect(markup).toContain('href="/login"');
     expect(text).toContain("Connecte-toi pour continuer");
 
-    expect(text).toContain("Thèmes pop-punk, hippie, stripes et cracks");
+    expect(text).toContain("Tous les thèmes premium");
     expect(text).toContain("Fonds d'écran");
     expect(text).toContain("Vidéo uploadée");
     expect(text).toContain("Galerie jusqu'à 24 photos");

@@ -11,7 +11,7 @@ import {
   Palette,
   Pencil,
   Smartphone,
-  Sparkles,
+  Star,
   Sun,
   X,
 } from "lucide-react";
@@ -349,7 +349,7 @@ export default function SettingsPanel({
                 href="/premium"
               >
                 <span className="flex items-center gap-2">
-                  <Sparkles aria-hidden="true" />
+                  <Star aria-hidden="true" />
                   {t("settings.premium")}
                 </span>
                 {premium ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@inertiajs/react";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -114,21 +114,11 @@ export default function PremiumContent({
       : "premium.status.active";
 
   return (
-    <main className="relative isolate min-h-dvh overflow-hidden bg-background text-foreground">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-      >
-        <div className="absolute -top-40 left-1/2 h-[28rem] w-[46rem] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl premium-glow" />
-        <div className="absolute top-1/3 -left-32 size-80 rounded-full bg-primary/10 blur-3xl premium-drift" />
-        <div className="absolute -right-32 bottom-0 size-96 rounded-full bg-primary/10 blur-3xl premium-drift-reverse" />
-        <div className="premium-grid absolute inset-0 opacity-60" />
-      </div>
-
+    <main className="relative min-h-dvh text-foreground">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-12 sm:py-16">
         <header className="premium-reveal flex flex-col items-center gap-3 text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-            <Sparkles aria-hidden="true" className="size-3.5" />
+            <Star aria-hidden="true" className="size-3.5" />
             {t("premium.badge")}
           </span>
           <h1 className="bg-gradient-to-br from-foreground via-foreground to-muted-foreground bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
@@ -152,7 +142,7 @@ export default function PremiumContent({
           >
             <CardHeader className="gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-primary uppercase">
-                <Sparkles aria-hidden="true" className="size-3.5" />
+                <Star aria-hidden="true" className="size-3.5" />
                 {t("premium.status.title")}
               </span>
               <CardTitle className="text-2xl font-semibold text-foreground">
@@ -232,7 +222,7 @@ export default function PremiumContent({
                   </CardHeader>
                   <CardContent className="flex flex-1 flex-col gap-4">
                     <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <Sparkles
+                      <Star
                         aria-hidden="true"
                         className="mt-0.5 size-4 shrink-0 text-primary"
                       />
@@ -281,7 +271,7 @@ export default function PremiumContent({
               className="premium-reveal flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-4 py-4 text-sm text-foreground shadow-sm"
               style={{ animationDelay: "300ms" }}
             >
-              <Sparkles
+              <Star
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0 text-primary"
               />
