@@ -8,8 +8,8 @@ fn app_with_brevo() -> Application {
         .with_envs([
             ("MAIL_MAILER", "brevo"),
             ("BREVO_API_KEY", "xkeysib-test"),
-            ("MAIL_FROM_ADDRESS", "hello@maezik.fr"),
-            ("MAIL_FROM_NAME", "Maezik"),
+            ("MAIL_FROM_ADDRESS", "hello@tilink.fr"),
+            ("MAIL_FROM_NAME", "Tilink"),
         ])
         .create()
 }
@@ -22,13 +22,13 @@ fn app_without_brevo_key() -> Application {
 
 #[laravel::test]
 async fn the_sign_in_mail_leads_with_the_code_and_keeps_the_link(_app: Application) -> laravel::Result<()> {
-    let url = "https://maezik.test/auth/magic-link/token";
+    let url = "https://tilink.test/auth/magic-link/token";
     let email = mail::render(app::mail::MagicLink {
         code: "012345".into(),
         url: url.into(),
     })?;
 
-    assert_eq!(email.subject(), "Your Maezik sign-in code: 012345");
+    assert_eq!(email.subject(), "Your Tilink sign-in code: 012345");
 
     let html = email.html().expect("the mail has an HTML body");
     assert!(html.contains("012345"));
@@ -53,7 +53,7 @@ async fn brevo_sends_the_email_through_its_api(_app: Application) -> laravel::Re
     let sent = mail::to("taylor@example.com")
         .send(
             Message::new()
-                .subject("Your Maezik sign-in link")
+                .subject("Your Tilink sign-in link")
                 .html("<p>Sign in</p>")
                 .text("Sign in"),
         )
@@ -65,10 +65,10 @@ async fn brevo_sends_the_email_through_its_api(_app: Application) -> laravel::Re
         request.method() == Method::POST
             && request.url() == "https://api.brevo.com/v3/smtp/email"
             && request.has_header("api-key", "xkeysib-test")
-            && request.data()["sender"]["email"] == "hello@maezik.fr"
-            && request.data()["sender"]["name"] == "Maezik"
+            && request.data()["sender"]["email"] == "hello@tilink.fr"
+            && request.data()["sender"]["name"] == "Tilink"
             && request.data()["to"][0]["email"] == "taylor@example.com"
-            && request.data()["subject"] == "Your Maezik sign-in link"
+            && request.data()["subject"] == "Your Tilink sign-in link"
             && request.data()["htmlContent"] == "<p>Sign in</p>"
             && request.data()["textContent"] == "Sign in"
     });

@@ -1,4 +1,4 @@
-export const BASE_MODE_STORAGE_KEY = "maezik:base-mode";
+export const BASE_MODE_STORAGE_KEY = "tilink:base-mode";
 
 export type BaseModePreference = "auto" | "light" | "dark";
 export type BaseMode = "light" | "dark";

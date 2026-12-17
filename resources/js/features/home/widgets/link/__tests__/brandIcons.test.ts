@@ -6,7 +6,7 @@ describe("getLinkBrand", () => {
   });
 
   it("matches a host with www", () => {
-    expect(getLinkBrand("https://www.instagram.com/maezik")).toBe("instagram");
+    expect(getLinkBrand("https://www.instagram.com/tilink")).toBe("instagram");
   });
 
   it("matches a subdomain", () => {
@@ -18,20 +18,20 @@ describe("getLinkBrand", () => {
   it("matches short link domains", () => {
     expect(getLinkBrand("https://youtu.be/abc")).toBe("youtube");
     expect(getLinkBrand("https://wa.me/33600000000")).toBe("whatsapp");
-    expect(getLinkBrand("https://t.me/maezik")).toBe("telegram");
+    expect(getLinkBrand("https://t.me/tilink")).toBe("telegram");
     expect(getLinkBrand("https://discord.gg/invite")).toBe("discord");
   });
 
   it("matches a url without a scheme", () => {
-    expect(getLinkBrand("x.com/maezik")).toBe("x");
+    expect(getLinkBrand("x.com/tilink")).toBe("x");
   });
 
   it("maps twitter.com to the x network", () => {
-    expect(getLinkBrand("https://twitter.com/maezik")).toBe("x");
+    expect(getLinkBrand("https://twitter.com/tilink")).toBe("x");
   });
 
   it("matches networks with a dotted id", () => {
-    expect(getLinkBrand("https://bsky.app/profile/maezik")).toBe("bsky.app");
+    expect(getLinkBrand("https://bsky.app/profile/tilink")).toBe("bsky.app");
   });
 
   it("returns null for hosts without a default icon", () => {
@@ -40,7 +40,7 @@ describe("getLinkBrand", () => {
   });
 
   it("returns null when there is no host", () => {
-    expect(getLinkBrand("mailto:hello@maezik.dev")).toBeNull();
+    expect(getLinkBrand("mailto:hello@tilink.dev")).toBeNull();
     expect(getLinkBrand("   ")).toBeNull();
   });
 });

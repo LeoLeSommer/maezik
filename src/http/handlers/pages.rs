@@ -59,7 +59,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             .is_some_and(|owner_id| viewer.as_ref().is_some_and(|user| user.id as i64 == owner_id));
     let locale = locale::from_request(&request);
     let title = if page.content.profile.name.trim().is_empty() {
-        "Maezik".to_owned()
+        "Tilink".to_owned()
     } else {
         page.content.profile.name.trim().to_owned()
     };
@@ -71,7 +71,7 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
     let unedited = page.edited_at.is_none();
 
     let mut head = if page.content.profile.name.trim().is_empty() {
-        Head::new().exact_title("Maezik")
+        Head::new().exact_title("Tilink")
     } else {
         Head::new().title(&title)
     };

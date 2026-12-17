@@ -27,4 +27,4 @@ if [ "${INERTIA_SSR:-false}" = "true" ]; then
   fi
 fi
 
-exec ./maezik "$@"
+exec ./tilink "$@"

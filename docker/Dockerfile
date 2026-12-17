@@ -19,7 +19,7 @@ COPY database ./database
 COPY resources/js/themes/registry.json ./resources/js/themes/registry.json
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/app/target,sharing=locked \
-    cargo build --release --locked && cp target/release/maezik /usr/local/bin/maezik
+    cargo build --release --locked && cp target/release/tilink /usr/local/bin/tilink
 
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
@@ -28,7 +28,7 @@ ENV SERVER_HOST=0.0.0.0 \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=rust /usr/local/bin/maezik ./maezik
+COPY --from=rust /usr/local/bin/tilink ./tilink
 # The SSR bundle imports React and Inertia at runtime instead of bundling them.
 COPY --from=assets /app/node_modules ./node_modules
 COPY --from=assets /app/public ./public

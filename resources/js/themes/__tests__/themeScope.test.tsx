@@ -67,7 +67,7 @@ describe("page theme boundaries", () => {
       [
         "Slug",
         renderToStaticMarkup(
-          <Slug baseUrl="https://maezik.test" locale="en" />,
+          <Slug baseUrl="https://tilink.test" locale="en" />,
         ),
       ],
       [

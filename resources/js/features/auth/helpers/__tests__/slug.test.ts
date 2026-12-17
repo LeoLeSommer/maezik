@@ -23,14 +23,14 @@ describe("slugPreviewUrl", () => {
   });
 
   it("trims the slug and strips leading slashes", () => {
-    expect(slugPreviewUrl("https://maezik.app/", "  /lea  ")).toBe(
-      "https://maezik.app/lea",
+    expect(slugPreviewUrl("https://tilink.app/", "  /lea  ")).toBe(
+      "https://tilink.app/lea",
     );
   });
 
   it("keeps the address usable while the slug field is empty", () => {
-    expect(slugPreviewUrl("https://maezik.app", "")).toBe(
-      "https://maezik.app/",
+    expect(slugPreviewUrl("https://tilink.app", "")).toBe(
+      "https://tilink.app/",
     );
   });
 });

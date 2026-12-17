@@ -51,7 +51,7 @@ async fn non_canvas_pages_do_not_render_theme_attributes_on_html(app: Applicatio
     // The app shell applies the stored base mode before paint.
     app.get("/")
         .await
-        .assert_see_html("maezik:base-mode")
+        .assert_see_html("tilink:base-mode")
         .assert_see_html("prefers-color-scheme: dark");
 
     Ok(())

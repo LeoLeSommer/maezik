@@ -47,11 +47,11 @@ pub fn configure() -> ApplicationBuilder {
         .with_head(|head, _| {
             head.defaults(
                 Head::new()
-                    .title_template("%s · Maezik")
+                    .title_template("%s · Tilink")
                     .description("A personalized grid of widgets.")
                     .canonical()
                     .og_type(OgType::Website)
-                    .og_site_name("Maezik")
+                    .og_site_name("Tilink")
                     .twitter_card(TwitterCard::SummaryLargeImage),
             );
         })
