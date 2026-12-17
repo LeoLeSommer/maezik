@@ -217,7 +217,9 @@
     "tintRose": "Rose",
     "wallpaperLabel": "Wallpaper",
     "wallpaperChoose": "Choose an image",
-    "wallpaperRemove": "Remove"
+    "wallpaperRemove": "Remove",
+    "premiumBadge": "Premium",
+    "premiumLocked": "Available with Premium"
   },
   "settings": {
     "title": "Settings",

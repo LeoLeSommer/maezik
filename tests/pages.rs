@@ -1,7 +1,26 @@
-use app::models::{Page, User};
+use app::models::{Page, Subscription, User};
 use app::pages::document::{PageDocument, Widget};
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+
+async fn grant_premium(user: &User) -> laravel::Result<()> {
+    let end = Timestamp::from_second(laravel::now().timestamp().as_second() + 86_400).expect("a valid timestamp");
+
+    create!(Subscription {
+        user_id: user.id as i64,
+        stripe_customer_id: None::<String>,
+        stripe_subscription_id: None::<String>,
+        status: "active",
+        interval: "monthly",
+        price_id: None::<String>,
+        current_period_end: Some(end),
+        cancel_at_period_end: false,
+    })
+    .await?;
+
+    Ok(())
+}
 
 async fn seed_page(slug: &str, owner_id: Option<i64>) -> laravel::Result<Page> {
     create!(Page {
@@ -452,6 +471,146 @@ async fn deezer_widgets_round_trip_and_validate(app: Application) -> laravel::Re
         .json(json!({ "revision": updated.revision, "content": content }))
         .await
         .assert_unprocessable();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn free_owners_cannot_save_premium_themes(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.theme.theme_id = "pop-punk".to_owned();
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({
+            "error": "invalid_document",
+            "errors": ["theme.themeId: premium required"],
+        }));
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content.theme.theme_id, "basic");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn free_owners_cannot_save_wallpapers(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.theme.wallpaper = Some("media:bg.jpg".to_owned());
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({
+            "error": "invalid_document",
+            "errors": ["theme.wallpaper: premium required"],
+        }));
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content.theme.wallpaper, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn premium_owners_can_save_premium_themes_and_wallpapers(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    grant_premium(&owner).await?;
+    let page = seed_page("hello", Some(owner.id as i64)).await?;
+    let mut content = page.content.clone();
+    content.theme.theme_id = "pop-punk".to_owned();
+    content.theme.mode = "dark".to_owned();
+    content.theme.wallpaper = Some("media:bg.jpg".to_owned());
+
+    app.patch("/hello")
+        .acting_as(&owner)
+        .json(json!({ "revision": page.revision, "content": content }))
+        .await
+        .assert_ok();
+
+    let updated = Page::find_or_fail(page.id).await?;
+    assert_eq!(updated.content.theme.theme_id, "pop-punk");
+    assert_eq!(updated.content.theme.wallpaper.as_deref(), Some("media:bg.jpg"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn premium_theme_and_wallpaper_fall_back_for_non_premium_owners(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let viewer = User::factory().create().await?;
+    grant_premium(&viewer).await?;
+    let stored: PageDocument = {
+        let mut content = PageDocument::default();
+        content.theme.theme_id = "pop-punk".to_owned();
+        content.theme.mode = "dark".to_owned();
+        content.theme.tint = Some("rose".to_owned());
+        content.theme.wallpaper = Some("media:bg.jpg".to_owned());
+        content
+    };
+    let page = create!(Page {
+        slug: "hello",
+        content: stored.clone(),
+        owner_id: Some(owner.id as i64),
+    })
+    .await?;
+
+    for visitor in [None, Some(&viewer)] {
+        let mut request = app.get("/hello");
+
+        if let Some(user) = visitor {
+            request = request.acting_as(user);
+        }
+
+        request
+            .await
+            .assert_inertia()
+            .component("Pages/Show")
+            .equals("content.theme.themeId", json!("basic"))
+            .equals("content.theme.mode", json!("dark"))
+            .equals("content.theme.tint", json!("rose"))
+            .missing("content.theme.wallpaper");
+    }
+
+    let unchanged = Page::find_or_fail(page.id).await?;
+    assert_eq!(unchanged.content, stored);
+    assert_eq!(unchanged.content.theme.theme_id, "pop-punk");
+    assert_eq!(unchanged.content.theme.wallpaper.as_deref(), Some("media:bg.jpg"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn premium_owners_read_their_premium_theme_and_wallpaper(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    grant_premium(&owner).await?;
+    let mut content = PageDocument::default();
+    content.theme.theme_id = "pop-punk".to_owned();
+    content.theme.mode = "dark".to_owned();
+    content.theme.wallpaper = Some("media:bg.jpg".to_owned());
+
+    create!(Page {
+        slug: "hello",
+        content,
+        owner_id: Some(owner.id as i64),
+    })
+    .await?;
+
+    app.get("/hello")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("content.theme.themeId", json!("pop-punk"))
+        .equals("content.theme.wallpaper", json!("media:bg.jpg"));
 
     Ok(())
 }

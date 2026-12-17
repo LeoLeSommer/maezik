@@ -1,6 +1,7 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Link } from "@inertiajs/react";
+import { Check, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -17,6 +18,7 @@ export type ThemePickerCardProps = {
   hue?: number;
   mode: ThemeMode;
   selected: boolean;
+  locked?: boolean;
   onPress: () => void;
 };
 
@@ -26,25 +28,23 @@ export default function ThemePickerCard({
   hue,
   mode,
   selected,
+  locked = false,
   onPress,
 }: ThemePickerCardProps) {
   const { t } = useTranslation();
   const colors = resolveThemeColors(theme.id, tintId, mode, hue);
   const ui = useThemeUi(theme.id);
   const Preview = ui?.Preview;
+  const className = `theme-option flex w-full flex-col gap-2 rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
+    locked
+      ? "border-border bg-background hover:bg-muted"
+      : selected
+        ? "border-ring bg-surface"
+        : "border-border bg-background hover:bg-muted"
+  }`;
 
-  return (
-    <button
-      aria-label={t(theme.labelKey)}
-      aria-pressed={selected}
-      className={`theme-option flex w-full flex-col gap-2 rounded-2xl border p-2 text-left transition active:scale-[0.98] ${
-        selected
-          ? "border-ring bg-surface"
-          : "border-border bg-background hover:bg-muted"
-      }`}
-      onClick={onPress}
-      type="button"
-    >
+  const content = (
+    <>
       <span className="relative flex h-28 overflow-hidden rounded-xl px-3">
         {Preview ? (
           <Preview
@@ -76,16 +76,47 @@ export default function ThemePickerCard({
           </span>
         </span>
 
-        <span
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-            selected
-              ? "bg-primary text-primary-foreground"
-              : "border border-border"
-          }`}
-        >
-          {selected ? <Check className="size-3" /> : null}
-        </span>
+        {locked ? (
+          <span className="flex shrink-0 items-center gap-1 rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <Lock aria-hidden className="size-3" />
+            {t("theme.premiumBadge")}
+          </span>
+        ) : (
+          <span
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+              selected
+                ? "bg-primary text-primary-foreground"
+                : "border border-border"
+            }`}
+          >
+            {selected ? <Check className="size-3" /> : null}
+          </span>
+        )}
       </span>
+    </>
+  );
+
+  if (locked) {
+    return (
+      <Link
+        aria-label={t(theme.labelKey)}
+        className={className}
+        href="/premium"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      aria-label={t(theme.labelKey)}
+      aria-pressed={selected}
+      className={className}
+      onClick={onPress}
+      type="button"
+    >
+      {content}
     </button>
   );
 }

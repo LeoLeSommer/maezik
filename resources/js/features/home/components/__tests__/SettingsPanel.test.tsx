@@ -198,4 +198,27 @@ describe("SettingsPanel", () => {
     expect(markup).toContain(">Dominant color<");
     expect(markup).not.toContain("— Basic");
   });
+
+  it("shows the wallpaper row locked for free owners", () => {
+    const markup = render();
+
+    expect(markup).toContain(">Wallpaper<");
+    expect(markup).toContain("Available with Premium");
+    expect(markup).toContain("lucide-lock");
+    expect(markup).toContain('href="/premium"');
+    expect(markup).not.toContain("Choose an image");
+    expect(markup).not.toContain('type="file"');
+
+    const french = render("fr");
+    expect(french).toContain(">Fond d&#x27;écran<");
+    expect(french).toContain("Disponible avec Premium");
+  });
+
+  it("keeps the wallpaper picker unlocked for premium owners", () => {
+    const markup = render("en", pageDocument.theme, true);
+
+    expect(markup).toContain("Choose an image");
+    expect(markup).not.toContain("Available with Premium");
+    expect(markup).not.toContain("lucide-lock");
+  });
 });

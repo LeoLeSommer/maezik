@@ -321,6 +321,9 @@ export default function SettingsPanel({
                         <ThemePickerCard
                           hue={preview.hue}
                           key={entry.id}
+                          locked={
+                            !premium && entry.premium && entry.id !== themeId
+                          }
                           mode={preferredMode}
                           onPress={() => {
                             setThemeId(entry.id);
