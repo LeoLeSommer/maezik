@@ -1,3 +1,4 @@
+import type { AnchorHTMLAttributes } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +7,12 @@ const pageState: {
 } = { user: null };
 
 vi.mock("@inertiajs/react", () => ({
+  Link: ({
+    href,
+    ...props
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props} />
+  ),
   usePage: () => ({ props: { auth: { user: pageState.user } } }),
   router: { post: vi.fn(), visit: vi.fn(), reload: vi.fn() },
 }));

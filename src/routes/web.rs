@@ -1,7 +1,7 @@
 use laravel::http::middleware::{LimitUploads, PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{billing, magic_links, media, onboarding, pages, sessions, social};
+use crate::http::handlers::{billing, magic_links, media, onboarding, pages, premium, sessions, social};
 
 pub fn routes(route: &mut Router) {
     route.get("/", pages::home);
@@ -20,6 +20,7 @@ pub fn routes(route: &mut Router) {
         route.get("/onboarding/slug", onboarding::create);
         route.post("/onboarding/slug", onboarding::store);
     });
+    route.get("/premium", premium::show);
     route.post("/premium/checkout", billing::checkout);
     route.post("/premium/portal", billing::portal);
     route

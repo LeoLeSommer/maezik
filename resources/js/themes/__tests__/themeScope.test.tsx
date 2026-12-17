@@ -20,6 +20,7 @@ import ErrorPage from "@/pages/Error";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Show from "@/pages/Pages/Show";
+import Premium from "@/pages/Premium";
 import Slug from "@/pages/Slug";
 import type { PageDocument } from "@/shared/page/types";
 
@@ -64,6 +65,7 @@ describe("page theme boundaries", () => {
         renderToStaticMarkup(<Landing dashboardHref={null} locale="en" />),
       ],
       ["Login", renderToStaticMarkup(<Login locale="en" />)],
+      ["Premium", renderToStaticMarkup(<Premium locale="en" />)],
       [
         "Slug",
         renderToStaticMarkup(

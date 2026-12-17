@@ -8,6 +8,7 @@ pub const RESERVED_SLUGS: &[&str] = &[
     "favicon.ico",
     "login",
     "media",
+    "premium",
     "register",
     "robots.txt",
     "sitemap.xml",
@@ -59,6 +60,7 @@ mod tests {
     #[test]
     fn rejects_reserved_slugs() {
         assert_eq!(normalize("api"), None);
+        assert_eq!(normalize("premium"), None);
         assert_eq!(normalize("storage"), None);
     }
 

@@ -1,13 +1,23 @@
+import type { AnchorHTMLAttributes } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+const pageState = vi.hoisted(() => ({ premium: false }));
+
 vi.mock("@inertiajs/react", () => ({
+  Link: ({
+    href,
+    ...props
+  }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props} />
+  ),
   usePage: () => ({
     props: {
       auth: {
         user: { id: 1, email: "owner@example.com", name: "Owner" },
       },
       mediaBaseUrl: "",
+      premium: pageState.premium,
     },
   }),
   router: { post: vi.fn(), visit: vi.fn(), reload: vi.fn() },
@@ -31,7 +41,9 @@ const pageDocument: PageDocument = {
 function render(
   locale: "en" | "fr" = "en",
   theme: PageDocument["theme"] = pageDocument.theme,
+  premium = false,
 ): string {
+  pageState.premium = premium;
   return renderToStaticMarkup(
     <PageDocumentProvider
       initialContent={{ ...pageDocument, theme }}
@@ -100,6 +112,26 @@ describe("SettingsPanel", () => {
     expect(scroll).not.toContain("owner@example.com");
     expect(scroll).not.toContain("Sign out");
     expect(scroll.indexOf('aria-label="Basic"')).toBeGreaterThan(-1);
+  });
+
+  it("links the account footer to the premium page and flags active subscriptions", () => {
+    const free = render();
+    const freeFooter = free.slice(
+      free.indexOf("<footer"),
+      free.indexOf("</footer>"),
+    );
+    expect(freeFooter).toContain('href="/premium"');
+    expect(freeFooter).toContain("Premium");
+    expect(freeFooter).not.toContain("Active");
+
+    const premium = render("en", pageDocument.theme, true);
+    const premiumFooter = premium.slice(
+      premium.indexOf("<footer"),
+      premium.indexOf("</footer>"),
+    );
+    expect(premiumFooter).toContain('href="/premium"');
+    expect(premiumFooter).toContain("Premium");
+    expect(premiumFooter).toContain("Active");
   });
 
   it("renders the continuous hue slider for tintable themes", () => {

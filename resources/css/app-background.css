@@ -1,0 +1,59 @@
+/* App-wide ambient background: soft animated glows and a dotted grid. */
+
+.app-background-grid {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--border) 1px,
+    transparent 0
+  );
+  background-size: 26px 26px;
+  mask-image: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    black,
+    transparent 75%
+  );
+}
+
+@keyframes app-background-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(1);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+
+@keyframes app-background-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(0, 24px, 0) scale(1.06);
+  }
+}
+
+.app-background-glow {
+  animation: app-background-glow 7s ease-in-out infinite;
+}
+
+.app-background-drift {
+  animation: app-background-drift 11s ease-in-out infinite;
+}
+
+.app-background-drift-reverse {
+  animation: app-background-drift 13s ease-in-out infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-background-glow,
+  .app-background-drift,
+  .app-background-drift-reverse {
+    animation: none;
+  }
+}

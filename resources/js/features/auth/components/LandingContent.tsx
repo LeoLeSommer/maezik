@@ -13,7 +13,7 @@ export default function LandingContent({
   const { t } = useTranslation();
 
   return (
-    <main className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-4 py-10 text-center text-foreground">
+    <main className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10 text-center text-foreground">
       <div className="flex flex-col gap-3">
         <h1 className="text-4xl font-semibold tracking-tight">
           {t("landing.title")}
@@ -31,6 +31,13 @@ export default function LandingContent({
         href={dashboardHref ?? "/login"}
       >
         {t(dashboardHref ? "landing.dashboard" : "landing.signIn")}
+      </Link>
+
+      <Link
+        className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        href="/premium"
+      >
+        {t("landing.premium")}
       </Link>
     </main>
   );

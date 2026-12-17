@@ -231,14 +231,17 @@
     "changeTheme": "Changer de thème",
     "themeGalleryTitle": "Choisir un thème",
     "backToSettings": "Retour aux paramètres",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "premium": "Premium",
+    "premiumActive": "Actif"
   },
   "landing": {
     "title": "Tilink",
     "tagline": "Votre espace personnel, en une page.",
     "description": "Rassemblez vos liens, vos images et vos musiques sur une grille personnalisée.",
     "signIn": "Se connecter / S'inscrire",
-    "dashboard": "Mon dashboard"
+    "dashboard": "Mon dashboard",
+    "premium": "Premium"
   },
   "login": {
     "title": "Connectez-vous",
@@ -264,6 +267,46 @@
     "errors": {
       "unavailable": "Cette adresse n'est pas disponible.",
       "taken": "Cette adresse est déjà prise."
+    }
+  },
+  "premium": {
+    "title": "Premium",
+    "badge": "Tilink Premium",
+    "pitch": "Débloque des thèmes exclusifs, des fonds d'écran, la vidéo, une galerie plus grande et les statistiques de ton profil.",
+    "offers": {
+      "monthly": "Mensuel",
+      "annual": "Annuel",
+      "recommended": "Meilleure offre"
+    },
+    "price": {
+      "monthly": "6 €/mois",
+      "annual": "54 €/an",
+      "annualFullPrice": "72 €/an",
+      "annualEquivalent": "soit 4,50 €/mois",
+      "annualSaving": "−25 %",
+      "annualSaveNote": "Tu économises 18 €/an"
+    },
+    "trialNote": "14 jours d'essai gratuit, carte bancaire requise",
+    "tryOffer": "Essayer 14 jours — {{price}}",
+    "founderNote": "50 artistes fondateurs : 3 €/mois à vie — saisissez le code FONDATEUR au paiement.",
+    "loginPrompt": "Connecte-toi pour continuer",
+    "loginLink": "Se connecter",
+    "unavailable": "Paiement indisponible pour le moment. Réessaie plus tard.",
+    "benefits": {
+      "title": "Ce que tu débloques",
+      "themes": "Tous les thèmes premium",
+      "wallpapers": "Fonds d'écran",
+      "video": "Vidéo uploadée",
+      "gallery": "Galerie jusqu'à 24 photos",
+      "stats": "Statistiques (vues, clics, provenance, pays)",
+      "badge": "Badge « Fait avec Tilink » retiré"
+    },
+    "status": {
+      "title": "Ton abonnement",
+      "active": "Premium actif",
+      "trialUntil": "Essai gratuit jusqu'au {{date}}",
+      "endsOn": "Se termine le {{date}}",
+      "manage": "Gérer mon abonnement"
     }
   },
   "page": {
