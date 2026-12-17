@@ -329,6 +329,7 @@
     "reload": "Reload"
   },
   "footer": {
-    "madeWith": "Made with Tilink"
+    "madeWith": "Made with Tilink",
+    "createYours": "Create yours"
   }
 }

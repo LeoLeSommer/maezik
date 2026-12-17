@@ -42,25 +42,30 @@ function renderShow(branded: boolean, locale: "en" | "fr" = "en"): string {
 }
 
 describe("Made with Tilink badge", () => {
-  it("renders a fixed neutral home link with the English label when branded", () => {
+  it("renders two neutral footer links with the English labels when branded", () => {
     const markup = renderShow(true);
 
     expect(markup).toContain('href="/"');
+    expect(markup).toContain('href="/login"');
     expect(markup).toContain("chrome-neutral");
     expect(markup).toContain("Made with Tilink");
+    expect(markup).toContain("Create yours");
     expect(markup).not.toContain("Fait avec Tilink");
   });
 
-  it("localizes the label in French", () => {
+  it("localizes the labels in French", () => {
     const markup = renderShow(true, "fr");
 
     expect(markup).toContain("Fait avec Tilink");
+    expect(markup).toContain("Créer la mienne");
   });
 
   it("renders nothing when not branded", () => {
     const markup = renderShow(false);
 
     expect(markup).not.toContain('href="/"');
+    expect(markup).not.toContain('href="/login"');
     expect(markup).not.toContain("Made with Tilink");
+    expect(markup).not.toContain("Create yours");
   });
 });
