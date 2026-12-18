@@ -35,6 +35,7 @@ function renderShow(branded: boolean, locale: "en" | "fr" = "en"): string {
       locale={locale}
       onboarding={false}
       ownerId={null}
+      pageUrl="https://tilink.test/hello"
       revision={1}
       slug="hello"
     />,
