@@ -1,3 +1,4 @@
+pub mod analytics;
 mod app;
 pub mod config;
 mod console;

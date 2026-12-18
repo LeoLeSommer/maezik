@@ -3,6 +3,7 @@ pub mod embeds;
 pub mod magic_links;
 pub mod media;
 pub mod onboarding;
+pub mod outbound;
 pub mod pages;
 pub mod premium;
 pub mod sessions;

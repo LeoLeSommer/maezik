@@ -5,6 +5,7 @@ import type { CardSize } from "@/features/home/helpers/gridLayout";
 import type { HomeWidget } from "@/features/home/widgets/types";
 
 export type WidgetBodyProps<T extends HomeWidget> = {
+  cardId: string;
   widget: T;
   size: CardSize;
   editing: boolean;

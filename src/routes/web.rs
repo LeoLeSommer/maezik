@@ -1,7 +1,7 @@
 use laravel::http::middleware::{LimitUploads, PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{billing, magic_links, media, onboarding, pages, premium, sessions, social};
+use crate::http::handlers::{billing, magic_links, media, onboarding, outbound, pages, premium, sessions, social};
 
 pub fn routes(route: &mut Router) {
     route.get("/", pages::home);
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
     route
         .post("/stripe/webhook", billing::webhook)
         .without_middleware::<PreventRequestForgery>();
+    route.get("/out/{slug}/{card}", outbound::show);
     route.get("/{slug}", pages::show);
     route.patch("/{slug}", pages::update);
     route

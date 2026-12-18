@@ -5,6 +5,7 @@ import { getWidgetDefinition } from "@/features/home/widgets/definitions";
 import type { HomeWidget } from "@/features/home/widgets/types";
 
 export type WidgetRendererProps = {
+  cardId: string;
   widget: HomeWidget;
   size: CardSize;
   editing: boolean;
@@ -21,6 +22,7 @@ export type WidgetRendererProps = {
 };
 
 export default function WidgetRenderer({
+  cardId,
   widget,
   size,
   editing,
@@ -41,6 +43,7 @@ export default function WidgetRenderer({
   return (
     <Body
       accessibilityLabel={accessibilityLabel}
+      cardId={cardId}
       contentHeight={contentHeight}
       contentWidth={contentWidth}
       editing={editing}

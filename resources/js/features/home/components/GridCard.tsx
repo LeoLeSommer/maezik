@@ -90,6 +90,7 @@ export default function GridCard({
         accessibilityLabel={t("home.widgets.text.cardLabel", {
           number: cardNumber,
         })}
+        cardId={card.id}
         contentHeight={contentHeight}
         contentWidth={contentWidth}
         editing={editing}

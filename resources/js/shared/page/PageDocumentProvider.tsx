@@ -17,6 +17,7 @@ import type { PageDocument } from "./types";
 export type { SaveState } from "./savePolicy";
 
 export type PageDocumentContextValue = {
+  slug: string;
   document: PageDocument;
   revision: number;
   saveState: SaveState;
@@ -204,6 +205,7 @@ export default function PageDocumentProvider({
 
   const value = useMemo(
     () => ({
+      slug,
       document: pageDocument,
       revision,
       saveState,
@@ -211,7 +213,15 @@ export default function PageDocumentProvider({
       completeOnboarding,
       retry,
     }),
-    [pageDocument, revision, saveState, update, completeOnboarding, retry],
+    [
+      slug,
+      pageDocument,
+      revision,
+      saveState,
+      update,
+      completeOnboarding,
+      retry,
+    ],
   );
 
   return (
