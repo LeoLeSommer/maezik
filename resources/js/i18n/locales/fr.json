@@ -217,6 +217,8 @@
     "poolTagline": "Caustiques lumineuses et bulles dans l'eau",
     "cloud": "Nuage",
     "cloudTagline": "Or du soir sur nuages de coton",
+    "beach": "Plage",
+    "beachTagline": "Vagues qui viennent mourir sur le sable",
     "tintLabel": "Couleur dominante",
     "tintHueLabel": "Teinte personnalisée",
     "tintHueValue": "{{value}}°",

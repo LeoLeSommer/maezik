@@ -1,0 +1,291 @@
+/* Theme: beach
+ * Mode: free · Palette: fixed · Ambience: sand and waves scene
+ * Sections: 1 tokens · 2 backdrop · 3 accent palette · 4 surfaces · 5 card decoration · 6 motion */
+
+/* 1. Tokens */
+[data-theme="beach"] {
+  --background: #fbf2e7;
+  --foreground: #362a24;
+  --card: #fffbf5;
+  --card-foreground: #362a24;
+  --popover: #fffbf5;
+  --popover-foreground: #362a24;
+  --primary: #0f7c80;
+  --primary-foreground: #f7f6f2;
+  --secondary: #e3e6dd;
+  --secondary-foreground: #2a4340;
+  --muted: #f3e3d2;
+  --muted-foreground: #745f52;
+  --accent: #e3e6dd;
+  --accent-foreground: #2a4340;
+  --destructive: #b4554b;
+  --border: #e6d3bf;
+  --input: #e6d3bf;
+  --ring: #0f7c80;
+  --surface: #dae1d9;
+  --surface-foreground: #264c4b;
+}
+
+[data-mode="dark"][data-theme="beach"] {
+  --background: #0f1e22;
+  --foreground: #f5ead9;
+  --card: #17292e;
+  --card-foreground: #f5ead9;
+  --popover: #17292e;
+  --popover-foreground: #f5ead9;
+  --primary: #5bcbc3;
+  --primary-foreground: #14191b;
+  --secondary: #183335;
+  --secondary-foreground: #cae1d3;
+  --muted: #1f353b;
+  --muted-foreground: #9db0ae;
+  --accent: #183335;
+  --accent-foreground: #cae1d3;
+  --destructive: #d98377;
+  --border: #2b454b;
+  --input: #2b454b;
+  --ring: #5bcbc3;
+  --surface: #1e4142;
+  --surface-foreground: #bfdfd1;
+}
+
+/* 2. Backdrop */
+[data-theme="beach"] {
+  --theme-backdrop:
+    linear-gradient(
+      180deg,
+      #5bcbc3 0%,
+      #b9d8cd 28%,
+      #e8dce2 37%,
+      #d0b0b2 42%,
+      #decac0 48%,
+      #decac0 100%
+    ),
+    radial-gradient(58% 22% at 52% 36%, #e8dce2eb, transparent 72%);
+}
+
+[data-mode="dark"][data-theme="beach"] {
+  --theme-backdrop:
+    linear-gradient(
+      180deg,
+      #2f8c92 0%,
+      #19434a 28%,
+      #c9ddd8 37%,
+      #0d1a1e 42%,
+      #16282c 48%,
+      #16282c 100%
+    ),
+    radial-gradient(58% 22% at 52% 36%, #c9ddd8d9, transparent 72%);
+}
+
+[data-theme="beach"] .beach-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-theme="beach"] .beach-fallback {
+  display: block;
+  background-color: #decac0;
+  background-image:
+    linear-gradient(
+      180deg,
+      #5bcbc3 0%,
+      #b9d8cd 28%,
+      #e8dce2 37%,
+      #d0b0b2 42%,
+      #decac0 48%,
+      #decac0 100%
+    ),
+    radial-gradient(58% 22% at 52% 36%, #e8dce2eb, transparent 72%);
+}
+
+[data-mode="dark"][data-theme="beach"] .beach-fallback {
+  background-color: #16282c;
+  background-image:
+    linear-gradient(
+      180deg,
+      #2f8c92 0%,
+      #19434a 28%,
+      #c9ddd8 37%,
+      #0d1a1e 42%,
+      #16282c 48%,
+      #16282c 100%
+    ),
+    radial-gradient(58% 22% at 52% 36%, #c9ddd8d9, transparent 72%);
+}
+
+/* 3. Accent palette */
+[data-theme="beach"] .theme-card,
+[data-theme="beach"] .theme-profile,
+[data-theme="beach"] .theme-slot,
+[data-theme="beach"] .theme-placeholder {
+  --card-accent: #e05a4a;
+}
+
+[data-theme="beach"] [data-accent="0"] {
+  --card-accent: #e05a4a;
+}
+
+[data-theme="beach"] [data-accent="1"] {
+  --card-accent: #1ba79f;
+}
+
+[data-theme="beach"] [data-accent="2"] {
+  --card-accent: #c79a4b;
+}
+
+[data-theme="beach"] [data-accent="3"] {
+  --card-accent: #d9738f;
+}
+
+[data-theme="beach"] [data-accent="4"] {
+  --card-accent: #4e8a5b;
+}
+
+[data-theme="beach"] [data-accent="5"] {
+  --card-accent: #2c5e8a;
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-card,
+[data-mode="dark"][data-theme="beach"] .theme-profile,
+[data-mode="dark"][data-theme="beach"] .theme-slot,
+[data-mode="dark"][data-theme="beach"] .theme-placeholder {
+  --card-accent: #f08577;
+}
+
+[data-mode="dark"][data-theme="beach"] [data-accent="0"] {
+  --card-accent: #f08577;
+}
+
+[data-mode="dark"][data-theme="beach"] [data-accent="1"] {
+  --card-accent: #5bcbc3;
+}
+
+[data-mode="dark"][data-theme="beach"] [data-accent="2"] {
+  --card-accent: #e3bf7a;
+}
+
+[data-mode="dark"][data-theme="beach"] [data-accent="3"] {
+  --card-accent: #ee9aaf;
+}
+
+[data-mode="dark"][data-theme="beach"] [data-accent="4"] {
+  --card-accent: #7eb68b;
+}
+
+[data-mode="dark"][data-theme="beach"] [data-accent="5"] {
+  --card-accent: #6fa0cc;
+}
+
+/* 4. Surfaces */
+[data-theme="beach"] .theme-card {
+  background-color: transparent;
+  border-radius: 24px;
+  box-shadow: none;
+  transform: none;
+}
+
+[data-theme="beach"] .theme-card-body,
+[data-theme="beach"] .theme-profile {
+  background-color: rgba(255, 251, 246, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 24px;
+  box-shadow:
+    0 10px 34px rgba(110, 70, 60, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+[data-theme="beach"] .theme-card-body-active {
+  box-shadow:
+    0 10px 34px rgba(110, 70, 60, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="beach"] .theme-card-body-lifted {
+  box-shadow:
+    0 22px 56px rgba(110, 70, 60, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="beach"] .theme-profile-surface {
+  background-color: transparent;
+  border-radius: 24px;
+}
+
+[data-theme="beach"] .theme-avatar {
+  border-color: rgba(255, 255, 255, 0.85);
+  background-color: var(--primary);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 32%, transparent);
+}
+
+[data-theme="beach"] .theme-icon {
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 4px 14px rgba(110, 70, 60, 0.14);
+}
+
+[data-theme="beach"] .theme-slot,
+[data-theme="beach"] .theme-placeholder {
+  background-color: rgba(255, 251, 246, 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 24px;
+}
+
+[data-theme="beach"] .theme-slot-face {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-card-body,
+[data-mode="dark"][data-theme="beach"] .theme-profile {
+  background-color: rgba(15, 30, 34, 0.62);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-card-body-active {
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-card-body-lifted {
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-avatar {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-icon {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+[data-mode="dark"][data-theme="beach"] .theme-slot,
+[data-mode="dark"][data-theme="beach"] .theme-placeholder {
+  background-color: rgba(15, 30, 34, 0.42);
+}
+
+/* 5. Motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="beach"] .theme-card-body,
+  [data-theme="beach"] .theme-profile {
+    transition: none;
+  }
+}

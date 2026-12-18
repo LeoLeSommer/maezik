@@ -1,3 +1,4 @@
+import { BEACH_DARK, BEACH_LIGHT } from "@/themes/beach/palette";
 import { CLOUD_NEUTRALS, CLOUD_PRIMARY } from "@/themes/cloud/palette";
 import { HIPPIE_NEUTRALS } from "@/themes/hippie/palette";
 import { POOL_DARK, POOL_LIGHT, type PoolPalette } from "@/themes/pool/palette";
@@ -202,6 +203,17 @@ export const THEMES = [
     tint: null,
     primary: CLOUD_PRIMARY,
     neutrals: CLOUD_NEUTRALS,
+    accents: 6,
+    wallpaper: false,
+    premium: true,
+  },
+  {
+    id: "beach",
+    mode: null,
+    labelKey: "theme.beach",
+    taglineKey: "theme.beachTagline",
+    tint: null,
+    palettes: { light: BEACH_LIGHT, dark: BEACH_DARK },
     accents: 6,
     wallpaper: false,
     premium: true,

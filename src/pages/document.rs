@@ -1101,6 +1101,24 @@ mod tests {
     }
 
     #[test]
+    fn beach_keeps_the_stored_mode_without_a_tint() {
+        for mode in ["light", "dark"] {
+            let mut document = PageDocument::default();
+            document.theme.theme_id = "beach".to_owned();
+            document.theme.mode = mode.to_owned();
+
+            let boot = document.theme.boot();
+            assert_eq!(boot.id, "beach");
+            assert_eq!(boot.mode, mode);
+            assert_eq!(boot.tint, None);
+
+            assert!(document.validate(true, None).is_ok());
+            let errors = document.validate(false, None).expect_err("beach requires Premium");
+            assert!(errors.iter().any(|error| error == "theme.themeId: premium required"));
+        }
+    }
+
+    #[test]
     fn premium_themes_and_wallpapers_require_a_premium_owner() {
         let mut document = PageDocument::default();
         document.theme.theme_id = "pop-punk".to_owned();
@@ -1128,7 +1146,16 @@ mod tests {
             assert!(document.validate(true, None).is_ok(), "{theme_id} must stay free");
         }
 
-        for theme_id in ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "pool", "cloud"] {
+        for theme_id in [
+            "stripes",
+            "cracks",
+            "pop-punk",
+            "hippie",
+            "aquarelle",
+            "pool",
+            "cloud",
+            "beach",
+        ] {
             let mut document = PageDocument::default();
             document.theme.theme_id = theme_id.to_owned();
 
