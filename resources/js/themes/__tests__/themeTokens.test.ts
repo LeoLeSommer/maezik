@@ -1,4 +1,5 @@
 import { CLOUD_PRIMARY } from "@/themes/cloud/palette";
+import { SAKURA_PRIMARY } from "@/themes/sakura/palette";
 import { contrastRatio } from "@/themes/themeColor";
 import {
   DEFAULT_MODE,
@@ -75,7 +76,9 @@ describe("theme tokens", () => {
           ? getTint("rose").dark
           : themeId === "cloud"
             ? CLOUD_PRIMARY
-            : getTint("amber").light;
+            : themeId === "sakura"
+              ? SAKURA_PRIMARY
+              : getTint("amber").light;
 
       expect(resolveThemeColors(themeId, "ocean", "light")).toEqual(colors);
       expect(resolveThemeColors(themeId, "ocean", "dark")).toEqual(colors);
@@ -142,6 +145,7 @@ describe("theme tokens", () => {
     expect(getTheme("aquarelle").tint).toEqual({ defaultTintId: "plum" });
     expect(getTheme("pool").tint).toBeNull();
     expect(getTheme("beach").tint).toBeNull();
+    expect(getTheme("sakura").tint).toBeNull();
 
     expect(getTheme("basic").mode).toBeNull();
     expect(getTheme("dots").mode).toBeNull();
@@ -151,6 +155,7 @@ describe("theme tokens", () => {
     expect(getTheme("pool").mode).toBeNull();
     expect(getTheme("beach").mode).toBeNull();
     expect(getTheme("cloud").mode).toBe("light");
+    expect(getTheme("sakura").mode).toBe("light");
 
     expect(getTheme("basic").wallpaper).toBe(true);
     expect(getTheme("dots").wallpaper).toBe(false);
@@ -163,6 +168,8 @@ describe("theme tokens", () => {
     expect(getTheme("beach").wallpaper).toBe(false);
     expect(getTheme("cloud").wallpaper).toBe(false);
     expect(getTheme("cloud").premium).toBe(true);
+    expect(getTheme("sakura").wallpaper).toBe(false);
+    expect(getTheme("sakura").premium).toBe(true);
   });
 
   it("registers cloud as a premium fixed-palette theme", () => {
@@ -172,6 +179,15 @@ describe("theme tokens", () => {
     expect(getTheme("cloud").tint).toBeNull();
     expect(getTheme("cloud").mode).toBe("light");
     expect(getTheme("cloud").wallpaper).toBe(false);
+  });
+
+  it("registers sakura as a premium fixed-palette theme", () => {
+    expect(isThemeId("sakura")).toBe(true);
+    expect(getTheme("sakura").premium).toBe(true);
+    expect(getTheme("sakura").accents).toBe(6);
+    expect(getTheme("sakura").tint).toBeNull();
+    expect(getTheme("sakura").mode).toBe("light");
+    expect(getTheme("sakura").wallpaper).toBe(false);
   });
 
   it("registers aquarelle as a premium tintable theme", () => {
@@ -261,6 +277,7 @@ describe("theme tokens", () => {
     expect(getTheme("hippie").accents).toBe(6);
     expect(getTheme("pool").accents).toBe(6);
     expect(getTheme("beach").accents).toBe(6);
+    expect(getTheme("sakura").accents).toBe(6);
   });
 
   it("resolves the mode from the theme when it is fixed", () => {
@@ -277,6 +294,7 @@ describe("theme tokens", () => {
     expect(resolveThemeMode("beach", "light")).toBe("light");
     expect(resolveThemeMode("beach", "dark")).toBe("dark");
     expect(resolveThemeMode("cloud", "dark")).toBe("light");
+    expect(resolveThemeMode("sakura", "dark")).toBe("light");
   });
 
   it("defaults to the light mode", () => {

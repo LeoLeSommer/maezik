@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+WRAPPER_PATH="${BASH_SOURCE[0]}"
+if readlink -f "$WRAPPER_PATH" >/dev/null 2>&1; then
+  WRAPPER_PATH="$(readlink -f "$WRAPPER_PATH")"
+fi
+WRAPPER_DIR="$(cd "$(dirname "$WRAPPER_PATH")" && pwd)"
+TILINK_BASE_DIR="$(cd "$WRAPPER_DIR/.." && pwd)"
+export TILINK_BASE_DIR
+# shellcheck source-path=SCRIPTDIR
+# shellcheck source=../scripts/lib.sh
+source "$TILINK_BASE_DIR/scripts/lib.sh"
+
+readonly IMAGE_REPOSITORY="ghcr.io/leolesommer/tilink"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  tilink-deploy deploy <development|staging> <tag> <full-sha>
+  tilink-deploy status
+EOF
+}
+
+validate_environment() {
+  case "$1" in
+    development | staging) ;;
+    *) die "unknown environment: $1" ;;
+  esac
+}
+
+validate_sha() {
+  [[ "$1" =~ ^[0-9a-f]{40}$ ]] || die "invalid git sha: $1 (expected a full 40-character sha)"
+}
+
+validate_tag() {
+  local env_name="$1" tag="$2" sha="$3"
+  [[ "$tag" == "${env_name}-${sha}" ]] ||
+    die "$env_name requires the immutable tag ${env_name}-${sha}"
+}
+
+app_host() {
+  case "$1" in
+    development) printf 'dev.preview.sauve-ton-spot.fr' ;;
+    staging) printf 'staging.preview.sauve-ton-spot.fr' ;;
+    *) die "unknown environment: $1" ;;
+  esac
+}
+
+stack_name() {
+  printf 'tilink-%s' "$1"
+}
+
+service_name() {
+  printf '%s_app' "$(stack_name "$1")"
+}
+
+wait_for_service() {
+  local service="$1" deadline=$((SECONDS + 240)) replicas
+  while ((SECONDS < deadline)); do
+    replicas="$(docker service ls --filter "name=$service" --format '{{.Replicas}}' 2>/dev/null || true)"
+    if [[ "$replicas" == "1/1" ]]; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+wait_for_health() {
+  local host="$1" deadline=$((SECONDS + 180)) status
+  while ((SECONDS < deadline)); do
+    status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 \
+      --resolve "${host}:443:127.0.0.1" "https://${host}/up" 2>/dev/null || true)"
+    if [[ "$status" == "200" ]]; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+rollback_service() {
+  local env_name="$1" service
+  service="$(service_name "$env_name")"
+  log_deploy "deploy failed; rolling back $service"
+  if docker service rollback "$service" >/dev/null 2>&1; then
+    wait_for_service "$service" || log_deploy "rollback did not converge"
+    wait_for_health "$(app_host "$env_name")" || log_deploy "rollback health check failed"
+  else
+    log_deploy "rollback unavailable: no previous service spec"
+  fi
+}
+
+deploy_env() {
+  local env_name="$1" tag="$2" sha="$3"
+  local stack service host lock_file
+
+  validate_environment "$env_name"
+  validate_sha "$sha"
+  validate_tag "$env_name" "$tag" "$sha"
+
+  load_env "$env_name"
+  validate_app_env "$env_name"
+
+  export TILINK_IMAGE="${IMAGE_REPOSITORY}:${tag}"
+  export ENV_NAME="$env_name"
+  export APP_HOST="$(app_host "$env_name")"
+  export STORAGE_VOLUME="tilink-${env_name}-storage"
+
+  command -v flock >/dev/null 2>&1 || die "flock is required"
+  command -v curl >/dev/null 2>&1 || die "curl is required"
+
+  stack="$(stack_name "$env_name")"
+  service="$(service_name "$env_name")"
+  host="$(app_host "$env_name")"
+
+  lock_file="${TILINK_DEPLOY_LOCK:-/var/log/tilink/deploy.lock}"
+  if ! touch "$lock_file" 2>/dev/null; then
+    lock_file="${TMPDIR:-/tmp}/tilink-deploy.lock"
+    touch "$lock_file"
+  fi
+  exec 9>"$lock_file"
+  flock -w 600 9 || die "could not acquire deploy lock $lock_file"
+
+  log_deploy "deploy start env=$env_name tag=$tag sha=$sha image=$TILINK_IMAGE"
+
+  if [[ "${DEPLOY_SKIP_PULL:-0}" != "1" ]]; then
+    docker pull "$TILINK_IMAGE" >/dev/null || die "docker pull failed for $TILINK_IMAGE"
+  fi
+
+  docker run --rm --network "$TILINK_DATA_NETWORK" \
+    --env-file "$(env_file_path "$env_name")" \
+    --entrypoint /app/tilink \
+    "$TILINK_IMAGE" migrate --force ||
+    die "migrations failed for $env_name; app was not updated"
+
+  cd "$TILINK_BASE_DIR"
+  docker stack deploy \
+    --compose-file "$TILINK_BASE_DIR/stack.app.yml" \
+    --with-registry-auth \
+    "$stack" >/dev/null
+
+  if ! wait_for_service "$service"; then
+    rollback_service "$env_name"
+    die "service $service did not converge"
+  fi
+
+  if ! wait_for_health "$host"; then
+    rollback_service "$env_name"
+    die "health check failed for https://$host/up"
+  fi
+
+  log_deploy "deploy success env=$env_name tag=$tag"
+}
+
+status() {
+  docker stack ls --format '{{.Name}} {{.Services}}' |
+    grep '^tilink-' || true
+  docker service ls --format '{{.Name}} {{.Replicas}} {{.Image}}' |
+    grep '^tilink-' || true
+}
+
+main() {
+  if (( $# == 0 )); then
+    usage >&2
+    exit 64
+  fi
+
+  case "$1" in
+    deploy)
+      if (( $# != 4 )); then
+        usage >&2
+        exit 64
+      fi
+      deploy_env "$2" "$3" "$4"
+      ;;
+    status)
+      if (( $# != 1 )); then
+        usage >&2
+        exit 64
+      fi
+      status
+      ;;
+    *)
+      usage >&2
+      exit 64
+      ;;
+  esac
+}
+
+main "$@"

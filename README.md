@@ -16,8 +16,8 @@ page.
 - **Two layouts, one document** — separate mobile and desktop placements, plus
   a phone preview inside the desktop editor.
 - **Themes** — `basic`, `dots`, `stripes`, `cracks`, `pop-punk`, `hippie`,
-  `aquarelle`, `pool`, `cloud` (Nuage) and `beach` (Plage), with color tints,
-  light/dark modes, wallpapers and per-theme accents.
+  `aquarelle`, `pool`, `cloud` (Nuage), `beach` (Plage) and `sakura` (Sakura),
+  with color tints, light/dark modes, wallpapers and per-theme accents.
 - **Profile card** — name, description and avatar with cropping.
 - **Media uploads** — images and videos go to an S3-compatible bucket and are
   referenced as `media:` URIs.
@@ -140,6 +140,20 @@ cargo test && cargo clippy --all-targets
 npm run test                     # Vitest
 npm run lint && npm run typecheck && npm run format:check
 ```
+
+## Deployments
+
+Branch-based deployments run on a single-node Docker Swarm host using private
+GHCR images and Traefik routes:
+
+- `development` -> <https://dev.preview.sauve-ton-spot.fr> (default branch; every push deploys after CI)
+- `staging` -> <https://staging.preview.sauve-ton-spot.fr> (every push deploys after CI)
+- `release` is reserved with no workflow or deployment.
+
+Run the **Promote to staging** workflow in GitHub Actions to merge `development`
+into `staging` and deploy it in one click. Per-PR previews stay on local Docker
+Compose. See [deploy/README.md](deploy/README.md) for the topology, server
+bootstrap, env files, and manual deploy/rollback commands.
 
 ## License
 

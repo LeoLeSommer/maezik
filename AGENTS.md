@@ -107,14 +107,14 @@ Run these from the repository root:
 - The backlog lives in GitHub issues; one issue is one logical change, labelled
   `type:feat|fix|chore` and `area:<module>`.
 - Work happens on a branch in a git worktree under `.worktrees/`; never commit
-  or push directly to `main`.
+  or push directly to `development` (the default branch).
 - Open the pull request as a draft: what changed, the validation commands and
   their result, `Closes #<issue>`. Wait for CI to be green, then mark the pull
   request ready for review (`gh pr ready <number>`) and request review. Requested
   changes go on the same branch.
 - The Definition of Done is "Validation before finishing" above plus a green
   CI run.
-- Only the user merges. Agents never merge a pull request or push to `main`.
+- Only the user merges. Agents never merge a pull request or push to `development` (the default branch).
 - Feature intake: once the user and an agent agree on a new feature in chat,
   open a GitHub issue from `.github/ISSUE_TEMPLATE/task.md` with the settled
   design decisions, then create a Hermes kanban task on the `tilink` board

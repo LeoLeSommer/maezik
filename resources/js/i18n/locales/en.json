@@ -219,6 +219,8 @@
     "cloudTagline": "Golden hour on cotton clouds",
     "beach": "Beach",
     "beachTagline": "Waves lapping at the sand",
+    "sakura": "Sakura",
+    "sakuraTagline": "Cherry petals drifting across a summer sky",
     "tintLabel": "Dominant color",
     "tintHueLabel": "Custom hue",
     "tintHueValue": "{{value}}°",
