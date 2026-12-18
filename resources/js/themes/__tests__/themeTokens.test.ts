@@ -1,3 +1,4 @@
+import { CLOUD_PRIMARY } from "@/themes/cloud/palette";
 import { contrastRatio } from "@/themes/themeColor";
 import {
   DEFAULT_MODE,
@@ -65,7 +66,11 @@ describe("theme tokens", () => {
     (themeId) => {
       const colors = resolveThemeColors(themeId);
       const primary =
-        themeId === "pop-punk" ? getTint("rose").dark : getTint("amber").light;
+        themeId === "pop-punk"
+          ? getTint("rose").dark
+          : themeId === "cloud"
+            ? CLOUD_PRIMARY
+            : getTint("amber").light;
 
       expect(resolveThemeColors(themeId, "ocean", "light")).toEqual(colors);
       expect(resolveThemeColors(themeId, "ocean", "dark")).toEqual(colors);
@@ -94,6 +99,7 @@ describe("theme tokens", () => {
     });
     expect(getTheme("pop-punk").tint).toBeNull();
     expect(getTheme("hippie").tint).toBeNull();
+    expect(getTheme("cloud").tint).toBeNull();
     expect(getTheme("aquarelle").tint).toEqual({ defaultTintId: "plum" });
 
     expect(getTheme("basic").mode).toBeNull();
@@ -101,6 +107,7 @@ describe("theme tokens", () => {
     expect(getTheme("stripes").mode).toBeNull();
     expect(getTheme("cracks").mode).toBeNull();
     expect(getTheme("aquarelle").mode).toBeNull();
+    expect(getTheme("cloud").mode).toBe("light");
 
     expect(getTheme("basic").wallpaper).toBe(true);
     expect(getTheme("dots").wallpaper).toBe(false);
@@ -109,6 +116,17 @@ describe("theme tokens", () => {
     expect(getTheme("pop-punk").wallpaper).toBe(false);
     expect(getTheme("hippie").wallpaper).toBe(false);
     expect(getTheme("aquarelle").wallpaper).toBe(false);
+    expect(getTheme("cloud").wallpaper).toBe(false);
+    expect(getTheme("cloud").premium).toBe(true);
+  });
+
+  it("registers cloud as a premium fixed-palette theme", () => {
+    expect(isThemeId("cloud")).toBe(true);
+    expect(getTheme("cloud").premium).toBe(true);
+    expect(getTheme("cloud").accents).toBe(6);
+    expect(getTheme("cloud").tint).toBeNull();
+    expect(getTheme("cloud").mode).toBe("light");
+    expect(getTheme("cloud").wallpaper).toBe(false);
   });
 
   it("registers aquarelle as a premium tintable theme", () => {
@@ -126,6 +144,7 @@ describe("theme tokens", () => {
     expect(getTheme("stripes").accents).toBe(1);
     expect(getTheme("cracks").accents).toBe(1);
     expect(getTheme("aquarelle").accents).toBe(1);
+    expect(getTheme("cloud").accents).toBe(6);
     expect(getTheme("pop-punk").accents).toBe(6);
     expect(getTheme("hippie").accents).toBe(6);
   });
@@ -139,6 +158,7 @@ describe("theme tokens", () => {
     expect(resolveThemeMode("aquarelle", "dark")).toBe("dark");
     expect(resolveThemeMode("pop-punk", "light")).toBe("dark");
     expect(resolveThemeMode("hippie", "dark")).toBe("light");
+    expect(resolveThemeMode("cloud", "dark")).toBe("light");
   });
 
   it("defaults to the light mode", () => {
@@ -152,18 +172,25 @@ describe("theme tokens", () => {
     const light = resolveThemeColors("basic", "sage", "light");
     const popPunk = resolveThemeColors("pop-punk");
     const hippie = resolveThemeColors("hippie");
+    const cloud = resolveThemeColors("cloud");
 
     expect(getTheme("pop-punk").mode).toBe("dark");
     expect(getTheme("hippie").mode).toBe("light");
+    expect(getTheme("cloud").mode).toBe("light");
 
     expect(popPunk.background).not.toBe(light.background);
     expect(popPunk.background).not.toBe(hippie.background);
     expect(hippie.background).not.toBe(light.background);
+    expect(cloud.background).not.toBe(light.background);
+    expect(cloud.background).not.toBe(hippie.background);
     expect(
       contrastRatio(popPunk.background, popPunk.foreground),
     ).toBeGreaterThanOrEqual(4.5);
     expect(
       contrastRatio(hippie.background, hippie.foreground),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(cloud.background, cloud.foreground),
     ).toBeGreaterThanOrEqual(4.5);
   });
 

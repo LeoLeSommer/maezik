@@ -213,6 +213,8 @@
     "cracksTagline": "Cracked concrete",
     "aquarelle": "Aquarelle",
     "aquarelleTagline": "Ink spreading on wet paper",
+    "cloud": "Cloud",
+    "cloudTagline": "Golden hour on cotton clouds",
     "tintLabel": "Dominant color",
     "tintHueLabel": "Custom hue",
     "tintHueValue": "{{value}}°",
