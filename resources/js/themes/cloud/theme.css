@@ -202,73 +202,55 @@
   }
 }
 
-/* 4. Cards */
+/* 4. Cards (glass, same design as Aquarelle) */
 [data-theme="cloud"] .theme-card {
-  position: relative;
-  background-color: var(--card);
-  background-image: linear-gradient(
-    168deg,
-    #fffcf4 0%,
-    #fff6e4 46%,
-    #f8e8cc 100%
-  );
-  border-radius: 1.75rem;
-  box-shadow:
-    0 26px 48px -30px rgb(42 28 13 / 0.64),
-    0 10px 22px -16px rgb(42 28 13 / 0.3),
-    0 0 0 1px color-mix(in srgb, var(--card-accent) 26%, #fff2dc),
-    inset 0 1.5px 0 rgb(255 255 255 / 0.95);
-  transition:
-    box-shadow 240ms ease-out,
-    transform 240ms ease-out;
-}
-
-[data-theme="cloud"] .theme-card::before {
-  content: "";
-  position: absolute;
-  inset: 12% 2% -14% 2%;
-  z-index: -1;
-  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      46% 46% at 28% 60%,
-      color-mix(in srgb, var(--card-accent) 38%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      40% 40% at 72% 52%,
-      color-mix(in srgb, var(--card-accent) 28%, transparent),
-      transparent 74%
-    );
+  background-color: transparent;
+  border-radius: 28px;
+  box-shadow: none;
+  transform: none;
 }
 
 [data-theme="cloud"] .theme-card-body {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  width: 100%;
-  border-radius: 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--card-accent) 34%, #fff4e2);
-  background-color: rgb(255 252 244 / 0.52);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.92);
+  background-color: rgba(255, 252, 244, 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 28px;
+  box-shadow:
+    0 12px 40px rgba(80, 55, 25, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
   overflow: hidden;
   transition:
-    border-color 180ms ease-out,
-    box-shadow 180ms ease-out;
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
 }
 
 [data-theme="cloud"] .theme-card-body-active {
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--card-accent) 55%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.95);
+    0 12px 40px rgba(80, 55, 25, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 [data-theme="cloud"] .theme-card-body-lifted {
   box-shadow:
-    0 36px 60px -30px rgb(42 28 13 / 0.7),
-    0 10px 22px -16px rgb(42 28 13 / 0.3),
-    inset 0 1px 0 rgb(255 255 255 / 0.95);
+    0 24px 60px rgba(80, 55, 25, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="cloud"] .theme-slot,
+[data-theme="cloud"] .theme-placeholder {
+  background-color: rgba(255, 252, 244, 0.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border: 1.5px dashed rgba(140, 95, 28, 0.45);
+  border-radius: 28px;
+}
+
+[data-theme="cloud"] .theme-slot-face {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 8px 20px rgba(140, 95, 28, 0.3);
 }
 
 /* 5. Profile */
@@ -404,5 +386,9 @@
 
   [data-theme="cloud"] .theme-cloud-video {
     visibility: hidden;
+  }
+
+  [data-theme="cloud"] .theme-card-body {
+    transition: none;
   }
 }

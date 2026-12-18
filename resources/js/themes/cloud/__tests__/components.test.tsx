@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import CloudCardDecoration from "@/themes/cloud/CardDecoration";
 import { CLOUD_POSTER, CLOUD_VIDEO } from "@/themes/cloud/palette";
 import CloudPreview from "@/themes/cloud/Preview";
 import CloudProfileDecoration from "@/themes/cloud/ProfileDecoration";
@@ -74,20 +73,6 @@ describe("cloud components", () => {
     expect(markup).not.toContain("<video");
     expect(markup).not.toContain("<canvas");
     expect(markup).toContain("50% 44%");
-  });
-
-  it("renders two wisps inside the card decoration", () => {
-    const markup = renderToStaticMarkup(
-      <CloudCardDecoration
-        accentIndex={2}
-        colors={colors}
-        mode="light"
-        themeId="cloud"
-      />,
-    );
-
-    expect(markup).toContain("theme-cloud-deco");
-    expect(countClass(markup, "theme-cloud-wisp")).toBe(2);
   });
 
   it("renders the profile suns and wisps", () => {

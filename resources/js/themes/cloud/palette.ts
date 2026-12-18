@@ -39,16 +39,17 @@ export const CLOUD_VEIL =
   "radial-gradient(120% 96% at 50% 40%, transparent 54%, rgb(40 26 10 / .32) 100%), radial-gradient(62% 52% at 20% 10%, rgb(255 228 174 / .30), transparent 70%), linear-gradient(180deg, rgb(255 244 222 / .16) 0%, rgb(255 240 214 / .06) 42%, rgb(58 40 16 / .18) 100%)";
 
 export const CLOUD_CARD = {
-  backgroundImage:
-    "linear-gradient(168deg, #fffcf4 0%, #fff6e4 46%, #f8e8cc 100%)",
-  borderRadius: "1.75rem",
+  backgroundImage: "none",
+  borderRadius: "28px",
   boxShadow:
-    "0 26px 48px -30px rgb(42 28 13 / .64), 0 10px 22px -16px rgb(42 28 13 / .30), 0 0 0 1px color-mix(in srgb, var(--card-accent) 26%, #fff2dc), inset 0 1.5px 0 rgb(255 255 255 / .95)",
+    "0 12px 40px rgba(80, 55, 25, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85)",
 } as const;
+
+export const CLOUD_GLASS_SURFACE = "rgba(255, 252, 244, 0.55)";
 
 export const CLOUD_PREVIEW = {
   backgroundPosition: "50% 44%",
-  cardBackground: CLOUD_NEUTRALS.card,
+  cardBackground: CLOUD_GLASS_SURFACE,
   cardShadow:
-    "0 8px 30px -16px rgb(42 28 13 / .75), 0 0 0 1px rgb(219 165 63 / .45)",
+    "0 12px 40px rgba(80, 55, 25, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.8)",
 } as const;
