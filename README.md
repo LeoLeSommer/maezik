@@ -16,8 +16,8 @@ page.
 - **Two layouts, one document** — separate mobile and desktop placements, plus
   a phone preview inside the desktop editor.
 - **Themes** — `basic`, `dots`, `stripes`, `cracks`, `pop-punk`, `hippie`,
-  `aquarelle`, `pool`, `cloud` (Nuage) and `beach` (Plage), with color tints,
-  light/dark modes, wallpapers and per-theme accents.
+  `aquarelle`, `pool`, `cloud` (Nuage), `beach` (Plage) and `sakura` (Sakura),
+  with color tints, light/dark modes, wallpapers and per-theme accents.
 - **Profile card** — name, description and avatar with cropping.
 - **Media uploads** — images and videos go to an S3-compatible bucket and are
   referenced as `media:` URIs.

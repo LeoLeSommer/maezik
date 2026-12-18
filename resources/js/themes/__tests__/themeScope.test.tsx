@@ -129,6 +129,13 @@ describe("page theme boundaries", () => {
       /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="cloud"/,
     );
     expect(cloud).not.toContain("data-tint=");
+
+    const sakura = renderShow(documentWithTheme("sakura", "dark"));
+
+    expect(sakura).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="sakura"/,
+    );
+    expect(sakura).not.toContain("data-tint=");
   });
 
   it("passes the stored mode and drops data-tint for the fixed-palette pool theme", () => {

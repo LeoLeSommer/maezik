@@ -219,6 +219,8 @@
     "cloudTagline": "Or du soir sur nuages de coton",
     "beach": "Plage",
     "beachTagline": "Vagues qui viennent mourir sur le sable",
+    "sakura": "Sakura",
+    "sakuraTagline": "Pétales de cerisier qui volent dans le ciel d'été",
     "tintLabel": "Couleur dominante",
     "tintHueLabel": "Teinte personnalisée",
     "tintHueValue": "{{value}}°",

@@ -1155,6 +1155,7 @@ mod tests {
             "pool",
             "cloud",
             "beach",
+            "sakura",
         ] {
             let mut document = PageDocument::default();
             document.theme.theme_id = theme_id.to_owned();
