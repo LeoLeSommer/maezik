@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Check,
   ChevronRight,
+  Copy,
   LogOut,
   Monitor,
   Moon,
@@ -15,7 +16,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import PremiumPreviewBanner from "@/features/home/components/PremiumPreviewBanner";
@@ -28,6 +29,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import useDevicePreview from "@/shared/hooks/useDevicePreview";
 import useAuth from "@/shared/hooks/useAuth";
+import usePageUrl from "@/shared/hooks/usePageUrl";
 import usePremium from "@/shared/hooks/usePremium";
 import useTheme from "@/shared/hooks/useTheme";
 import useViewportWidth from "@/shared/hooks/useViewportWidth";
@@ -54,6 +56,7 @@ export default function SettingsPanel({
 }: SettingsPanelProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const pageUrl = usePageUrl();
   const premium = usePremium();
   const {
     theme,
@@ -83,6 +86,17 @@ export default function SettingsPanel({
     !open || viewportWidth >= SETTINGS_PANEL_WIDTH + FAB_PANEL_CLEARANCE;
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryMounted, setGalleryMounted] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== null) {
+        window.clearTimeout(copyTimer.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (open) {
@@ -100,6 +114,31 @@ export default function SettingsPanel({
       setGalleryMounted(true);
     }
   }, [galleryOpen]);
+
+  const copyPageLink = () => {
+    if (copyTimer.current !== null) {
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = null;
+    }
+    setLinkCopied(false);
+
+    if (typeof navigator === "undefined" || !navigator.clipboard) {
+      return;
+    }
+
+    navigator.clipboard.writeText(pageUrl).then(
+      () => {
+        setLinkCopied(true);
+        copyTimer.current = window.setTimeout(() => {
+          setLinkCopied(false);
+          copyTimer.current = null;
+        }, 2000);
+      },
+      () => {
+        setLinkCopied(false);
+      },
+    );
+  };
 
   return (
     <div className="settings-panel chrome-neutral">
@@ -360,6 +399,34 @@ export default function SettingsPanel({
 
           {user ? (
             <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-4">
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Tilink
+                  </p>
+                  <p
+                    className="truncate text-sm text-foreground"
+                    title={pageUrl}
+                  >
+                    {pageUrl}
+                  </p>
+                </div>
+
+                <Button
+                  aria-label={t("settings.copyPageLink")}
+                  onClick={copyPageLink}
+                  size="icon-sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  {linkCopied ? <Check /> : <Copy />}
+                </Button>
+
+                <span aria-live="polite" className="sr-only">
+                  {linkCopied ? t("settings.pageLinkCopied") : ""}
+                </span>
+              </div>
+
               <p className="truncate text-sm text-muted-foreground">
                 {user.email}
               </p>

@@ -17,6 +17,7 @@ vi.mock("@inertiajs/react", () => ({
         user: { id: 1, email: "owner@example.com", name: "Owner" },
       },
       mediaBaseUrl: "",
+      pageUrl: "https://tilink.test/hello",
       premium: pageState.premium,
     },
   }),
@@ -95,6 +96,33 @@ describe("SettingsPanel", () => {
   it("renders the change-theme button with its localized label", () => {
     expect(render("en")).toContain('aria-label="Change theme"');
     expect(render("fr")).toContain('aria-label="Changer de thème"');
+  });
+
+  it("shows the Tilink wordmark, page address and copy-link button in the footer", () => {
+    const markup = render("en");
+    const footer = markup.slice(
+      markup.indexOf("<footer"),
+      markup.indexOf("</footer>"),
+    );
+
+    expect(footer).toContain("Tilink");
+    expect(footer).toContain("https://tilink.test/hello");
+    expect(footer).toContain('aria-label="Copy page link"');
+    expect(footer).toContain('aria-live="polite"');
+
+    const frenchMarkup = render("fr");
+    const frenchFooter = frenchMarkup.slice(
+      frenchMarkup.indexOf("<footer"),
+      frenchMarkup.indexOf("</footer>"),
+    );
+    expect(frenchFooter).toContain("Tilink");
+    expect(frenchFooter).toContain("https://tilink.test/hello");
+    expect(frenchFooter).toContain('aria-label="Copier le lien de la page"');
+
+    const scroll = scrollContainer(markup);
+    expect(scroll).not.toContain("Tilink");
+    expect(scroll).not.toContain("https://tilink.test/hello");
+    expect(scroll).not.toContain('aria-label="Copy page link"');
   });
 
   it("pins the account block in a footer outside the scroll container", () => {

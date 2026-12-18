@@ -243,7 +243,9 @@
     "backToSettings": "Back to settings",
     "signOut": "Sign out",
     "premium": "Premium",
-    "premiumActive": "Active"
+    "premiumActive": "Active",
+    "copyPageLink": "Copy page link",
+    "pageLinkCopied": "Link copied"
   },
   "landing": {
     "title": "Tilink",

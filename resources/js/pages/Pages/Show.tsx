@@ -16,6 +16,7 @@ interface Props {
   onboarding: boolean;
   branded: boolean;
   locale: string;
+  pageUrl: string;
 }
 
 export default function Show({

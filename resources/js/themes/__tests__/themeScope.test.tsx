@@ -51,6 +51,7 @@ function renderShow(content: PageDocument): string {
       locale="en"
       onboarding={false}
       ownerId={null}
+      pageUrl="https://tilink.test/hello"
       branded={false}
       revision={1}
       slug="hello"

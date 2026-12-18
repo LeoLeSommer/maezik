@@ -122,10 +122,12 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
         head::merge(Head::new().hidden_from_robots());
     }
 
+    let page_url = format!("{}/{}", laravel::config().app.url.trim_end_matches('/'), page.slug);
     let mut response = inertia::render(
         "Pages/Show",
         props! {
             slug => &page.slug,
+            pageUrl => page_url,
             content => &content,
             revision => page.revision,
             edited => !unedited,

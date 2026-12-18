@@ -166,6 +166,10 @@ async fn guest_visitors_can_read_an_owned_page(app: Application) -> laravel::Res
         .assert_inertia()
         .component("Pages/Show")
         .equals("slug", "hello")
+        .equals(
+            "pageUrl",
+            format!("{}/hello", laravel::config().app.url.trim_end_matches('/')),
+        )
         .equals("ownerId", json!(owner.id as i64))
         .has("content");
 
@@ -215,6 +219,10 @@ async fn orphan_pages_are_readable(app: Application) -> laravel::Result<()> {
         .assert_inertia()
         .component("Pages/Show")
         .equals("slug", "orphan")
+        .equals(
+            "pageUrl",
+            format!("{}/orphan", laravel::config().app.url.trim_end_matches('/')),
+        )
         .equals("ownerId", json!(null));
 
     Ok(())
