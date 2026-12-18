@@ -1,0 +1,179 @@
+/* Theme: aquarelle
+ * Mode: free · Palette: tinted · Ambience: watercolour scene
+ * Sections: 1 backdrop · 2 glass surfaces · 3 typography · 4 motion */
+
+/* 1. Backdrop */
+[data-theme="aquarelle"] {
+  --theme-backdrop:
+    radial-gradient(
+      62% 56% at 6% 0%,
+      color-mix(in srgb, var(--primary) 14%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      54% 48% at 98% 96%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 64%
+    );
+  --theme-font-display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+[data-mode="dark"][data-theme="aquarelle"] {
+  --theme-backdrop:
+    radial-gradient(
+      100% 80% at 15% -10%,
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      80% 70% at 92% 105%,
+      color-mix(in srgb, var(--primary) 12%, transparent),
+      transparent 65%
+    );
+}
+
+[data-theme="aquarelle"] .aquarelle-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-theme="aquarelle"] .aquarelle-fallback {
+  display: block;
+}
+
+/* 2. Glass surfaces */
+[data-theme="aquarelle"] .theme-card {
+  background-color: transparent;
+  border-radius: 28px;
+  box-shadow: none;
+  transform: none;
+}
+
+[data-theme="aquarelle"] .theme-card-body {
+  background-color: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 28px;
+  box-shadow:
+    0 12px 40px rgba(90, 70, 130, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+[data-theme="aquarelle"] .theme-card-body-active {
+  box-shadow:
+    0 12px 40px rgba(90, 70, 130, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="aquarelle"] .theme-card-body-lifted {
+  box-shadow:
+    0 24px 60px rgba(90, 70, 130, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="aquarelle"] .theme-profile {
+  background-color: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 28px;
+  box-shadow:
+    0 12px 40px rgba(90, 70, 130, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="aquarelle"] .theme-profile-surface {
+  background-color: transparent;
+  border-radius: 28px;
+}
+
+[data-mode="dark"][data-theme="aquarelle"] .theme-card-body,
+[data-mode="dark"][data-theme="aquarelle"] .theme-profile {
+  background-color: rgba(30, 28, 36, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-mode="dark"][data-theme="aquarelle"] .theme-card-body-active {
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+[data-mode="dark"][data-theme="aquarelle"] .theme-card-body-lifted {
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="aquarelle"] .theme-avatar {
+  border-color: rgba(255, 255, 255, 0.85);
+  background-color: var(--primary);
+  background-image: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--primary) 35%, white),
+    transparent 70%
+  );
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+[data-mode="dark"][data-theme="aquarelle"] .theme-avatar {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="aquarelle"] .theme-icon {
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(90, 70, 130, 0.12);
+}
+
+[data-mode="dark"][data-theme="aquarelle"] .theme-icon {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="aquarelle"] .theme-slot,
+[data-theme="aquarelle"] .theme-placeholder {
+  background-color: rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 28px;
+}
+
+[data-mode="dark"][data-theme="aquarelle"] .theme-slot,
+[data-mode="dark"][data-theme="aquarelle"] .theme-placeholder {
+  background-color: rgba(30, 28, 36, 0.4);
+}
+
+[data-theme="aquarelle"] .theme-slot-face {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+/* 3. Typography */
+[data-theme="aquarelle"] .theme-card-title,
+[data-theme="aquarelle"] .theme-profile-name {
+  font-family: var(--theme-font-display);
+  letter-spacing: -0.01em;
+}
+
+/* 4. Motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="aquarelle"] .theme-card-body,
+  [data-theme="aquarelle"] .theme-profile {
+    transition: none;
+  }
+}

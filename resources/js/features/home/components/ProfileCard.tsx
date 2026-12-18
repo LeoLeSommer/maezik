@@ -144,7 +144,7 @@ export default function ProfileCard({
               {editing ? (
                 <input
                   aria-label={t("home.profileNameLabel")}
-                  className="w-full bg-transparent p-0 text-center text-xl font-bold text-foreground outline-none placeholder:text-muted-foreground"
+                  className="theme-profile-name w-full bg-transparent p-0 text-center text-xl font-bold text-foreground outline-none placeholder:text-muted-foreground"
                   onChange={(event) =>
                     onChange({ ...profile, name: event.target.value })
                   }
@@ -154,7 +154,7 @@ export default function ProfileCard({
                 />
               ) : (
                 <p
-                  className={`w-full truncate text-center text-xl font-bold ${
+                  className={`theme-profile-name w-full truncate text-center text-xl font-bold ${
                     isEmptyName ? "text-muted-foreground" : "text-foreground"
                   }`}
                 >

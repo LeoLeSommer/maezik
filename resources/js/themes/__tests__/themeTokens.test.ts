@@ -90,14 +90,17 @@ describe("theme tokens", () => {
       dots: "ocean",
       stripes: "plum",
       cracks: "terracotta",
+      aquarelle: "plum",
     });
     expect(getTheme("pop-punk").tint).toBeNull();
     expect(getTheme("hippie").tint).toBeNull();
+    expect(getTheme("aquarelle").tint).toEqual({ defaultTintId: "plum" });
 
     expect(getTheme("basic").mode).toBeNull();
     expect(getTheme("dots").mode).toBeNull();
     expect(getTheme("stripes").mode).toBeNull();
     expect(getTheme("cracks").mode).toBeNull();
+    expect(getTheme("aquarelle").mode).toBeNull();
 
     expect(getTheme("basic").wallpaper).toBe(true);
     expect(getTheme("dots").wallpaper).toBe(false);
@@ -105,6 +108,16 @@ describe("theme tokens", () => {
     expect(getTheme("cracks").wallpaper).toBe(false);
     expect(getTheme("pop-punk").wallpaper).toBe(false);
     expect(getTheme("hippie").wallpaper).toBe(false);
+    expect(getTheme("aquarelle").wallpaper).toBe(false);
+  });
+
+  it("registers aquarelle as a premium tintable theme", () => {
+    expect(isThemeId("aquarelle")).toBe(true);
+    expect(getTheme("aquarelle").premium).toBe(true);
+    expect(getTheme("aquarelle").accents).toBe(1);
+    expect(getTheme("aquarelle").tint).toEqual({ defaultTintId: "plum" });
+    expect(getTheme("aquarelle").mode).toBeNull();
+    expect(getTheme("aquarelle").wallpaper).toBe(false);
   });
 
   it("exposes the accent palette size per theme", () => {
@@ -112,6 +125,7 @@ describe("theme tokens", () => {
     expect(getTheme("dots").accents).toBe(1);
     expect(getTheme("stripes").accents).toBe(1);
     expect(getTheme("cracks").accents).toBe(1);
+    expect(getTheme("aquarelle").accents).toBe(1);
     expect(getTheme("pop-punk").accents).toBe(6);
     expect(getTheme("hippie").accents).toBe(6);
   });
@@ -122,6 +136,7 @@ describe("theme tokens", () => {
     expect(resolveThemeMode("dots", "dark")).toBe("dark");
     expect(resolveThemeMode("stripes", "dark")).toBe("dark");
     expect(resolveThemeMode("cracks", "light")).toBe("light");
+    expect(resolveThemeMode("aquarelle", "dark")).toBe("dark");
     expect(resolveThemeMode("pop-punk", "light")).toBe("dark");
     expect(resolveThemeMode("hippie", "dark")).toBe("light");
   });
@@ -162,6 +177,9 @@ describe("theme tokens", () => {
       );
       expect(resolveThemeColors("cracks", "terracotta", mode)).toEqual(
         resolveThemeColors("basic", "terracotta", mode),
+      );
+      expect(resolveThemeColors("aquarelle", "plum", mode)).toEqual(
+        resolveThemeColors("basic", "plum", mode),
       );
     }
   });

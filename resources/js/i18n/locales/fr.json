@@ -211,6 +211,8 @@
     "stripesTagline": "Rayures diagonales en mouvement",
     "cracks": "Cracks",
     "cracksTagline": "Béton craquelé",
+    "aquarelle": "Aquarelle",
+    "aquarelleTagline": "Encre qui se propage sur le papier",
     "tintLabel": "Couleur dominante",
     "tintHueLabel": "Teinte personnalisée",
     "tintHueValue": "{{value}}°",

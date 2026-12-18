@@ -23,6 +23,7 @@ import Show from "@/pages/Pages/Show";
 import Premium from "@/pages/Premium";
 import Slug from "@/pages/Slug";
 import type { PageDocument } from "@/shared/page/types";
+import { deriveHueTint } from "@/themes/themeTokens";
 
 type PageThemeId = PageDocument["theme"]["themeId"];
 
@@ -120,5 +121,30 @@ describe("page theme boundaries", () => {
       /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="hippie"/,
     );
     expect(hippie).not.toContain("data-tint=");
+  });
+
+  it("passes the stored mode through for the tintable aquarelle theme", () => {
+    const light = renderShow(documentWithTheme("aquarelle", "light"));
+
+    expect(light).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="aquarelle"[^>]*data-tint="plum"/,
+    );
+
+    const dark = renderShow(documentWithTheme("aquarelle", "dark"));
+
+    expect(dark).toMatch(
+      /class="page-theme"[^>]*data-mode="dark"[^>]*data-theme="aquarelle"[^>]*data-tint="plum"/,
+    );
+  });
+
+  it("drops data-tint and derives the primary for a custom aquarelle hue", () => {
+    const markup = renderShow({
+      ...baseDocument,
+      theme: { themeId: "aquarelle", mode: "light", tintHue: 210 },
+    });
+
+    expect(markup).toContain('data-theme="aquarelle"');
+    expect(markup).not.toContain("data-tint=");
+    expect(markup).toContain(`--primary:${deriveHueTint(210, "light")}`);
   });
 });

@@ -137,7 +137,7 @@ export default function LinkWidget({
         <textarea
           ref={labelRef}
           aria-label={t("home.widgets.link.titleLabel")}
-          className="w-full resize-none overflow-y-auto bg-transparent p-0 text-base font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          className="theme-card-title w-full resize-none overflow-y-auto bg-transparent p-0 text-base font-semibold text-foreground outline-none placeholder:text-muted-foreground"
           onChange={(event) =>
             onChange({ ...widget, label: event.target.value })
           }
@@ -149,7 +149,7 @@ export default function LinkWidget({
       ) : (
         <input
           aria-label={t("home.widgets.link.titleLabel")}
-          className="w-full bg-transparent p-0 text-base font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          className="theme-card-title w-full bg-transparent p-0 text-base font-semibold text-foreground outline-none placeholder:text-muted-foreground"
           onChange={(event) =>
             onChange({ ...widget, label: event.target.value })
           }
@@ -192,7 +192,7 @@ export default function LinkWidget({
   ) : (
     <div className="flex flex-col gap-1">
       <span
-        className={`text-base font-semibold text-foreground ${
+        className={`theme-card-title text-base font-semibold text-foreground ${
           allowsMultilineLabel ? "line-clamp-3" : "truncate"
         }`}
       >

@@ -211,6 +211,8 @@
     "stripesTagline": "Sliding diagonal bands",
     "cracks": "Cracks",
     "cracksTagline": "Cracked concrete",
+    "aquarelle": "Aquarelle",
+    "aquarelleTagline": "Ink spreading on wet paper",
     "tintLabel": "Dominant color",
     "tintHueLabel": "Custom hue",
     "tintHueValue": "{{value}}°",
