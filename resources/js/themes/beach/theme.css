@@ -204,12 +204,6 @@
     box-shadow 300ms ease;
 }
 
-[data-theme="beach"] .theme-card-body {
-  position: relative;
-  z-index: 1;
-  overflow: hidden;
-}
-
 [data-theme="beach"] .theme-card-body-active {
   box-shadow:
     0 10px 34px rgba(110, 70, 60, 0.22),
@@ -288,35 +282,7 @@
   background-color: rgba(15, 30, 34, 0.42);
 }
 
-/* 5. Card decoration */
-[data-theme="beach"] .beach-card-decoration {
-  display: block;
-  z-index: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  color: var(--card-accent);
-  opacity: var(--beach-deco-opacity, 0.14);
-  -webkit-mask-image: linear-gradient(
-    to top,
-    #000 0%,
-    #000 54%,
-    rgba(0, 0, 0, 0.35) 82%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to top,
-    #000 0%,
-    #000 54%,
-    rgba(0, 0, 0, 0.35) 82%,
-    transparent 100%
-  );
-}
-
-[data-mode="dark"][data-theme="beach"] .beach-card-decoration {
-  --beach-deco-opacity: 0.2;
-}
-
-/* 6. Motion */
+/* 5. Motion */
 @media (prefers-reduced-motion: reduce) {
   [data-theme="beach"] .theme-card-body,
   [data-theme="beach"] .theme-profile {
