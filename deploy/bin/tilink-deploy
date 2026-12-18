@@ -126,7 +126,9 @@ deploy_env() {
 
   log_deploy "deploy start env=$env_name tag=$tag sha=$sha image=$TILINK_IMAGE"
 
-  docker pull "$TILINK_IMAGE" >/dev/null || die "docker pull failed for $TILINK_IMAGE"
+  if [[ "${DEPLOY_SKIP_PULL:-0}" != "1" ]]; then
+    docker pull "$TILINK_IMAGE" >/dev/null || die "docker pull failed for $TILINK_IMAGE"
+  fi
 
   docker run --rm --network "$TILINK_DATA_NETWORK" \
     --env-file "$(env_file_path "$env_name")" \
