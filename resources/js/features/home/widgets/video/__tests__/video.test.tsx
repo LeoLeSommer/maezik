@@ -35,6 +35,7 @@ function render(
     <Providers locale="en">
       <VideoWidget
         accessibilityLabel="Video"
+        cardId="card-1"
         contentHeight={200}
         contentWidth={200}
         editing={editing}

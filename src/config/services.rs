@@ -51,6 +51,12 @@ pub struct Brevo {
 }
 
 #[derive(Debug, Clone, Section)]
+pub struct Analytics {
+    #[env("GEOIP_DB_PATH", default = "")]
+    pub geoip_db_path: String,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct Stripe {
     #[env("STRIPE_SECRET_KEY", default = "")]
     pub secret_key: String,

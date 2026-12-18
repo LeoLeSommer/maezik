@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::analytics;
 use crate::config::services::AppSettings;
 use crate::http::locale;
 use crate::models::{Page as PageRecord, Subscription, User};
@@ -84,10 +85,21 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
         .await?
         .or_abort(404)?;
     let viewer: Option<User> = request.user().await?;
-    let onboarding = page.onboarded_at.is_none()
-        && page
-            .owner_id
-            .is_some_and(|owner_id| viewer.as_ref().is_some_and(|user| user.id as i64 == owner_id));
+    let is_owner = page
+        .owner_id
+        .is_some_and(|owner_id| viewer.as_ref().is_some_and(|user| user.id as i64 == owner_id));
+
+    if !is_owner {
+        let referrer_host = analytics::referrer_host(&request);
+        let country = analytics::client_country(&request);
+
+        if let Err(error) = analytics::record_page_view(page.id, laravel::time::today(), &referrer_host, &country).await
+        {
+            tracing::warn!(%error, page = %page.slug, "failed to record page view");
+        }
+    }
+
+    let onboarding = page.onboarded_at.is_none() && is_owner;
     let owner_premium = match page.owner_id {
         Some(owner_id) => Subscription::first_where(Subscription::user_id.eq(owner_id))
             .await?

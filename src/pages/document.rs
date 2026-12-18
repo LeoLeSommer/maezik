@@ -379,6 +379,14 @@ impl ThemeSettings {
 }
 
 impl PageDocument {
+    /// The validated HTTP(S) destination of a card, when it holds a link widget.
+    pub fn link_url(&self, card_id: &str) -> Option<&str> {
+        match self.widgets.get(card_id)? {
+            Widget::Link { url, .. } if is_http_url(url) => Some(url),
+            _ => None,
+        }
+    }
+
     /// Read-time view for a non-Premium owner; never persisted. Video cards are
     /// stripped from the widgets and from both layouts, and galleries keep their
     /// first free-plan images.

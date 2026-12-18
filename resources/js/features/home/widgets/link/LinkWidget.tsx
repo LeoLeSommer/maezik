@@ -11,6 +11,7 @@ import {
 } from "@/features/home/widgets/link/link";
 import LinkIcon from "@/features/home/widgets/link/LinkIcon";
 import type { LinkWidgetData } from "@/features/home/widgets/link/types";
+import { usePageDocument } from "@/shared/page/PageDocumentProvider";
 
 const FALLBACK_ICON_SIZE = 44;
 const SQUARE_ICON_RATIO = 0.5;
@@ -20,6 +21,7 @@ const LABEL_LINE_HEIGHT = 24;
 export type LinkWidgetProps = WidgetBodyProps<LinkWidgetData>;
 
 export default function LinkWidget({
+  cardId,
   widget,
   size,
   editing,
@@ -31,6 +33,7 @@ export default function LinkWidget({
   contentHeight,
 }: LinkWidgetProps) {
   const { t } = useTranslation();
+  const { slug } = usePageDocument();
   const urlRef = useRef<HTMLInputElement>(null);
   const labelRef = useRef<HTMLTextAreaElement>(null);
   const labelWidthRef = useRef(-1);
@@ -99,14 +102,6 @@ export default function LinkWidget({
 
     return () => observer.disconnect();
   }, [allowsMultilineLabel, editing, resizeLabel, widget.label]);
-
-  const handleOpen = useCallback(() => {
-    if (url === "") {
-      return;
-    }
-
-    window.open(url, "_blank", "noopener,noreferrer");
-  }, [url]);
 
   const icon = (
     <LinkIcon fill={size === "1x1"} size={iconSize} widget={widget} />
@@ -233,13 +228,14 @@ export default function LinkWidget({
   }
 
   return (
-    <button
+    <a
       aria-label={t("home.widgets.link.open", { name: label })}
       className="flex h-full w-full flex-1 text-left transition active:opacity-60"
-      onClick={handleOpen}
-      type="button"
+      href={`/out/${encodeURIComponent(slug)}/${encodeURIComponent(cardId)}`}
+      rel="noopener noreferrer"
+      target="_blank"
     >
       {body}
-    </button>
+    </a>
   );
 }
