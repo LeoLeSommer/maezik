@@ -1,5 +1,5 @@
 use app::models::{LinkClickDay, Page, PageViewDay, Subscription, User};
-use app::pages::document::PageDocument;
+use app::pages::document::{PageDocument, Widget};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
@@ -260,6 +260,160 @@ async fn stats_reject_unsupported_day_ranges(app: Application) -> laravel::Resul
         .await
         .assert_unprocessable()
         .assert_json(json!({ "error": "invalid_days" }));
+
+    Ok(())
+}
+
+fn demo_stats_app() -> Application {
+    app::testing::configure()
+        .with_env("DEMO_STATS_SLUGS", " default , ")
+        .create()
+}
+
+fn link_document(card_ids: &[&str]) -> PageDocument {
+    let mut document = PageDocument::default();
+
+    for card_id in card_ids {
+        document.widgets.insert(
+            (*card_id).to_owned(),
+            Widget::Link {
+                url: "https://example.com".to_owned(),
+                label: "Link".to_owned(),
+                image: None,
+            },
+        );
+    }
+
+    document
+}
+
+#[laravel::test(app = demo_stats_app)]
+async fn demo_stats_serve_the_synthetic_shape_to_a_free_owner(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let document = link_document(&["card-a", "card-b", "card-c"]);
+    let link_ids: Vec<String> = document
+        .widgets
+        .iter()
+        .filter(|(_, widget)| matches!(widget, Widget::Link { .. }))
+        .map(|(card_id, _)| card_id.clone())
+        .collect();
+    let page = create!(Page {
+        slug: "default",
+        content: document,
+        owner_id: Some(owner.id as i64),
+    })
+    .await?;
+    seed_view(&page, days_ago(0), "real.com", "FR", 5_000).await?;
+
+    let response = app.get("/default/stats?days=7").acting_as(&owner).await;
+    response.assert_ok();
+    let body = response.json();
+
+    assert_eq!(body["days"], json!(7));
+    let series = body["views"]["series"]
+        .as_array()
+        .expect("the response includes a series");
+    assert_eq!(series.len(), 7);
+    assert_eq!(series[0]["day"], json!(days_ago(6).format("%Y-%m-%d")));
+    assert_eq!(series[6]["day"], json!(days_ago(0).format("%Y-%m-%d")));
+
+    let total = body["views"]["total"].as_i64().expect("the response includes a total");
+    let sum: i64 = series
+        .iter()
+        .map(|point| point["count"].as_i64().expect("every series point has a count"))
+        .sum();
+    assert_eq!(total, sum);
+    assert!(total > 0 && total < 5_000);
+
+    for list in ["referrers", "countries", "clicks"] {
+        let rows = body[list].as_array().expect("the response includes the top list");
+        assert!(!rows.is_empty());
+        assert!(rows.len() <= 5);
+
+        let counts: Vec<i64> = rows
+            .iter()
+            .map(|row| row["count"].as_i64().expect("every row has a count"))
+            .collect();
+        assert!(counts.windows(2).all(|pair| pair[0] >= pair[1]));
+        assert!(counts.iter().all(|count| *count <= total));
+    }
+
+    let cards: Vec<&str> = body["clicks"]
+        .as_array()
+        .expect("the response includes clicks")
+        .iter()
+        .filter_map(|row| row["card"].as_str())
+        .collect();
+    assert_eq!(cards.len(), 5);
+    assert!(cards.iter().all(|card| link_ids.iter().any(|id| id == card)));
+
+    app.assert_database_count("page_view_days", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = demo_stats_app)]
+async fn demo_stats_are_deterministic_and_coherent_across_windows(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    seed_page("default", Some(owner.id as i64)).await?;
+
+    let first = app.get("/default/stats?days=7").acting_as(&owner).await;
+    first.assert_ok();
+    let second = app.get("/default/stats?days=7").acting_as(&owner).await;
+    second.assert_ok();
+    assert_eq!(first.json(), second.json());
+
+    let thirty = app.get("/default/stats?days=30").acting_as(&owner).await;
+    thirty.assert_ok();
+    let ninety = app.get("/default/stats?days=90").acting_as(&owner).await;
+    ninety.assert_ok();
+
+    let series_7 = first.json()["views"]["series"].as_array().expect("series").clone();
+    let series_30 = thirty.json()["views"]["series"].as_array().expect("series").clone();
+    let series_90 = ninety.json()["views"]["series"].as_array().expect("series").clone();
+    assert_eq!(series_30.len(), 30);
+    assert_eq!(series_90.len(), 90);
+    assert_eq!(series_7.as_slice(), &series_30[23..]);
+    assert_eq!(series_30.as_slice(), &series_90[60..]);
+
+    Ok(())
+}
+
+#[laravel::test(app = demo_stats_app)]
+async fn demo_stats_unlock_only_the_listed_slug(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let neighbor = User::factory().create().await?;
+    let stranger = User::factory().create().await?;
+    seed_page("default", Some(owner.id as i64)).await?;
+    seed_page("other", Some(neighbor.id as i64)).await?;
+
+    app.get("/default/stats").acting_as(&owner).await.assert_ok();
+
+    app.get("/other/stats")
+        .acting_as(&neighbor)
+        .await
+        .assert_forbidden()
+        .assert_json(json!({ "error": "premium_required" }));
+
+    app.get("/default/stats")
+        .acting_as(&stranger)
+        .await
+        .assert_forbidden()
+        .assert_json(json!({ "error": "forbidden" }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn stats_without_the_demo_env_stay_gated(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    seed_page("default", Some(owner.id as i64)).await?;
+
+    app.get("/default/stats?days=7")
+        .acting_as(&owner)
+        .await
+        .assert_forbidden()
+        .assert_json(json!({ "error": "premium_required" }));
 
     Ok(())
 }

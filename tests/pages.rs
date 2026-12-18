@@ -112,6 +112,49 @@ async fn the_home_page_showcase_lists_configured_pages_in_order(app: Application
     Ok(())
 }
 
+fn demo_stats_app() -> Application {
+    app::testing::configure()
+        .with_env("DEMO_STATS_SLUGS", "default")
+        .create()
+}
+
+#[laravel::test(app = demo_stats_app)]
+async fn demo_stats_unlock_the_premium_prop_on_the_listed_page_only(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let neighbor = User::factory().create().await?;
+    seed_page("default", Some(owner.id as i64)).await?;
+    seed_page("other", Some(neighbor.id as i64)).await?;
+
+    app.get("/default")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("premium", json!(true));
+
+    app.get("/other")
+        .acting_as(&neighbor)
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("premium", json!(false));
+
+    app.get("/default")
+        .acting_as(&neighbor)
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("premium", json!(false));
+
+    app.get("/default")
+        .await
+        .assert_inertia()
+        .component("Pages/Show")
+        .equals("premium", json!(false));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn non_canvas_pages_do_not_render_theme_attributes_on_html(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
