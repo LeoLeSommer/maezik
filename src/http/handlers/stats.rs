@@ -3,10 +3,12 @@ use std::collections::HashMap;
 use laravel::http::IntoResponse;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
-use laravel::time::{Dates, ToSpan};
+use laravel::time::{Dates, ToSpan, Weekday};
 use serde_json::{Value, json};
 
+use crate::config::services::AppSettings;
 use crate::models::{LinkClickDay, Page as PageRecord, PageViewDay, User};
+use crate::pages::document::Widget;
 use crate::pages::slug;
 
 #[laravel::query]
@@ -34,7 +36,11 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
         return Ok(error(403, "forbidden"));
     }
 
-    if !user.premium().await? {
+    let demo = laravel::config()
+        .section::<AppSettings>()
+        .is_demo_stats_page(&page.slug);
+
+    if !demo && !user.premium().await? {
         return Ok(error(403, "premium_required"));
     }
 
@@ -50,44 +56,50 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
     let today = laravel::time::today();
     let start = today.minus((days - 1).days());
 
-    let views = PageViewDay::query()
-        .filter(PageViewDay::page_id.eq(page.id) & PageViewDay::day.ge(start))
-        .get()
-        .await?;
-    let clicks = LinkClickDay::query()
-        .filter(LinkClickDay::page_id.eq(page.id) & LinkClickDay::day.ge(start))
-        .get()
-        .await?;
+    let (total, series, referrers, countries, card_clicks) = if demo {
+        demo_stats(&page, days, today)
+    } else {
+        let views = PageViewDay::query()
+            .filter(PageViewDay::page_id.eq(page.id) & PageViewDay::day.ge(start))
+            .get()
+            .await?;
+        let clicks = LinkClickDay::query()
+            .filter(LinkClickDay::page_id.eq(page.id) & LinkClickDay::day.ge(start))
+            .get()
+            .await?;
 
-    let mut total: i64 = 0;
-    let mut day_counts: HashMap<Date, i64> = HashMap::new();
-    let mut referrers: HashMap<String, i64> = HashMap::new();
-    let mut countries: HashMap<String, i64> = HashMap::new();
+        let mut total: i64 = 0;
+        let mut day_counts: HashMap<Date, i64> = HashMap::new();
+        let mut referrers: HashMap<String, i64> = HashMap::new();
+        let mut countries: HashMap<String, i64> = HashMap::new();
 
-    for view in views {
-        let count = i64::from(view.count);
-        total += count;
-        *day_counts.entry(view.day).or_default() += count;
-        *referrers.entry(view.referrer_host).or_default() += count;
+        for view in views {
+            let count = i64::from(view.count);
+            total += count;
+            *day_counts.entry(view.day).or_default() += count;
+            *referrers.entry(view.referrer_host).or_default() += count;
 
-        if !view.country.is_empty() {
-            *countries.entry(view.country).or_default() += count;
+            if !view.country.is_empty() {
+                *countries.entry(view.country).or_default() += count;
+            }
         }
-    }
 
-    let series: Vec<Value> = (0..days)
-        .map(|offset| {
-            let day = start.plus(offset.days());
-            let count = day_counts.get(&day).copied().unwrap_or(0);
+        let series: Vec<Value> = (0..days)
+            .map(|offset| {
+                let day = start.plus(offset.days());
+                let count = day_counts.get(&day).copied().unwrap_or(0);
 
-            json!({ "day": day.format("%Y-%m-%d"), "count": count })
-        })
-        .collect();
+                json!({ "day": day.format("%Y-%m-%d"), "count": count })
+            })
+            .collect();
 
-    let mut card_clicks: HashMap<String, i64> = HashMap::new();
-    for click in clicks {
-        *card_clicks.entry(click.card_id).or_default() += i64::from(click.count);
-    }
+        let mut card_clicks: HashMap<String, i64> = HashMap::new();
+        for click in clicks {
+            *card_clicks.entry(click.card_id).or_default() += i64::from(click.count);
+        }
+
+        (total, series, referrers, countries, card_clicks)
+    };
 
     Ok(Json(json!({
         "days": days,
@@ -106,6 +118,89 @@ pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel
             .collect::<Vec<_>>(),
     }))
     .into_response())
+}
+
+type DemoStats = (
+    i64,
+    Vec<Value>,
+    HashMap<String, i64>,
+    HashMap<String, i64>,
+    HashMap<String, i64>,
+);
+
+const DEMO_REFERRER_HOSTS: &[&str] = &["", "instagram.com", "tiktok.com", "google.com", "youtube.com"];
+const DEMO_COUNTRIES: &[&str] = &["FR", "US", "DE", "GB", "BE"];
+
+fn demo_stats(page: &PageRecord, days: i64, today: Date) -> DemoStats {
+    let start = today.minus((days - 1).days());
+    let seed = today.format("%Y-%m-%d");
+
+    let mut total: i64 = 0;
+    let series: Vec<Value> = (0..days)
+        .map(|offset| {
+            let day = start.plus(offset.days());
+            let count = demo_day_count(day);
+            total += count;
+
+            json!({ "day": day.format("%Y-%m-%d"), "count": count })
+        })
+        .collect();
+
+    let referrers = demo_counts(&format!("{seed}:referrers"), total, DEMO_REFERRER_HOSTS);
+
+    let countries = demo_counts(&format!("{seed}:countries"), total, DEMO_COUNTRIES);
+
+    let link_cards: Vec<&str> = page
+        .content
+        .widgets
+        .iter()
+        .filter(|(_, widget)| matches!(widget, Widget::Link { .. }))
+        .map(|(card_id, _)| card_id.as_str())
+        .take(5)
+        .collect();
+    let card_clicks = demo_counts(&format!("{seed}:clicks"), total, &link_cards);
+
+    (total, series, referrers, countries, card_clicks)
+}
+
+fn demo_day_count(day: Date) -> i64 {
+    let mut count = 10 + (demo_hash(&day.format("%Y-%m-%d")) % 71) as i64;
+
+    if matches!(day.weekday(), Weekday::Saturday | Weekday::Sunday) {
+        count += 15;
+    }
+
+    count.clamp(1, 200)
+}
+
+fn demo_counts(seed: &str, total: i64, keys: &[&str]) -> HashMap<String, i64> {
+    let weights: Vec<u64> = keys
+        .iter()
+        .map(|key| demo_hash(&format!("{seed}:{key}")) % 16 + 5)
+        .collect();
+    let weight_sum: u64 = weights.iter().sum();
+
+    if weight_sum == 0 {
+        return HashMap::new();
+    }
+
+    keys.iter()
+        .zip(weights)
+        .map(|(key, weight)| {
+            let count = (i128::from(total) * i128::from(weight) / i128::from(weight_sum)) as i64;
+
+            ((*key).to_owned(), count)
+        })
+        .collect()
+}
+
+fn demo_hash(input: &str) -> u64 {
+    const OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
+    const PRIME: u64 = 0x0000_0100_0000_01b3;
+
+    input
+        .bytes()
+        .fold(OFFSET_BASIS, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(PRIME))
 }
 
 fn top_five(counts: HashMap<String, i64>) -> Vec<(String, i64)> {

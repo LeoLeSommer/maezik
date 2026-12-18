@@ -1,3 +1,4 @@
+import { CLOUD_NEUTRALS, CLOUD_PRIMARY } from "@/themes/cloud/palette";
 import { HIPPIE_NEUTRALS } from "@/themes/hippie/palette";
 import { POOL_DARK, POOL_LIGHT, type PoolPalette } from "@/themes/pool/palette";
 import { POP_PUNK_NEUTRALS } from "@/themes/pop-punk/palette";
@@ -189,6 +190,18 @@ export const THEMES = [
     taglineKey: "theme.poolTagline",
     tint: null,
     palettes: { light: POOL_LIGHT, dark: POOL_DARK },
+    accents: 6,
+    wallpaper: false,
+    premium: true,
+  },
+  {
+    id: "cloud",
+    mode: "light",
+    labelKey: "theme.cloud",
+    taglineKey: "theme.cloudTagline",
+    tint: null,
+    primary: CLOUD_PRIMARY,
+    neutrals: CLOUD_NEUTRALS,
     accents: 6,
     wallpaper: false,
     premium: true,

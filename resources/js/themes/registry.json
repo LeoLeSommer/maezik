@@ -1,6 +1,24 @@
 {
-  "themes": ["basic", "dots", "stripes", "cracks", "pop-punk", "hippie", "aquarelle", "pool"],
-  "premiumThemes": ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "pool"],
+  "themes": [
+    "basic",
+    "dots",
+    "stripes",
+    "cracks",
+    "pop-punk",
+    "hippie",
+    "aquarelle",
+    "pool",
+    "cloud"
+  ],
+  "premiumThemes": [
+    "stripes",
+    "cracks",
+    "pop-punk",
+    "hippie",
+    "aquarelle",
+    "pool",
+    "cloud"
+  ],
   "tints": ["sage", "ocean", "plum", "terracotta", "amber", "rose"],
   "defaultTheme": "basic",
   "defaultMode": "light",
@@ -13,6 +31,7 @@
   },
   "fixedModes": {
     "pop-punk": "dark",
-    "hippie": "light"
+    "hippie": "light",
+    "cloud": "light"
   }
 }

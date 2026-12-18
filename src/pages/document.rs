@@ -1128,7 +1128,7 @@ mod tests {
             assert!(document.validate(true, None).is_ok(), "{theme_id} must stay free");
         }
 
-        for theme_id in ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "pool"] {
+        for theme_id in ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "pool", "cloud"] {
             let mut document = PageDocument::default();
             document.theme.theme_id = theme_id.to_owned();
 

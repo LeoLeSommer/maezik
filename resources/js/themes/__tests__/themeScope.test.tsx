@@ -122,6 +122,13 @@ describe("page theme boundaries", () => {
       /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="hippie"/,
     );
     expect(hippie).not.toContain("data-tint=");
+
+    const cloud = renderShow(documentWithTheme("cloud", "dark"));
+
+    expect(cloud).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="cloud"/,
+    );
+    expect(cloud).not.toContain("data-tint=");
   });
 
   it("passes the stored mode and drops data-tint for the fixed-palette pool theme", () => {

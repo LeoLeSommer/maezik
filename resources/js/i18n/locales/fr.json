@@ -215,6 +215,8 @@
     "aquarelleTagline": "Encre qui se propage sur le papier",
     "pool": "Piscine",
     "poolTagline": "Caustiques lumineuses et bulles dans l'eau",
+    "cloud": "Nuage",
+    "cloudTagline": "Or du soir sur nuages de coton",
     "tintLabel": "Couleur dominante",
     "tintHueLabel": "Teinte personnalisée",
     "tintHueValue": "{{value}}°",

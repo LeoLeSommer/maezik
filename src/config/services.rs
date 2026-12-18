@@ -12,6 +12,14 @@ pub struct AppSettings {
     pub default_page_slug: String,
     #[env("SHOWCASE_SLUGS", separator = ",", default = vec![])]
     pub showcase_slugs: Vec<String>,
+    #[env("DEMO_STATS_SLUGS", separator = ",", default = vec![])]
+    pub demo_stats_slugs: Vec<String>,
+}
+
+impl AppSettings {
+    pub fn is_demo_stats_page(&self, slug: &str) -> bool {
+        !slug.is_empty() && self.demo_stats_slugs.iter().any(|entry| entry.trim() == slug)
+    }
 }
 
 #[derive(Debug, Clone, Section)]
