@@ -1,0 +1,465 @@
+/* Theme: pool
+ * Mode: free · Palette: fixed · Ambience: caustics + bubbles
+ * Sections: 1 tokens · 2 backdrop · 3 accent palette · 4 surfaces · 5 bubbles · 6 motion */
+
+/* 1. Tokens */
+[data-theme="pool"] {
+  --background: #dff6f4;
+  --foreground: #0a3540;
+  --card: #f5fffd;
+  --card-foreground: #0a3540;
+  --popover: #f5fffd;
+  --popover-foreground: #0a3540;
+  --primary: #0e8496;
+  --primary-foreground: #f7f6f2;
+  --secondary: #caebeb;
+  --secondary-foreground: #0b4d5a;
+  --muted: #c7ebe8;
+  --muted-foreground: #37666f;
+  --accent: #caebeb;
+  --accent-foreground: #0b4d5a;
+  --destructive: #b4544b;
+  --border: #9fd7d6;
+  --input: #9fd7d6;
+  --ring: #0e8496;
+  --surface: #c2e6e7;
+  --surface-foreground: #0c5664;
+}
+
+[data-mode="dark"][data-theme="pool"] {
+  --background: #06202b;
+  --foreground: #e6fbfc;
+  --card: #0c2e3b;
+  --card-foreground: #e6fbfc;
+  --popover: #0c2e3b;
+  --popover-foreground: #e6fbfc;
+  --primary: #4fd3e1;
+  --primary-foreground: #14191b;
+  --secondary: #0f3541;
+  --secondary-foreground: #bcf0f4;
+  --muted: #133b48;
+  --muted-foreground: #9bc8d0;
+  --accent: #0f3541;
+  --accent-foreground: #bcf0f4;
+  --destructive: #e68e84;
+  --border: #1e5563;
+  --input: #1e5563;
+  --ring: #4fd3e1;
+  --surface: #15444f;
+  --surface-foreground: #b1edf3;
+}
+
+/* 2. Backdrop */
+[data-theme="pool"] {
+  --theme-backdrop:
+    radial-gradient(60% 54% at 12% 8%, #ffffffb3, transparent 64%),
+    radial-gradient(56% 50% at 88% 22%, #c2e6e7a6, transparent 66%),
+    radial-gradient(64% 58% at 54% 96%, #0c869b59, transparent 72%);
+}
+
+[data-mode="dark"][data-theme="pool"] {
+  --theme-backdrop:
+    radial-gradient(64% 58% at 16% 0%, #4fd3e14d, transparent 64%),
+    radial-gradient(56% 50% at 92% 14%, #0e667866, transparent 66%),
+    radial-gradient(68% 60% at 52% 100%, #03141ccc, transparent 72%);
+}
+
+[data-theme="pool"] .pool-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-theme="pool"] .pool-fallback {
+  display: block;
+}
+
+/* 3. Accent palette */
+[data-theme="pool"] .theme-card,
+[data-theme="pool"] .theme-profile,
+[data-theme="pool"] .theme-slot,
+[data-theme="pool"] .theme-placeholder {
+  --card-accent: #16b3c4;
+}
+
+[data-theme="pool"] [data-accent="0"] {
+  --card-accent: #16b3c4;
+}
+
+[data-theme="pool"] [data-accent="1"] {
+  --card-accent: #3e8fd8;
+}
+
+[data-theme="pool"] [data-accent="2"] {
+  --card-accent: #4ec6a3;
+}
+
+[data-theme="pool"] [data-accent="3"] {
+  --card-accent: #f2b65a;
+}
+
+[data-theme="pool"] [data-accent="4"] {
+  --card-accent: #f08ba0;
+}
+
+[data-theme="pool"] [data-accent="5"] {
+  --card-accent: #227c8e;
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-card,
+[data-mode="dark"][data-theme="pool"] .theme-profile,
+[data-mode="dark"][data-theme="pool"] .theme-slot,
+[data-mode="dark"][data-theme="pool"] .theme-placeholder {
+  --card-accent: #3fd3e1;
+}
+
+[data-mode="dark"][data-theme="pool"] [data-accent="0"] {
+  --card-accent: #3fd3e1;
+}
+
+[data-mode="dark"][data-theme="pool"] [data-accent="1"] {
+  --card-accent: #6fa8f2;
+}
+
+[data-mode="dark"][data-theme="pool"] [data-accent="2"] {
+  --card-accent: #6adbb6;
+}
+
+[data-mode="dark"][data-theme="pool"] [data-accent="3"] {
+  --card-accent: #f4c470;
+}
+
+[data-mode="dark"][data-theme="pool"] [data-accent="4"] {
+  --card-accent: #f2a2b5;
+}
+
+[data-mode="dark"][data-theme="pool"] [data-accent="5"] {
+  --card-accent: #4fa5b8;
+}
+
+/* 4. Surfaces */
+[data-theme="pool"] .theme-card {
+  background-color: #f8fffe;
+  background-image: linear-gradient(160deg, #f8fffe, #eafbfa 52%, #ddf5f5);
+  border-radius: 1.75rem;
+  box-shadow: 0 14px 36px rgb(8 51 61 / 0.14);
+  transform: none;
+}
+
+[data-theme="pool"] .theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      36% 32% at 18% 12%,
+      rgb(255 255 255 / 0.72),
+      transparent 70%
+    ),
+    radial-gradient(
+      32% 28% at 82% 26%,
+      rgb(22 179 196 / 0.22),
+      transparent 72%
+    ),
+    radial-gradient(
+      34% 30% at 64% 88%,
+      rgb(255 255 255 / 0.48),
+      transparent 74%
+    );
+  opacity: 0.85;
+}
+
+[data-theme="pool"] .theme-card-body {
+  position: relative;
+  z-index: 1;
+  background-color: rgb(255 255 255 / 0.48);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+  border-color: color-mix(in srgb, var(--card-accent) 42%, #ffffff);
+  border-radius: 1.75rem;
+  box-shadow:
+    0 12px 32px rgb(8 51 61 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.78);
+  overflow: hidden;
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+[data-theme="pool"] .theme-card-body-active {
+  border-color: color-mix(in srgb, var(--card-accent) 58%, #ffffff);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--card-accent) 38%, transparent),
+    0 14px 36px rgb(8 51 61 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+[data-theme="pool"] .theme-card-body-lifted {
+  border-color: color-mix(in srgb, var(--card-accent) 62%, #ffffff);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--card-accent) 38%, transparent),
+    0 24px 56px rgb(8 51 61 / 0.24),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+[data-theme="pool"] .theme-card-active {
+  border-color: color-mix(in srgb, var(--card-accent) 60%, transparent);
+}
+
+[data-theme="pool"] .theme-profile {
+  background-color: #f8fffe;
+  background-image: linear-gradient(160deg, #f8fffe, #eafbfa 52%, #ddf5f5);
+  border-radius: 1.75rem;
+  box-shadow: 0 14px 36px rgb(8 51 61 / 0.14);
+}
+
+[data-theme="pool"] .theme-profile-surface {
+  background-color: #eafbfa;
+  background-image:
+    radial-gradient(
+      36% 32% at 18% 14%,
+      rgb(255 255 255 / 0.72),
+      transparent 72%
+    ),
+    radial-gradient(
+      32% 28% at 82% 22%,
+      rgb(22 179 196 / 0.22),
+      transparent 74%
+    ),
+    linear-gradient(160deg, #f8fffe, #eafbfa 52%, #ddf5f5);
+  border-radius: 1.75rem;
+}
+
+[data-theme="pool"] .theme-profile-surface > :not(.theme-pool-bubbles) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-theme="pool"] .theme-avatar {
+  border-color: #ffffff;
+  background-color: var(--primary);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--card-accent) 40%, transparent),
+    0 10px 26px color-mix(in srgb, var(--primary) 32%, transparent);
+}
+
+[data-theme="pool"] .theme-icon {
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 4px 14px rgb(8 51 61 / 0.14),
+    0 0 0 2px color-mix(in srgb, var(--card-accent) 32%, transparent);
+}
+
+[data-theme="pool"] .theme-slot,
+[data-theme="pool"] .theme-placeholder {
+  background-color: rgb(255 255 255 / 0.32);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+  border: 1.5px dashed color-mix(in srgb, var(--card-accent) 48%, #ffffff);
+  border-radius: 1.75rem;
+}
+
+[data-theme="pool"] .theme-slot-face {
+  background-color: var(--card-accent);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--card-accent) 34%, transparent),
+    0 0 0 2px rgb(255 255 255 / 0.7);
+}
+
+[data-theme="pool"] .theme-option {
+  border-color: color-mix(in srgb, var(--border) 80%, #ffffff);
+  border-radius: 1.25rem;
+}
+
+[data-theme="pool"] .theme-option[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-card {
+  background-color: #0b2b36;
+  background-image: linear-gradient(160deg, #0b2b36, #0a2430 52%, #08202a);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.46);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-card::before {
+  background-image:
+    radial-gradient(
+      36% 32% at 18% 12%,
+      rgb(214 255 251 / 0.18),
+      transparent 70%
+    ),
+    radial-gradient(32% 28% at 82% 26%, rgb(79 211 225 / 0.2), transparent 72%),
+    radial-gradient(
+      34% 30% at 64% 88%,
+      rgb(214 255 251 / 0.12),
+      transparent 74%
+    );
+  opacity: 0.7;
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-card-body {
+  background-color: rgb(7 29 38 / 0.55);
+  border-color: color-mix(in srgb, var(--card-accent) 42%, #0c2e3b);
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-card-body-active {
+  border-color: color-mix(in srgb, var(--card-accent) 58%, #0c2e3b);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--card-accent) 40%, transparent),
+    0 14px 36px rgb(0 0 0 / 0.48),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-card-body-lifted {
+  border-color: color-mix(in srgb, var(--card-accent) 62%, #0c2e3b);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--card-accent) 40%, transparent),
+    0 24px 56px rgb(0 0 0 / 0.56),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-profile {
+  background-color: #0b2b36;
+  background-image: linear-gradient(160deg, #0b2b36, #0a2430 52%, #08202a);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.46);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-profile-surface {
+  background-color: #0a2430;
+  background-image:
+    radial-gradient(
+      36% 32% at 18% 14%,
+      rgb(214 255 251 / 0.16),
+      transparent 72%
+    ),
+    radial-gradient(32% 28% at 82% 22%, rgb(79 211 225 / 0.2), transparent 74%),
+    linear-gradient(160deg, #0b2b36, #0a2430 52%, #08202a);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-avatar {
+  border-color: rgb(255 255 255 / 0.24);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--card-accent) 40%, transparent),
+    0 10px 26px rgb(0 0 0 / 0.45);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-icon {
+  border-color: rgb(255 255 255 / 0.2);
+  box-shadow:
+    0 4px 14px rgb(0 0 0 / 0.4),
+    0 0 0 2px color-mix(in srgb, var(--card-accent) 34%, transparent);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-slot,
+[data-mode="dark"][data-theme="pool"] .theme-placeholder {
+  background-color: rgb(7 29 38 / 0.42);
+  border-color: color-mix(in srgb, var(--card-accent) 48%, #0c2e3b);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-slot-face {
+  box-shadow:
+    0 8px 20px rgb(0 0 0 / 0.4),
+    0 0 0 2px rgb(255 255 255 / 0.14);
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-option {
+  border-color: color-mix(in srgb, var(--border) 80%, #0c2e3b);
+}
+
+/* 5. Bubbles */
+.theme-pool-bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  container-type: size;
+}
+
+.theme-pool-bubble {
+  position: absolute;
+  top: 100%;
+  display: block;
+  border-radius: 9999px;
+  opacity: var(--pool-bubble-opacity, 0.76);
+  background:
+    radial-gradient(
+      circle at 30% 26%,
+      rgb(255 255 255 / 0.9) 0 12%,
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--card-accent, #16b3c4) 24%, transparent),
+      color-mix(in srgb, var(--card-accent, #16b3c4) 46%, transparent) 72%,
+      transparent 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    0 0 0 1px color-mix(in srgb, var(--card-accent, #16b3c4) 32%, transparent),
+    0 0 10px color-mix(in srgb, var(--card-accent, #16b3c4) 24%, transparent);
+  animation: theme-pool-bubble-rise var(--pool-bubble-duration, 16s) linear
+    var(--pool-bubble-delay, 0s) infinite;
+  will-change: transform;
+}
+
+[data-mode="dark"][data-theme="pool"] .theme-pool-bubble {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.35),
+    0 0 0 1px color-mix(in srgb, var(--card-accent, #3fd3e1) 40%, transparent),
+    0 0 12px color-mix(in srgb, var(--card-accent, #3fd3e1) 30%, transparent);
+}
+
+@keyframes theme-pool-bubble-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--pool-bubble-opacity, 0.76);
+  }
+  50% {
+    transform: translate3d(
+      calc(var(--pool-bubble-drift, 0px) * -0.4),
+      -55cqh,
+      0
+    );
+  }
+  88% {
+    opacity: var(--pool-bubble-opacity, 0.76);
+  }
+  100% {
+    transform: translate3d(
+      var(--pool-bubble-drift, 0px),
+      calc(-112cqh - var(--pool-bubble-size, 12px)),
+      0
+    );
+    opacity: 0;
+  }
+}
+
+/* 6. Motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="pool"] .theme-card-body,
+  [data-theme="pool"] .theme-profile {
+    transition: none;
+  }
+
+  .theme-pool-bubble {
+    animation: none;
+    display: none;
+  }
+}

@@ -124,6 +124,22 @@ describe("page theme boundaries", () => {
     expect(hippie).not.toContain("data-tint=");
   });
 
+  it("passes the stored mode and drops data-tint for the fixed-palette pool theme", () => {
+    const light = renderShow(documentWithTheme("pool", "light"));
+
+    expect(light).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="pool"/,
+    );
+
+    const dark = renderShow(documentWithTheme("pool", "dark"));
+
+    expect(dark).toMatch(
+      /class="page-theme"[^>]*data-mode="dark"[^>]*data-theme="pool"/,
+    );
+    expect(light).not.toContain("data-tint=");
+    expect(dark).not.toContain("data-tint=");
+  });
+
   it("passes the stored mode through for the tintable aquarelle theme", () => {
     const light = renderShow(documentWithTheme("aquarelle", "light"));
 

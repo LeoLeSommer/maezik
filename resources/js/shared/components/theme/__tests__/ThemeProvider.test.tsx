@@ -85,6 +85,12 @@ describe("ThemeProvider global tint", () => {
         tint: "rose" as const,
       },
       { themeId: "hippie" as const, mode: "dark" as const, tintHue: 210 },
+      {
+        themeId: "pool" as const,
+        mode: "light" as const,
+        tint: "rose" as const,
+      },
+      { themeId: "pool" as const, mode: "dark" as const, tintHue: 210 },
     ]) {
       const markup = renderTheme(theme);
 

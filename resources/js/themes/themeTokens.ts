@@ -1,4 +1,5 @@
 import { HIPPIE_NEUTRALS } from "@/themes/hippie/palette";
+import { POOL_DARK, POOL_LIGHT, type PoolPalette } from "@/themes/pool/palette";
 import { POP_PUNK_NEUTRALS } from "@/themes/pop-punk/palette";
 import {
   contrastRatio,
@@ -98,6 +99,7 @@ type ThemeDefinition = {
 } & (
   | { mode: null; tint: { defaultTintId: TintId }; neutrals: null }
   | { mode: ThemeMode; tint: null; primary: string; neutrals: NeutralColors }
+  | { mode: null; tint: null; palettes: Record<ThemeMode, PoolPalette> }
 );
 
 export const THEMES = [
@@ -177,6 +179,17 @@ export const THEMES = [
     tint: { defaultTintId: "plum" },
     neutrals: null,
     accents: 1,
+    wallpaper: false,
+    premium: true,
+  },
+  {
+    id: "pool",
+    mode: null,
+    labelKey: "theme.pool",
+    taglineKey: "theme.poolTagline",
+    tint: null,
+    palettes: { light: POOL_LIGHT, dark: POOL_DARK },
+    accents: 6,
     wallpaper: false,
     premium: true,
   },
@@ -273,12 +286,22 @@ export function resolveThemeColors(
   const theme = getTheme(themeId);
   const resolvedMode = theme.mode ?? mode;
   const isDark = resolvedMode === "dark";
-  const neutrals = theme.neutrals ?? (isDark ? DARK_NEUTRALS : LIGHT_NEUTRALS);
-  const primary = theme.tint
-    ? isTintHue(hue)
-      ? deriveHueTint(hue, resolvedMode)
-      : getTint(tintId ?? theme.tint.defaultTintId)[resolvedMode]
-    : theme.primary;
+  let neutrals: NeutralColors;
+  let primary: string;
+
+  if ("palettes" in theme) {
+    const palette = theme.palettes[resolvedMode];
+
+    neutrals = palette.neutrals;
+    primary = palette.primary;
+  } else {
+    neutrals = theme.neutrals ?? (isDark ? DARK_NEUTRALS : LIGHT_NEUTRALS);
+    primary = theme.tint
+      ? isTintHue(hue)
+        ? deriveHueTint(hue, resolvedMode)
+        : getTint(tintId ?? theme.tint.defaultTintId)[resolvedMode]
+      : theme.primary;
+  }
   const secondary = mixHex(neutrals.background, primary, isDark ? 0.12 : 0.1);
   const secondaryForeground = mixHex(
     neutrals.foreground,

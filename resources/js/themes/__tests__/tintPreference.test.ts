@@ -46,5 +46,7 @@ describe("resolveThemeTint", () => {
     expect(resolveThemeTint(getTheme("pop-punk"), undefined, 210)).toEqual({});
     expect(resolveThemeTint(getTheme("hippie"), "rose")).toEqual({});
     expect(resolveThemeTint(getTheme("hippie"), undefined, 210)).toEqual({});
+    expect(resolveThemeTint(getTheme("pool"), "rose")).toEqual({});
+    expect(resolveThemeTint(getTheme("pool"), undefined, 210)).toEqual({});
   });
 });

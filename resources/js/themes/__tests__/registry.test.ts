@@ -16,19 +16,28 @@ describe("theme registry", () => {
     for (const theme of THEMES) {
       if (theme.tint) {
         expect(defaultTints[theme.id]).toBe(theme.tint.defaultTintId);
+        expect(fixedModes[theme.id]).toBeUndefined();
         expect(DEFAULT_TINTS[theme.id as keyof typeof DEFAULT_TINTS]).toBe(
           theme.tint.defaultTintId,
         );
-      } else {
+      } else if (theme.mode !== null) {
         expect(fixedModes[theme.id]).toBe(theme.mode);
+        expect(defaultTints[theme.id]).toBeUndefined();
+      } else {
+        expect(defaultTints[theme.id]).toBeUndefined();
+        expect(fixedModes[theme.id]).toBeUndefined();
       }
     }
+
+    expect(defaultTints.pool).toBeUndefined();
+    expect(fixedModes.pool).toBeUndefined();
   });
 
   it("matches the premium themes of the client", () => {
     expect(registry.premiumThemes).toEqual(
       THEMES.filter((theme) => theme.premium).map((theme) => theme.id),
     );
+    expect(registry.premiumThemes).toContain("pool");
     expect(
       THEMES.filter((theme) => !theme.premium).map((theme) => theme.id),
     ).toEqual(["basic", "dots"]);
