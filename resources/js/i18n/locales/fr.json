@@ -249,6 +249,26 @@
     "copyPageLink": "Copier le lien de la page",
     "pageLinkCopied": "Lien copié"
   },
+  "stats": {
+    "title": "Statistiques",
+    "premiumBadge": "Premium",
+    "rangeLabel": "Période",
+    "range7": "7 jours",
+    "range30": "30 jours",
+    "range90": "90 jours",
+    "totalViews": "Vues",
+    "viewsPerDay": "Vues par jour",
+    "referrers": "Principales provenances",
+    "countries": "Principaux pays",
+    "clicks": "Liens les plus cliqués",
+    "direct": "Direct",
+    "deletedLink": "Lien supprimé",
+    "empty": "Aucune donnée pour cette période.",
+    "loading": "Chargement…",
+    "error": "Impossible de charger les statistiques.",
+    "retry": "Réessayer",
+    "barLabel": "{{day}} : {{count}} vues"
+  },
   "landing": {
     "title": "Tilink",
     "tagline": "Votre espace personnel, en une page.",

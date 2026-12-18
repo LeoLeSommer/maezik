@@ -8,3 +8,4 @@ pub mod pages;
 pub mod premium;
 pub mod sessions;
 pub mod social;
+pub mod stats;

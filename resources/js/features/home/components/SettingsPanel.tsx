@@ -20,6 +20,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import PremiumPreviewBanner from "@/features/home/components/PremiumPreviewBanner";
+import StatsPanel from "@/features/home/components/StatsPanel";
 import WallpaperPicker from "@/features/home/components/WallpaperPicker";
 import { GRID_BREAKPOINT } from "@/features/home/helpers/gridLayout";
 import ButtonGroup from "@/shared/components/ButtonGroup";
@@ -352,6 +353,8 @@ export default function SettingsPanel({
                 ) : null}
 
                 {theme.wallpaper ? <WallpaperPicker /> : null}
+
+                <StatsPanel />
               </div>
 
               {galleryMounted ? (

@@ -261,4 +261,15 @@ describe("SettingsPanel", () => {
     expect(markup).not.toContain("Premium preview");
     expect(markup).not.toContain("Unlock");
   });
+
+  it("shows the locked statistics row linking to premium for free owners", () => {
+    const markup = render("en");
+    const scroll = scrollContainer(markup);
+
+    expect(scroll).toContain("Statistics");
+    expect(scroll).toContain('href="/premium"');
+    expect(scroll).toContain("lucide-lock");
+
+    expect(render("fr")).toContain("Statistiques");
+  });
 });
