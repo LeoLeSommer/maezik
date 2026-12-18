@@ -1,12 +1,17 @@
 import {
+  ACCUMULATOR_LIMIT,
   canvasPixelSize,
   clampDevicePixelRatio,
   COMPACT_MAX_STEPS_PER_FRAME,
+  COMPACT_MAX_STEPS_PER_SECOND,
   COMPACT_SIMULATION_HEIGHT,
   MAX_DEVICE_PIXEL_RATIO,
   MAX_SIMULATION_WIDTH,
   MAX_STEPS_PER_FRAME,
+  MAX_STEPS_PER_SECOND,
   maxStepsPerFrame,
+  maxStepsPerSecond,
+  scheduleSteps,
   SIMULATION_HEIGHT,
   simulationSize,
 } from "@/themes/aquarelle/simulation";
@@ -55,5 +60,40 @@ describe("aquarelle simulation size", () => {
     expect(maxStepsPerFrame(true)).toBe(COMPACT_MAX_STEPS_PER_FRAME);
     expect(MAX_STEPS_PER_FRAME).toBe(80);
     expect(COMPACT_MAX_STEPS_PER_FRAME).toBe(40);
+  });
+
+  it("paces steps per second for the 30 fps backdrop", () => {
+    expect(maxStepsPerSecond(false)).toBe(MAX_STEPS_PER_SECOND);
+    expect(maxStepsPerSecond(true)).toBe(COMPACT_MAX_STEPS_PER_SECOND);
+    expect(MAX_STEPS_PER_SECOND).toBe(2400);
+    expect(COMPACT_MAX_STEPS_PER_SECOND).toBe(1200);
+  });
+
+  it("schedules steps from elapsed time and keeps the overflow credit bounded", () => {
+    expect(scheduleSteps(0, 1 / 30, MAX_STEPS_PER_SECOND, 80)).toEqual({
+      steps: 80,
+      accumulator: 0,
+    });
+    expect(scheduleSteps(0, 1 / 60, MAX_STEPS_PER_SECOND, 80)).toEqual({
+      steps: 40,
+      accumulator: 0,
+    });
+    expect(scheduleSteps(0, 1 / 60, COMPACT_MAX_STEPS_PER_SECOND, 40)).toEqual({
+      steps: 20,
+      accumulator: 0,
+    });
+
+    const partial = scheduleSteps(0.5, 0, MAX_STEPS_PER_SECOND, 80);
+
+    expect(partial).toEqual({ steps: 0, accumulator: 0.5 });
+    expect(scheduleSteps(0, -1, MAX_STEPS_PER_SECOND, 80)).toEqual({
+      steps: 0,
+      accumulator: 0,
+    });
+
+    const overflow = scheduleSteps(0, 1, MAX_STEPS_PER_SECOND, 80);
+
+    expect(overflow.steps).toBe(80);
+    expect(overflow.accumulator).toBe(ACCUMULATOR_LIMIT);
   });
 });

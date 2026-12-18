@@ -16,19 +16,24 @@ float aa=an*9.;vec2 q=vec2(cos(aa)*p.x+sin(aa)*p.y,-sin(aa)*p.x+cos(aa)*p.y);
 float fb=nz(q*vec2(.03,.7))*.6+nz(q*vec2(.07,1.7))*.4;
 o=vec4(low,t,clamp(an,0.,1.),fb);}`;
 
+// Permeability: paper channels become (permeability, threshold, cos(angle), sin(angle)).
+export const PERMEABILITY_SHADER = `#version 300 es\nprecision highp float;uniform sampler2D uP;out vec4 o;\nuniform float uThr,uHet,uFib,uFL;\nvoid main(){vec4 t=texelFetch(uP,ivec2(gl_FragCoord.xy),0);\nfloat perm=clamp(mix(1.,.08+2.2*smoothstep(.25,.7,t.r),uHet)*max(mix(1.,.1+1.8*smoothstep(.3,.7,t.a),uFL),.03),.004,1.);\nfloat thr=uThr*mix(1.,.3+1.4*t.g,uFib);\nfloat ang=t.b*9.;\no=vec4(perm,thr,cos(ang),sin(ang));}`;
+
+// White rays modulate the baked permeability so the simulation steps read one texture per neighbour.
+export const RAY_FACTOR_SHADER = `#version 300 es\nprecision highp float;uniform sampler2D uPK,uRayT;out vec4 o;\nvoid main(){vec4 p=texelFetch(uPK,ivec2(gl_FragCoord.xy),0);float rb=texelFetch(uRayT,ivec2(gl_FragCoord.xy),0).r;\no=vec4(p.r*(1.-.97*rb),p.g*(1.+4.*rb),p.ba);}`;
+
 // Simulation: water enters a neighbour pixel when its pressure passes the paper threshold.
 export const UPDATE_SHADER = `#version 300 es
-precision highp float;uniform sampler2D uS,uP,uRayT;uniform vec2 uSz;
-uniform float uRate,uThr,uHet,uFib,uEvap,uFade,uAni,uMob,uFL;uniform vec4 uDrop;uniform vec2 uDB;uniform vec3 uCa,uCb;out vec4 o;${NOISE}
+precision highp float;uniform sampler2D uS,uPK;uniform vec2 uSz;
+uniform float uRate,uEvap,uFade,uAni,uMob;uniform vec4 uDrop;uniform vec2 uDB;uniform vec3 uCa,uCb;out vec4 o;${NOISE}
 ivec2 sz;
 vec4 S(ivec2 q){return texelFetch(uS,clamp(q,ivec2(0),sz-1),0);}
-vec3 PK(ivec2 q){vec4 t=texelFetch(uP,clamp(q,ivec2(0),sz-1),0);float rb=texelFetch(uRayT,clamp(q,ivec2(0),sz-1),0).r;
-return vec3(clamp(mix(1.,.08+2.2*smoothstep(.25,.7,t.r),uHet)*max(mix(1.,.1+1.8*smoothstep(.3,.7,t.a),uFL),.03)*(1.-.97*rb),.004,1.),uThr*mix(1.,.3+1.4*t.g,uFib)*(1.+4.*rb),t.b*9.);}
+vec4 Q(ivec2 q){return texelFetch(uPK,clamp(q,ivec2(0),sz-1),0);}
 const ivec2 O[8]=ivec2[8](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1),ivec2(1,1),ivec2(-1,1),ivec2(1,-1),ivec2(-1,-1));
 void main(){sz=ivec2(uSz);ivec2 ip=ivec2(gl_FragCoord.xy);
-vec4 s=S(ip);vec3 pc=PK(ip);float w=s.a;vec3 pig=s.rgb,dp=pig;float dw=w;
-for(int i=0;i<8;i++){ivec2 q=ip+O[i];vec4 sn=S(q);vec3 pn=PK(q);
-vec2 dv=normalize(vec2(O[i]));float c1=dot(dv,vec2(cos(pc.z),sin(pc.z))),c2=dot(dv,vec2(cos(pn.z),sin(pn.z)));
+vec4 s=S(ip);vec4 pc=Q(ip);float w=s.a;vec3 pig=s.rgb,dp=pig;float dw=w;
+for(int i=0;i<8;i++){ivec2 q=ip+O[i];vec4 sn=S(q);vec4 pn=Q(q);
+vec2 dv=normalize(vec2(O[i]));float c1=dot(dv,pc.ba),c2=dot(dv,pn.ba);
 float ke=.5*(pc.x+pn.x)*(i<4?1.:.5)*uRate*mix(1.,.05+1.35*.5*(c1*c1+c2*c2),uAni);
 float fin=ke*max(sn.a-w,0.)*step(pc.y,sn.a);
 float fout=ke*max(w-sn.a,0.)*step(pn.y,w);

@@ -1,4 +1,5 @@
 import {
+  MIN_FRAME_INTERVAL_MS,
   PREFERS_REDUCED_MOTION_QUERY,
   prefersReducedMotion,
   shouldAnimate,
@@ -25,6 +26,11 @@ describe("aquarelle motion", () => {
     ).toBe(true);
     expect(prefersReducedMotion(() => false)).toBe(false);
     expect(prefersReducedMotion()).toBe(false);
+  });
+
+  it("throttles the backdrop repaint to 30 fps", () => {
+    expect(MIN_FRAME_INTERVAL_MS).toBeCloseTo(1000 / 30, 5);
+    expect(MIN_FRAME_INTERVAL_MS).toBeGreaterThanOrEqual((1000 / 60) * 2);
   });
 
   it("pre-simulates a fixed static frame for reduced motion", () => {

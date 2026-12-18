@@ -1,5 +1,9 @@
 export const PREFERS_REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
+// The watercolour backdrop repaints at 30 fps: soft ink diffusion stays smooth while halving
+// simulation, display shader and glass backdrop-filter work.
+export const MIN_FRAME_INTERVAL_MS = 1000 / 30;
+
 // Reduced motion: seeded drops pre-simulated once, then no animation loop.
 export const STATIC_DROPS = [
   { x: 0.24, y: 0.38 },

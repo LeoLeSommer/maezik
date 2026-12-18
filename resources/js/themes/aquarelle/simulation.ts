@@ -4,6 +4,11 @@ export const MAX_SIMULATION_WIDTH = 1000;
 export const MAX_DEVICE_PIXEL_RATIO = 1.5;
 export const MAX_STEPS_PER_FRAME = 80;
 export const COMPACT_MAX_STEPS_PER_FRAME = 40;
+// The backdrop updates at 30 fps: half the steps, each with a doubled flow rate, match the
+// approved 60 fps mockup while halving simulation, display and backdrop-filter work.
+export const MAX_STEPS_PER_SECOND = 2400;
+export const COMPACT_MAX_STEPS_PER_SECOND = 1200;
+export const ACCUMULATOR_LIMIT = 2;
 
 export type SimulationSize = {
   width: number;
@@ -44,4 +49,36 @@ export function canvasPixelSize(
 
 export function maxStepsPerFrame(compact: boolean): number {
   return compact ? COMPACT_MAX_STEPS_PER_FRAME : MAX_STEPS_PER_FRAME;
+}
+
+export function maxStepsPerSecond(compact: boolean): number {
+  return compact ? COMPACT_MAX_STEPS_PER_SECOND : MAX_STEPS_PER_SECOND;
+}
+
+export type StepSchedule = {
+  steps: number;
+  accumulator: number;
+};
+
+// Steps are paced by elapsed wall-clock time, so a slow frame runs fewer steps instead of
+// spiralling and a high refresh screen does no extra work. Overflow credit is capped at two
+// steps so a degraded frame cannot build an unbounded backlog.
+export function scheduleSteps(
+  accumulator: number,
+  elapsedSeconds: number,
+  stepsPerSecond: number,
+  maxSteps: number,
+): StepSchedule {
+  const elapsed =
+    Number.isFinite(elapsedSeconds) && elapsedSeconds > 0 ? elapsedSeconds : 0;
+  const pending = Math.max(0, accumulator) + stepsPerSecond * elapsed;
+  const steps = Math.min(
+    Math.max(0, Math.floor(maxSteps)),
+    Math.floor(pending),
+  );
+
+  return {
+    steps,
+    accumulator: Math.min(Math.max(pending - steps, 0), ACCUMULATOR_LIMIT),
+  };
 }

@@ -14,15 +14,24 @@ import {
   DECAY_SHADER,
   DISPLAY_SHADER,
   PAPER_SHADER,
+  PERMEABILITY_SHADER,
+  RAY_FACTOR_SHADER,
   RAY_SHADER,
   UPDATE_SHADER,
   VERTEX_SHADER,
 } from "./shaders";
+import {
+  MAX_STEPS_PER_FRAME,
+  MAX_STEPS_PER_SECOND,
+  scheduleSteps,
+} from "./simulation";
 
 const WATER_RATE = 0.11;
-const MAX_FRAME_DELTA = 0.05;
-const ACCUMULATOR_LIMIT = 2;
-const MAX_STEPS_CEILING = 80;
+// Coarse-grained flow: the backdrop runs half as many steps per second at twice the flow and
+// evaporation rate, which matches the approved 60 fps mockup at a fraction of the GPU cost.
+const FLOW_SCALE = 2;
+const MAX_FRAME_DELTA = 0.1;
+const MAX_STEPS_CEILING = MAX_STEPS_PER_FRAME;
 
 type ProgramInfo = {
   program: WebGLProgram;
@@ -39,6 +48,8 @@ type Targets = {
   b: RenderTarget;
   paper: RenderTarget;
   ray: RenderTarget;
+  pkBase: RenderTarget;
+  pk: RenderTarget;
 };
 
 type PreparedPalette = WashPalette & {
@@ -111,6 +122,8 @@ function uniform(
 
 type Passes = {
   paper: ProgramInfo;
+  permeability: ProgramInfo;
+  rayFactor: ProgramInfo;
   update: ProgramInfo;
   display: ProgramInfo;
   ray: ProgramInfo;
@@ -125,6 +138,12 @@ function createPasses(gl: WebGL2RenderingContext): Passes {
     const paper = createProgram(gl, vertexShader, PAPER_SHADER);
 
     created.push(paper);
+    const permeability = createProgram(gl, vertexShader, PERMEABILITY_SHADER);
+
+    created.push(permeability);
+    const rayFactor = createProgram(gl, vertexShader, RAY_FACTOR_SHADER);
+
+    created.push(rayFactor);
     const update = createProgram(gl, vertexShader, UPDATE_SHADER);
 
     created.push(update);
@@ -138,7 +157,7 @@ function createPasses(gl: WebGL2RenderingContext): Passes {
 
     created.push(decay);
 
-    return { paper, update, display, ray, decay };
+    return { paper, permeability, rayFactor, update, display, ray, decay };
   } catch (error) {
     for (const info of created) {
       gl.deleteProgram(info.program);
@@ -154,6 +173,8 @@ export class WatercolorRenderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly params = AQUARELLE_PARAMS;
   private readonly paperPass: ProgramInfo;
+  private readonly permeabilityPass: ProgramInfo;
+  private readonly rayFactorPass: ProgramInfo;
   private readonly updatePass: ProgramInfo;
   private readonly displayPass: ProgramInfo;
   private readonly rayPass: ProgramInfo;
@@ -167,6 +188,7 @@ export class WatercolorRenderer {
   private viewportWidth = 1;
   private viewportHeight = 1;
   private maxSteps = MAX_STEPS_CEILING;
+  private stepsPerSecond = MAX_STEPS_PER_SECOND;
   private queue: Drop[] = [];
   private scheduler: DropSchedulerState;
   private accumulator = 0;
@@ -183,12 +205,16 @@ export class WatercolorRenderer {
     const passes = createPasses(gl);
 
     this.paperPass = passes.paper;
+    this.permeabilityPass = passes.permeability;
+    this.rayFactorPass = passes.rayFactor;
     this.updatePass = passes.update;
     this.displayPass = passes.display;
     this.rayPass = passes.ray;
     this.decayPass = passes.decay;
     this.programs = [
       passes.paper,
+      passes.permeability,
+      passes.rayFactor,
       passes.update,
       passes.display,
       passes.ray,
@@ -217,6 +243,11 @@ export class WatercolorRenderer {
 
   setMaxSteps(steps: number): void {
     this.maxSteps = Math.max(1, Math.min(MAX_STEPS_CEILING, Math.floor(steps)));
+  }
+
+  setStepsPerSecond(steps: number): void {
+    this.stepsPerSecond = Math.max(0, steps);
+    this.accumulator = 0;
   }
 
   private createTarget(
@@ -296,6 +327,8 @@ export class WatercolorRenderer {
     let a: RenderTarget;
     let b: RenderTarget;
     let ray: RenderTarget;
+    let pkBase: RenderTarget;
+    let pk: RenderTarget;
 
     try {
       a = this.createTarget(
@@ -325,6 +358,24 @@ export class WatercolorRenderer {
         gl.NEAREST,
       );
       created.push(ray);
+      pkBase = this.createTarget(
+        width,
+        height,
+        gl.RGBA16F,
+        gl.RGBA,
+        gl.HALF_FLOAT,
+        gl.NEAREST,
+      );
+      created.push(pkBase);
+      pk = this.createTarget(
+        width,
+        height,
+        gl.RGBA16F,
+        gl.RGBA,
+        gl.HALF_FLOAT,
+        gl.NEAREST,
+      );
+      created.push(pk);
     } catch (error) {
       for (const target of created) {
         this.deleteTarget(target);
@@ -333,7 +384,7 @@ export class WatercolorRenderer {
       throw error;
     }
 
-    this.targets = { a, b, paper, ray };
+    this.targets = { a, b, paper, ray, pkBase, pk };
     this.simWidth = width;
     this.simHeight = height;
     this.clear();
@@ -343,6 +394,58 @@ export class WatercolorRenderer {
     gl.viewport(0, 0, width, height);
     gl.useProgram(this.paperPass.program);
     gl.uniform2f(uniform(gl, this.paperPass, "uSz"), width, height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.bakePermeability();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  // The paper channels are static: precompute permeability, threshold and fibre orientation
+  // once per allocation instead of recomputing them for every neighbour on every step.
+  private bakePermeability(): void {
+    const gl = this.gl;
+    const targets = this.targets;
+    const params = this.params;
+
+    if (!targets) {
+      return;
+    }
+
+    const pass = this.permeabilityPass;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.pkBase.framebuffer);
+    gl.viewport(0, 0, this.simWidth, this.simHeight);
+    gl.useProgram(pass.program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, targets.paper.texture);
+    gl.uniform1i(uniform(gl, pass, "uP"), 0);
+    gl.uniform1f(uniform(gl, pass, "uThr"), params.thr);
+    gl.uniform1f(uniform(gl, pass, "uHet"), params.het);
+    gl.uniform1f(uniform(gl, pass, "uFib"), params.fib);
+    gl.uniform1f(uniform(gl, pass, "uFL"), params.fl);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // Fold the current white-ray field into the baked permeability once per frame so each
+  // simulation step only reads the state and the permeability textures.
+  private updatePermeability(): void {
+    const gl = this.gl;
+    const targets = this.targets;
+
+    if (!targets) {
+      return;
+    }
+
+    const pass = this.rayFactorPass;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets.pk.framebuffer);
+    gl.viewport(0, 0, this.simWidth, this.simHeight);
+    gl.useProgram(pass.program);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, targets.pkBase.texture);
+    gl.uniform1i(uniform(gl, pass, "uPK"), 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, targets.ray.texture);
+    gl.uniform1i(uniform(gl, pass, "uRayT"), 2);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -364,6 +467,8 @@ export class WatercolorRenderer {
       this.deleteTarget(this.targets.b);
       this.deleteTarget(this.targets.paper);
       this.deleteTarget(this.targets.ray);
+      this.deleteTarget(this.targets.pkBase);
+      this.deleteTarget(this.targets.pk);
       this.targets = null;
     }
 
@@ -460,7 +565,7 @@ export class WatercolorRenderer {
     dtSeconds: number,
   ): void {
     const gl = this.gl;
-    let targets = this.targets;
+    const targets = this.targets;
 
     if (!targets || steps <= 0) {
       return;
@@ -471,28 +576,22 @@ export class WatercolorRenderer {
     const u = (name: string) => uniform(gl, pass, name);
     const compaction = Math.min(1, (0.22 / params.smax) ** 2);
 
+    this.updatePermeability();
     gl.viewport(0, 0, this.simWidth, this.simHeight);
     gl.disable(gl.BLEND);
     gl.useProgram(pass.program);
     gl.uniform2f(u("uSz"), this.simWidth, this.simHeight);
-    gl.uniform1f(u("uRate"), WATER_RATE);
-    gl.uniform1f(u("uThr"), params.thr);
-    gl.uniform1f(u("uHet"), params.het);
-    gl.uniform1f(u("uFib"), params.fib);
-    gl.uniform1f(u("uEvap"), params.evap * compaction);
+    gl.uniform1f(u("uRate"), WATER_RATE * FLOW_SCALE);
+    gl.uniform1f(u("uEvap"), params.evap * compaction * FLOW_SCALE);
     gl.uniform1f(
       u("uFade"),
       1 - 2 ** ((-dtSeconds * params.ts) / params.fadeT / Math.max(steps, 1)),
     );
     gl.uniform1f(u("uAni"), params.ani);
     gl.uniform1f(u("uMob"), params.mob);
-    gl.uniform1f(u("uFL"), params.fl);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, targets.paper.texture);
-    gl.uniform1i(u("uP"), 1);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, targets.ray.texture);
-    gl.uniform1i(u("uRayT"), 2);
+    gl.bindTexture(gl.TEXTURE_2D, targets.pk.texture);
+    gl.uniform1i(u("uPK"), 1);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u("uS"), 0);
 
@@ -575,12 +674,15 @@ export class WatercolorRenderer {
 
     const dt = Math.min(Math.max(dtSeconds, 0), MAX_FRAME_DELTA);
     const params = this.params;
+    const scheduled = scheduleSteps(
+      this.accumulator,
+      dt,
+      this.stepsPerSecond,
+      this.maxSteps,
+    );
+    const steps = scheduled.steps;
 
-    this.accumulator +=
-      params.speed * Math.max(1, params.smax / 0.22) * params.ts;
-    const steps = Math.min(this.maxSteps, Math.floor(this.accumulator));
-
-    this.accumulator = Math.min(this.accumulator - steps, ACCUMULATOR_LIMIT);
+    this.accumulator = scheduled.accumulator;
 
     const advanced = advanceDropScheduler(this.scheduler, dt, params);
 
@@ -640,6 +742,8 @@ export class WatercolorRenderer {
       this.deleteTarget(this.targets.b);
       this.deleteTarget(this.targets.paper);
       this.deleteTarget(this.targets.ray);
+      this.deleteTarget(this.targets.pkBase);
+      this.deleteTarget(this.targets.pk);
       this.targets = null;
     }
 

@@ -1,6 +1,6 @@
 /* Theme: aquarelle
  * Mode: free · Palette: tinted · Ambience: watercolour scene
- * Sections: 1 backdrop · 2 glass surfaces · 3 typography · 4 motion */
+ * Sections: 1 backdrop · 2 glass surfaces · 3 motion */
 
 /* 1. Backdrop */
 [data-theme="aquarelle"] {
@@ -15,8 +15,6 @@
       color-mix(in srgb, var(--primary) 10%, transparent),
       transparent 64%
     );
-  --theme-font-display:
-    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
 [data-mode="dark"][data-theme="aquarelle"] {
@@ -121,11 +119,6 @@
 [data-theme="aquarelle"] .theme-avatar {
   border-color: rgba(255, 255, 255, 0.85);
   background-color: var(--primary);
-  background-image: radial-gradient(
-    circle at 35% 30%,
-    color-mix(in srgb, var(--primary) 35%, white),
-    transparent 70%
-  );
   box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
@@ -163,14 +156,7 @@
   box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
-/* 3. Typography */
-[data-theme="aquarelle"] .theme-card-title,
-[data-theme="aquarelle"] .theme-profile-name {
-  font-family: var(--theme-font-display);
-  letter-spacing: -0.01em;
-}
-
-/* 4. Motion */
+/* 3. Motion */
 @media (prefers-reduced-motion: reduce) {
   [data-theme="aquarelle"] .theme-card-body,
   [data-theme="aquarelle"] .theme-profile {

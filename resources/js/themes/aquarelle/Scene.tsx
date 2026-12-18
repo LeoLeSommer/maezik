@@ -4,11 +4,16 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ThemeSceneProps } from "@/themes/themeUiTypes";
 
-import { PREFERS_REDUCED_MOTION_QUERY, prefersReducedMotion } from "./motion";
+import {
+  MIN_FRAME_INTERVAL_MS,
+  PREFERS_REDUCED_MOTION_QUERY,
+  prefersReducedMotion,
+} from "./motion";
 import { washBackdrop } from "./palette";
 import {
   canvasPixelSize,
   maxStepsPerFrame,
+  maxStepsPerSecond,
   simulationSize,
 } from "./simulation";
 import { WatercolorRenderer } from "./watercolor";
@@ -69,7 +74,7 @@ export default function AquarelleScene({
 
     let raf = 0;
     let running = false;
-    let lastTime = performance.now();
+    let lastRender = performance.now();
     let observer: ResizeObserver | null = null;
     let failed = false;
 
@@ -88,12 +93,11 @@ export default function AquarelleScene({
         return;
       }
 
-      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
+      if (now - lastRender >= MIN_FRAME_INTERVAL_MS) {
+        const elapsed = (now - lastRender) / 1000;
 
-      lastTime = now;
-
-      if (dt > 0) {
-        renderer.renderFrame(dt);
+        lastRender = now;
+        renderer.renderFrame(elapsed);
       }
 
       raf = requestAnimationFrame(frame);
@@ -110,7 +114,7 @@ export default function AquarelleScene({
       }
 
       running = true;
-      lastTime = performance.now();
+      lastRender = performance.now();
       raf = requestAnimationFrame(frame);
     };
 
@@ -181,6 +185,7 @@ export default function AquarelleScene({
 
         renderer.setViewport(pixels.width, pixels.height);
         renderer.setMaxSteps(maxStepsPerFrame(compactRef.current));
+        renderer.setStepsPerSecond(maxStepsPerSecond(compactRef.current));
 
         const size = simulationSize(
           rect.width / rect.height,
