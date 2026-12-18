@@ -10,6 +10,8 @@ pub struct Sentry {
 pub struct AppSettings {
     #[env("DEFAULT_PAGE_SLUG", default = "home")]
     pub default_page_slug: String,
+    #[env("SHOWCASE_SLUGS", separator = ",", default = vec![])]
+    pub showcase_slugs: Vec<String>,
 }
 
 #[derive(Debug, Clone, Section)]

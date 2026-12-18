@@ -249,8 +249,27 @@
     "title": "Tilink",
     "tagline": "Your personal space, on one page.",
     "description": "Gather your links, images and music on a personalized grid.",
-    "signIn": "Sign in / Sign up",
-    "dashboard": "My dashboard",
+    "cta": {
+      "create": "Create my page",
+      "mine": "My page"
+    },
+    "steps": {
+      "address": {
+        "title": "Pick your address",
+        "description": "Choose an address that feels like you: it is the link you will share."
+      },
+      "compose": {
+        "title": "Build your grid",
+        "description": "Text, links, images, video, music: add widgets and pick a theme."
+      },
+      "share": {
+        "title": "Share it",
+        "description": "Send your link: visitors see your page on phone and desktop."
+      }
+    },
+    "showcase": {
+      "title": "Pages made with Tilink"
+    },
     "premium": "Premium"
   },
   "login": {

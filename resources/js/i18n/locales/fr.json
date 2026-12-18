@@ -249,8 +249,27 @@
     "title": "Tilink",
     "tagline": "Votre espace personnel, en une page.",
     "description": "Rassemblez vos liens, vos images et vos musiques sur une grille personnalisée.",
-    "signIn": "Se connecter / S'inscrire",
-    "dashboard": "Mon dashboard",
+    "cta": {
+      "create": "Créer ma page",
+      "mine": "Ma page"
+    },
+    "steps": {
+      "address": {
+        "title": "Choisissez votre adresse",
+        "description": "Choisissez une adresse qui vous ressemble : c'est le lien que vous partagerez."
+      },
+      "compose": {
+        "title": "Composez votre grille",
+        "description": "Texte, liens, images, vidéos, musique : ajoutez des widgets et choisissez votre thème."
+      },
+      "share": {
+        "title": "Partagez-la",
+        "description": "Envoyez votre lien : vos visiteurs découvrent votre page, sur mobile comme sur ordinateur."
+      }
+    },
+    "showcase": {
+      "title": "Des pages faites avec Tilink"
+    },
     "premium": "Premium"
   },
   "login": {
