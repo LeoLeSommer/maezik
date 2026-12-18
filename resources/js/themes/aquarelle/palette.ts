@@ -1,4 +1,4 @@
-import { hexToRgb, mixHex } from "@/themes/themeColor";
+import { hexToHue, hexToRgb, mixHex } from "@/themes/themeColor";
 import type { ThemeColors, ThemeMode } from "@/themes/themeTypes";
 
 export const COMPANION_WASHES = [
@@ -12,6 +12,18 @@ export const COMPANION_MIX = 0.5;
 export const WASH_DARK_MAX_OPACITY = 0.55;
 export const RAY_DARK_SCALE = 0.35;
 export const GRAIN_DARK_SCALE = 0.4;
+
+// Static picker preview: a pre-rendered frame of the watercolour backdrop per mode,
+// baked from the scene with the default plum tint.
+export const PREVIEW_BACKDROP = {
+  light: "/textures/aquarelle-preview-light.webp",
+  dark: "/textures/aquarelle-preview-dark.webp",
+} as const;
+
+export const PREVIEW_BASE_PRIMARY = {
+  light: "#7D6399",
+  dark: "#B49BD0",
+} as const;
 
 export const GLASS = {
   light: {
@@ -80,6 +92,18 @@ export function toAbsorbance(hex: string): [number, number, number] {
   const [r, g, b] = toUnitRgb(hex);
 
   return [1 - r, 1 - g, 1 - b];
+}
+
+export function previewTintFilter(
+  colors: ThemeColors,
+  mode: ThemeMode,
+): string | undefined {
+  const raw =
+    (hexToHue(colors.primary) - hexToHue(PREVIEW_BASE_PRIMARY[mode]) + 540) %
+    360;
+  const rotation = Math.round(raw - 180);
+
+  return rotation === 0 ? undefined : `hue-rotate(${rotation}deg)`;
 }
 
 export function washBackdrop(colors: ThemeColors, mode: ThemeMode): string {

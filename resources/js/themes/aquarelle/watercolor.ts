@@ -4,8 +4,10 @@ import {
   advanceDropScheduler,
   createDrop,
   createDropScheduler,
+  createIntroDrops,
   type Drop,
   type DropSchedulerState,
+  type IntroDrop,
 } from "./drops";
 import { STATIC_DROPS, STATIC_SIMULATION_STEPS } from "./motion";
 import { deriveWashPalette, toUnitRgb, type WashPalette } from "./palette";
@@ -190,6 +192,8 @@ export class WatercolorRenderer {
   private maxSteps = MAX_STEPS_CEILING;
   private stepsPerSecond = MAX_STEPS_PER_SECOND;
   private queue: Drop[] = [];
+  private intro: IntroDrop[] = [];
+  private introElapsed = 0;
   private scheduler: DropSchedulerState;
   private accumulator = 0;
   private disposed = false;
@@ -473,6 +477,8 @@ export class WatercolorRenderer {
     }
 
     this.queue = [];
+    this.intro = [];
+    this.introElapsed = 0;
     this.allocate(nextWidth, nextHeight);
 
     return true;
@@ -516,7 +522,8 @@ export class WatercolorRenderer {
   }
 
   seed(): void {
-    this.spawn(Math.random() * this.aspect(), Math.random());
+    this.intro = createIntroDrops(this.aspect());
+    this.introElapsed = 0;
   }
 
   private drawRays(drop: Drop | null): void {
@@ -688,6 +695,16 @@ export class WatercolorRenderer {
 
     this.scheduler = advanced.state;
 
+    this.introElapsed += dt;
+
+    while (this.intro.length > 0 && this.intro[0].at <= this.introElapsed) {
+      const spec = this.intro.shift();
+
+      if (spec) {
+        this.spawn(spec.xNorm, spec.yNorm);
+      }
+    }
+
     if (advanced.drop) {
       this.spawn(Math.random() * this.aspect(), Math.random());
     }
@@ -752,5 +769,6 @@ export class WatercolorRenderer {
     }
 
     this.queue = [];
+    this.intro = [];
   }
 }

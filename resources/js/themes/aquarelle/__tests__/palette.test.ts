@@ -6,6 +6,9 @@ import {
   GRAIN_DARK_SCALE,
   GLASS,
   hexToRgba,
+  PREVIEW_BACKDROP,
+  PREVIEW_BASE_PRIMARY,
+  previewTintFilter,
   RAY_DARK_SCALE,
   toAbsorbance,
   toUnitRgb,
@@ -13,7 +16,7 @@ import {
   washBackdrop,
 } from "@/themes/aquarelle/palette";
 import { mixHex } from "@/themes/themeColor";
-import { resolveThemeColors } from "@/themes/themeTokens";
+import { resolveThemeColors, TINTS } from "@/themes/themeTokens";
 
 const HEX_COLOR = /^#[0-9A-F]{6}$/;
 
@@ -95,6 +98,31 @@ describe("aquarelle palette", () => {
     expect(light).toContain(hexToRgba(pigments[1], 0.42));
     expect(dark).toContain(hexToRgba(derivePigments(plumDark)[0], 0.4));
     expect(dark).not.toBe(light);
+  });
+
+  it("rotates the baked preview artwork to follow the selected tint", () => {
+    expect(PREVIEW_BACKDROP.light).toBe(
+      "/textures/aquarelle-preview-light.webp",
+    );
+    expect(PREVIEW_BACKDROP.dark).toBe("/textures/aquarelle-preview-dark.webp");
+    expect(PREVIEW_BASE_PRIMARY.light).toBe(plumLight.primary);
+    expect(PREVIEW_BASE_PRIMARY.dark).toBe(plumDark.primary);
+
+    expect(previewTintFilter(plumLight, "light")).toBeUndefined();
+    expect(previewTintFilter(plumDark, "dark")).toBeUndefined();
+
+    for (const mode of ["light", "dark"] as const) {
+      for (const tint of TINTS) {
+        const colors = resolveThemeColors("aquarelle", tint.id, mode);
+        const filter = previewTintFilter(colors, mode);
+
+        if (tint.id === "plum") {
+          expect(filter).toBeUndefined();
+        } else {
+          expect(filter).toMatch(/^hue-rotate\(-?\d+deg\)$/);
+        }
+      }
+    }
   });
 
   it("exposes the mockup glass values for both modes", () => {

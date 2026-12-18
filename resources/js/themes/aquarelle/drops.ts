@@ -22,6 +22,43 @@ export type Drop = {
 type SchedulerParams = Pick<AquarelleParams, "gmin" | "gmax" | "ts">;
 type DropParams = Pick<AquarelleParams, "smin" | "smax" | "thr">;
 
+// Opening burst: 5-8 drops spread across a short window so the page arrives over a
+// watercolour-washed background instead of waiting for the regular drop rhythm.
+export const INTRO_DROP_MIN = 5;
+export const INTRO_DROP_MAX = 8;
+export const INTRO_WINDOW_SECONDS = 0.8;
+
+export type IntroDrop = {
+  at: number;
+  xNorm: number;
+  yNorm: number;
+};
+
+export function introDropCount(random: () => number = Math.random): number {
+  const span = INTRO_DROP_MAX - INTRO_DROP_MIN;
+
+  return Math.min(
+    INTRO_DROP_MAX,
+    INTRO_DROP_MIN + Math.floor(random() * (span + 1)),
+  );
+}
+
+export function createIntroDrops(
+  aspect: number,
+  random: () => number = Math.random,
+  windowSeconds: number = INTRO_WINDOW_SECONDS,
+): IntroDrop[] {
+  const count = introDropCount(random);
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const safeWindow = Math.max(0, windowSeconds);
+
+  return Array.from({ length: count }, (_, index) => ({
+    at: (index * safeWindow) / count,
+    xNorm: ((index + 0.15 + random() * 0.7) / count) * safeAspect,
+    yNorm: 0.12 + random() * 0.76,
+  }));
+}
+
 export function nextDropGap(
   gmin: number,
   gmax: number,

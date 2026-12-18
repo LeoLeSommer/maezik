@@ -2,6 +2,11 @@ import {
   advanceDropScheduler,
   createDrop,
   createDropScheduler,
+  createIntroDrops,
+  INTRO_DROP_MAX,
+  INTRO_DROP_MIN,
+  INTRO_WINDOW_SECONDS,
+  introDropCount,
   nextDropGap,
 } from "@/themes/aquarelle/drops";
 import { toAbsorbance } from "@/themes/aquarelle/palette";
@@ -69,6 +74,84 @@ describe("aquarelle drop scheduler", () => {
     expect(small.drop).toBe(false);
     expect(small.state.nextGap).toBeGreaterThanOrEqual(GAP_PARAMS.gmin);
     expect(small.state.nextGap).toBeLessThanOrEqual(GAP_PARAMS.gmax);
+  });
+});
+
+describe("aquarelle intro burst", () => {
+  it("keeps the opening burst between five and eight drops", () => {
+    expect(INTRO_DROP_MIN).toBe(5);
+    expect(INTRO_DROP_MAX).toBe(8);
+    expect(introDropCount(() => 0)).toBe(5);
+    expect(introDropCount(() => 0.5)).toBeGreaterThanOrEqual(INTRO_DROP_MIN);
+    expect(introDropCount(() => 1)).toBe(8);
+
+    for (const value of [0, 0.1, 0.37, 0.5, 0.94, 0.999]) {
+      const count = introDropCount(() => value);
+
+      expect(count).toBeGreaterThanOrEqual(INTRO_DROP_MIN);
+      expect(count).toBeLessThanOrEqual(INTRO_DROP_MAX);
+    }
+  });
+
+  it("spreads the intro drops inside a tight window across the canvas", () => {
+    const aspect = 16 / 9;
+
+    for (const countSeed of [0, 0.5, 0.99]) {
+      const random = sequenceRandom([
+        countSeed,
+        0.1,
+        0.2,
+        0.4,
+        0.6,
+        0.8,
+        0.9,
+        0.3,
+        0.7,
+        0.5,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+      ]);
+      const drops = createIntroDrops(aspect, random);
+
+      expect(drops.length).toBeGreaterThanOrEqual(INTRO_DROP_MIN);
+      expect(drops.length).toBeLessThanOrEqual(INTRO_DROP_MAX);
+      expect(drops[0].at).toBe(0);
+
+      drops.forEach((drop, index) => {
+        expect(drop.at).toBeGreaterThanOrEqual(0);
+        expect(drop.at).toBeLessThan(INTRO_WINDOW_SECONDS);
+
+        if (index > 0) {
+          expect(drop.at).toBeGreaterThan(drops[index - 1].at);
+        }
+
+        expect(drop.xNorm).toBeGreaterThanOrEqual(0);
+        expect(drop.xNorm).toBeLessThanOrEqual(aspect);
+        expect(drop.yNorm).toBeGreaterThanOrEqual(0);
+        expect(drop.yNorm).toBeLessThanOrEqual(1);
+      });
+    }
+
+    expect(INTRO_WINDOW_SECONDS).toBeLessThanOrEqual(1);
+  });
+
+  it("falls back to a square aspect and clamps a negative window", () => {
+    const drops = createIntroDrops(Number.NaN, () => 0.5, -1);
+
+    for (const drop of drops) {
+      expect(drop.at).toBe(0);
+      expect(drop.xNorm).toBeGreaterThanOrEqual(0);
+      expect(drop.xNorm).toBeLessThanOrEqual(1);
+      expect(drop.yNorm).toBeGreaterThanOrEqual(0);
+      expect(drop.yNorm).toBeLessThanOrEqual(1);
+    }
   });
 });
 
