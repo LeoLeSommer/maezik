@@ -18,7 +18,9 @@ jobs:
         steps:
             - name: Merge development into staging
               env:
-                  GH_TOKEN: ${{ github.token }}
+                  # A personal-account ruleset cannot bypass GitHub Actions, so the
+                  # merge authenticates as the repository admin instead.
+                  GH_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
               run: |
                   set -euo pipefail
                   body='{"base":"staging","head":"development","commit_message":"Merge development into staging"}'

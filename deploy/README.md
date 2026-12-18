@@ -58,7 +58,11 @@ with a merge commit through the GitHub merges API. An already up-to-date
 `staging` succeeds, a merge conflict fails the run with a clear error, and no
 pull request is created. After the merge it always dispatches
 `deploy-staging.yml` on `staging`, because pushes made with `GITHUB_TOKEN` do
-not trigger `push` workflows.
+not trigger `push` workflows. Because the branch ruleset requires `Rust` and
+`Frontend` on `staging` and a personal-account ruleset cannot list GitHub
+Actions as a bypass actor, the merge step authenticates with the
+`PROMOTE_TOKEN` secret (a fine-grained PAT of a repository admin) instead of
+`GITHUB_TOKEN`.
 
 ## Repository layout
 
@@ -126,6 +130,7 @@ Add these repository secrets:
 | `DEPLOY_USER` | `deploy` |
 | `DEPLOY_SSH_KEY` | private key whose public half is authorized |
 | `DEPLOY_KNOWN_HOSTS` | pinned `ssh-keyscan -H <host>` output |
+| `PROMOTE_TOKEN` | fine-grained PAT (Contents: read and write) of a repository admin, used by **Promote to staging** to merge into `staging` past the ruleset |
 
 The workflows connect directly as `deploy` and run
 `/opt/tilink/bin/tilink-deploy deploy <env> <tag> <full-sha>`.
