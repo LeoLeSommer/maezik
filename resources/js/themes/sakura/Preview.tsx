@@ -80,6 +80,9 @@ export default function SakuraPreview({ colors }: ThemePreviewProps) {
 
       <PreviewMockCard
         backgroundColor={SAKURA_PREVIEW.cardBackground}
+        backgroundImage={SAKURA_PREVIEW.cardPaper}
+        backgroundPosition={SAKURA_PREVIEW.cardPaperPosition}
+        backgroundSize={SAKURA_PREVIEW.cardPaperSize}
         boxShadow={SAKURA_PREVIEW.cardShadow}
         colors={colors}
       />

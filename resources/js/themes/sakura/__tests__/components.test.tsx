@@ -5,6 +5,7 @@ import SakuraCardDecoration from "@/themes/sakura/CardDecoration";
 import {
   SAKURA_BRANCH_CARD,
   SAKURA_BRANCH_PROFILE,
+  SAKURA_PAPER,
   SAKURA_POSTER,
   SAKURA_PREVIEW,
   SAKURA_VIDEO,
@@ -104,6 +105,7 @@ describe("sakura components", () => {
     );
 
     expect(markup).toContain(SAKURA_POSTER);
+    expect(markup).toContain(SAKURA_PAPER);
     expect(markup).toContain(SAKURA_PREVIEW.backgroundPosition);
     expect(markup).toContain(SAKURA_PREVIEW.cardBackground);
     expect(markup).not.toContain("<video");

@@ -53,6 +53,9 @@ export const SAKURA_VEIL =
 export const SAKURA_PREVIEW = {
   backgroundPosition: "50% 42%",
   cardBackground: SAKURA_NEUTRALS.card,
+  cardPaper: `linear-gradient(165deg, rgb(255 253 248 / 0.38) 0%, rgb(250 243 230 / 0) 46%, rgb(214 190 160 / 0.18) 100%), url(${SAKURA_PAPER})`,
+  cardPaperPosition: "center",
+  cardPaperSize: "cover, 560px auto",
   cardShadow:
     "0 8px 28px -16px rgb(18 38 60 / 0.6), 0 0 0 1px rgb(150 115 82 / 0.25)",
 } as const;
