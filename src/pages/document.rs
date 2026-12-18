@@ -1083,6 +1083,24 @@ mod tests {
     }
 
     #[test]
+    fn pool_keeps_the_stored_mode_without_a_tint() {
+        for mode in ["light", "dark"] {
+            let theme = ThemeSettings {
+                theme_id: "pool".to_owned(),
+                mode: mode.to_owned(),
+                tint: None,
+                tint_hue: None,
+                wallpaper: None,
+            };
+            let boot = theme.boot();
+
+            assert_eq!(boot.id, "pool");
+            assert_eq!(boot.mode, mode);
+            assert_eq!(boot.tint, None);
+        }
+    }
+
+    #[test]
     fn premium_themes_and_wallpapers_require_a_premium_owner() {
         let mut document = PageDocument::default();
         document.theme.theme_id = "pop-punk".to_owned();
@@ -1110,7 +1128,7 @@ mod tests {
             assert!(document.validate(true, None).is_ok(), "{theme_id} must stay free");
         }
 
-        for theme_id in ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "cloud"] {
+        for theme_id in ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "pool", "cloud"] {
             let mut document = PageDocument::default();
             document.theme.theme_id = theme_id.to_owned();
 

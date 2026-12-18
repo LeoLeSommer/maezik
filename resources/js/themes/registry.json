@@ -1,6 +1,24 @@
 {
-  "themes": ["basic", "dots", "stripes", "cracks", "pop-punk", "hippie", "aquarelle", "cloud"],
-  "premiumThemes": ["stripes", "cracks", "pop-punk", "hippie", "aquarelle", "cloud"],
+  "themes": [
+    "basic",
+    "dots",
+    "stripes",
+    "cracks",
+    "pop-punk",
+    "hippie",
+    "aquarelle",
+    "pool",
+    "cloud"
+  ],
+  "premiumThemes": [
+    "stripes",
+    "cracks",
+    "pop-punk",
+    "hippie",
+    "aquarelle",
+    "pool",
+    "cloud"
+  ],
   "tints": ["sage", "ocean", "plum", "terracotta", "amber", "rose"],
   "defaultTheme": "basic",
   "defaultMode": "light",

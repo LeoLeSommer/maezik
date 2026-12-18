@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
+import { POOL_ACCENTS } from "@/themes/pool/palette";
 import {
   resolveThemeColors,
   THEMES,
@@ -262,6 +263,36 @@ describe("theme CSS", () => {
       `[data-theme="${themeId}"]`,
       resolveThemeColors(themeId),
     );
+  });
+
+  it("matches the pool light and dark token blocks", () => {
+    const css = themeCss("pool");
+
+    for (const mode of MODES) {
+      const selector =
+        mode === "dark"
+          ? '[data-mode="dark"][data-theme="pool"]'
+          : '[data-theme="pool"]';
+
+      expectBlock(css, selector, resolveThemeColors("pool", undefined, mode));
+    }
+  });
+
+  it("matches the pool accent palette in both modes", () => {
+    const css = themeCss("pool");
+
+    for (const mode of MODES) {
+      POOL_ACCENTS[mode].forEach((accent, index) => {
+        const selector =
+          mode === "dark"
+            ? `[data-mode="dark"][data-theme="pool"] [data-accent="${index}"]`
+            : `[data-theme="pool"] [data-accent="${index}"]`;
+
+        expect(readBlock(css, selector)["--card-accent"]).toBe(
+          accent.toLowerCase(),
+        );
+      });
+    }
   });
 
   it.each(THEME_IDS)("does not scope theme CSS on :root for %s", (themeId) => {

@@ -23,7 +23,12 @@ const HEX_COLOR = /^#[0-9A-F]{6}$/;
 const MODES: readonly ThemeMode[] = ["light", "dark"];
 
 const TINT_THEMES = THEMES.filter((theme) => theme.tint !== null);
-const FIXED_THEMES = THEMES.filter((theme) => theme.tint === null);
+const FIXED_THEMES = THEMES.filter(
+  (theme) => theme.tint === null && theme.mode !== null,
+);
+const DUAL_MODE_THEMES = THEMES.filter(
+  (theme) => theme.tint === null && theme.mode === null,
+);
 
 describe("theme tokens", () => {
   it("exposes a default theme that exists", () => {
@@ -89,6 +94,40 @@ describe("theme tokens", () => {
     },
   );
 
+  it.each(DUAL_MODE_THEMES.map((theme) => theme.id))(
+    "resolves the mode palette for %s and ignores tint and hue",
+    (themeId) => {
+      for (const mode of MODES) {
+        const colors = resolveThemeColors(themeId, undefined, mode);
+        const otherMode = mode === "light" ? "dark" : "light";
+
+        expect(resolveThemeColors(themeId, "ocean", mode)).toEqual(colors);
+        expect(resolveThemeColors(themeId, "ocean", mode, 210)).toEqual(colors);
+        expect(resolveThemeColors(themeId, undefined, mode, 40)).toEqual(
+          colors,
+        );
+        expect(resolveThemeColors(themeId, undefined, otherMode)).not.toEqual(
+          colors,
+        );
+        expect(resolveThemeMode(themeId, mode)).toBe(mode);
+        expect(colors.ring).toBe(colors.primary);
+        expect(
+          contrastRatio(colors.primary, colors.primaryForeground),
+        ).toBeGreaterThanOrEqual(3);
+        expect(
+          contrastRatio(colors.background, colors.foreground),
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(colors.muted, colors.mutedForeground),
+        ).toBeGreaterThanOrEqual(4.5);
+
+        for (const value of Object.values(colors)) {
+          expect(value).toMatch(HEX_COLOR);
+        }
+      }
+    },
+  );
+
   it("keeps tint, mode and wallpaper as parameters of the themes that declare them", () => {
     expect(DEFAULT_TINTS).toEqual({
       basic: "sage",
@@ -101,12 +140,14 @@ describe("theme tokens", () => {
     expect(getTheme("hippie").tint).toBeNull();
     expect(getTheme("cloud").tint).toBeNull();
     expect(getTheme("aquarelle").tint).toEqual({ defaultTintId: "plum" });
+    expect(getTheme("pool").tint).toBeNull();
 
     expect(getTheme("basic").mode).toBeNull();
     expect(getTheme("dots").mode).toBeNull();
     expect(getTheme("stripes").mode).toBeNull();
     expect(getTheme("cracks").mode).toBeNull();
     expect(getTheme("aquarelle").mode).toBeNull();
+    expect(getTheme("pool").mode).toBeNull();
     expect(getTheme("cloud").mode).toBe("light");
 
     expect(getTheme("basic").wallpaper).toBe(true);
@@ -116,6 +157,7 @@ describe("theme tokens", () => {
     expect(getTheme("pop-punk").wallpaper).toBe(false);
     expect(getTheme("hippie").wallpaper).toBe(false);
     expect(getTheme("aquarelle").wallpaper).toBe(false);
+    expect(getTheme("pool").wallpaper).toBe(false);
     expect(getTheme("cloud").wallpaper).toBe(false);
     expect(getTheme("cloud").premium).toBe(true);
   });
@@ -138,6 +180,24 @@ describe("theme tokens", () => {
     expect(getTheme("aquarelle").wallpaper).toBe(false);
   });
 
+  it("registers pool as a premium dual-mode fixed-palette theme", () => {
+    expect(isThemeId("pool")).toBe(true);
+    expect(getTheme("pool").premium).toBe(true);
+    expect(getTheme("pool").accents).toBe(6);
+    expect(getTheme("pool").tint).toBeNull();
+    expect(getTheme("pool").mode).toBeNull();
+    expect(getTheme("pool").wallpaper).toBe(false);
+
+    const light = resolveThemeColors("pool", undefined, "light");
+    const dark = resolveThemeColors("pool", undefined, "dark");
+
+    expect(light.primary).toBe("#0E8496");
+    expect(dark.primary).toBe("#4FD3E1");
+    expect(light.background).toBe("#DFF6F4");
+    expect(dark.background).toBe("#06202B");
+    expect(light).not.toEqual(dark);
+  });
+
   it("exposes the accent palette size per theme", () => {
     expect(getTheme("basic").accents).toBe(1);
     expect(getTheme("dots").accents).toBe(1);
@@ -147,6 +207,7 @@ describe("theme tokens", () => {
     expect(getTheme("cloud").accents).toBe(6);
     expect(getTheme("pop-punk").accents).toBe(6);
     expect(getTheme("hippie").accents).toBe(6);
+    expect(getTheme("pool").accents).toBe(6);
   });
 
   it("resolves the mode from the theme when it is fixed", () => {
@@ -158,6 +219,8 @@ describe("theme tokens", () => {
     expect(resolveThemeMode("aquarelle", "dark")).toBe("dark");
     expect(resolveThemeMode("pop-punk", "light")).toBe("dark");
     expect(resolveThemeMode("hippie", "dark")).toBe("light");
+    expect(resolveThemeMode("pool", "light")).toBe("light");
+    expect(resolveThemeMode("pool", "dark")).toBe("dark");
     expect(resolveThemeMode("cloud", "dark")).toBe("light");
   });
 
@@ -238,6 +301,7 @@ describe("theme tokens", () => {
     expect(isThemeId("basic")).toBe(true);
     expect(isThemeId("pop-punk")).toBe(true);
     expect(isThemeId("hippie")).toBe(true);
+    expect(isThemeId("pool")).toBe(true);
     expect(isThemeId("basic-light")).toBe(false);
     expect(isThemeId("basic-dark")).toBe(false);
     expect(isThemeId("unknown")).toBe(false);
@@ -280,6 +344,12 @@ describe("theme tokens", () => {
     );
     expect(resolveThemeColors("hippie", undefined, "dark", 40)).toEqual(
       resolveThemeColors("hippie"),
+    );
+    expect(resolveThemeColors("pool", undefined, "light", 40)).toEqual(
+      resolveThemeColors("pool", undefined, "light"),
+    );
+    expect(resolveThemeColors("pool", undefined, "dark", 40)).toEqual(
+      resolveThemeColors("pool", undefined, "dark"),
     );
     expect(resolveThemeColors("basic", "sage", "light", -1)).toEqual(
       resolveThemeColors("basic", "sage", "light"),
