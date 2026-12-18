@@ -9,7 +9,8 @@
     "aquarelle",
     "pool",
     "cloud",
-    "beach"
+    "beach",
+    "sakura"
   ],
   "premiumThemes": [
     "stripes",
@@ -19,7 +20,8 @@
     "aquarelle",
     "pool",
     "cloud",
-    "beach"
+    "beach",
+    "sakura"
   ],
   "tints": ["sage", "ocean", "plum", "terracotta", "amber", "rose"],
   "defaultTheme": "basic",
@@ -34,6 +36,7 @@
   "fixedModes": {
     "pop-punk": "dark",
     "hippie": "light",
-    "cloud": "light"
+    "cloud": "light",
+    "sakura": "light"
   }
 }

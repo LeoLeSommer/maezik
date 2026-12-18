@@ -41,6 +41,7 @@ describe("theme registry", () => {
     );
     expect(registry.premiumThemes).toContain("pool");
     expect(registry.premiumThemes).toContain("beach");
+    expect(registry.premiumThemes).toContain("sakura");
     expect(
       THEMES.filter((theme) => !theme.premium).map((theme) => theme.id),
     ).toEqual(["basic", "dots"]);

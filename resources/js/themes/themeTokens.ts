@@ -3,6 +3,7 @@ import { CLOUD_NEUTRALS, CLOUD_PRIMARY } from "@/themes/cloud/palette";
 import { HIPPIE_NEUTRALS } from "@/themes/hippie/palette";
 import { POOL_DARK, POOL_LIGHT, type PoolPalette } from "@/themes/pool/palette";
 import { POP_PUNK_NEUTRALS } from "@/themes/pop-punk/palette";
+import { SAKURA_NEUTRALS, SAKURA_PRIMARY } from "@/themes/sakura/palette";
 import {
   contrastRatio,
   hslToHex,
@@ -214,6 +215,18 @@ export const THEMES = [
     taglineKey: "theme.beachTagline",
     tint: null,
     palettes: { light: BEACH_LIGHT, dark: BEACH_DARK },
+    accents: 6,
+    wallpaper: false,
+    premium: true,
+  },
+  {
+    id: "sakura",
+    mode: "light",
+    labelKey: "theme.sakura",
+    taglineKey: "theme.sakuraTagline",
+    tint: null,
+    primary: SAKURA_PRIMARY,
+    neutrals: SAKURA_NEUTRALS,
     accents: 6,
     wallpaper: false,
     premium: true,

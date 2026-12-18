@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 
 import { BEACH_ACCENTS } from "@/themes/beach/palette";
 import { POOL_ACCENTS } from "@/themes/pool/palette";
+import { SAKURA_ACCENTS } from "@/themes/sakura/palette";
 import {
   resolveThemeColors,
   THEMES,
@@ -324,6 +325,18 @@ describe("theme CSS", () => {
         );
       });
     }
+  });
+
+  it("matches the sakura accent palette", () => {
+    const css = themeCss("sakura");
+
+    SAKURA_ACCENTS.forEach((accent, index) => {
+      const selector = `[data-theme="sakura"] [data-accent="${index}"]`;
+
+      expect(readBlock(css, selector)["--card-accent"]).toBe(
+        accent.toLowerCase(),
+      );
+    });
   });
 
   it.each(THEME_IDS)("does not scope theme CSS on :root for %s", (themeId) => {
