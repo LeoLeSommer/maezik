@@ -131,7 +131,8 @@ describe("landing hero copy and widget shelf", () => {
   it("renders the pinned hero copy and the widget shelf in both locales", () => {
     const english = decode(renderLanding({ locale: "en" }));
 
-    expect(english).toContain("Tilink — your corner of the web, handmade");
+    expect(english).not.toContain("landing-eyebrow");
+    expect(english).not.toContain("your corner of the web, handmade");
     expect(english).toContain("Your corner");
     expect(english).toContain("of the internet,");
     expect(english).toContain("made by hand");
@@ -159,7 +160,8 @@ describe("landing hero copy and widget shelf", () => {
 
     const french = decode(renderLanding({ locale: "fr" }));
 
-    expect(french).toContain("Tilink — ta page perso, sans costard");
+    expect(french).not.toContain("landing-eyebrow");
+    expect(french).not.toContain("sans costard");
     expect(french).toContain("Ton coin");
     expect(french).toContain("d'internet,");
     expect(french).toContain("fait main");
