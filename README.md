@@ -141,6 +141,20 @@ npm run test                     # Vitest
 npm run lint && npm run typecheck && npm run format:check
 ```
 
+## Deployments
+
+Branch-based deployments run on a single-node Docker Swarm host using private
+GHCR images and Traefik routes:
+
+- `development` -> <https://dev.preview.sauve-ton-spot.fr> (default branch; every push deploys after CI)
+- `staging` -> <https://staging.preview.sauve-ton-spot.fr> (every push deploys after CI)
+- `release` is reserved with no workflow or deployment.
+
+Run the **Promote to staging** workflow in GitHub Actions to merge `development`
+into `staging` and deploy it in one click. Per-PR previews stay on local Docker
+Compose. See [deploy/README.md](deploy/README.md) for the topology, server
+bootstrap, env files, and manual deploy/rollback commands.
+
 ## License
 
 MIT — see [LICENSE.md](LICENSE.md).

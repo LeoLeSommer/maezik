@@ -1,0 +1,103 @@
+services:
+  app:
+    image: ${TILINK_IMAGE:?TILINK_IMAGE is required}
+    environment:
+      APP_NAME: ${APP_NAME:-Tilink}
+      APP_ENV: ${APP_ENV:?APP_ENV is required}
+      APP_DEBUG: ${APP_DEBUG:?APP_DEBUG is required}
+      APP_KEY: ${APP_KEY:?APP_KEY is required}
+      APP_URL: ${APP_URL:?APP_URL is required}
+      SERVER_HOST: ${SERVER_HOST:-0.0.0.0}
+      SERVER_PORT: ${SERVER_PORT:-8000}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      DEV_LOGIN_EMAIL: ${DEV_LOGIN_EMAIL:-}
+      DEV_LOGIN_SLUG: ${DEV_LOGIN_SLUG:-default}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      SESSION_DRIVER: ${SESSION_DRIVER:-database}
+      SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
+      SESSION_TABLE: ${SESSION_TABLE:-sessions}
+      CACHE_STORE: ${CACHE_STORE:-database}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-s3}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_BUCKET: ${AWS_BUCKET:?AWS_BUCKET is required}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:?AWS_ENDPOINT is required}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+      AWS_URL: ${AWS_URL:?AWS_URL is required}
+      INERTIA_SSR: ${INERTIA_SSR:-true}
+      LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_MONTHLY: ${STRIPE_PRICE_MONTHLY:-}
+      STRIPE_PRICE_ANNUAL: ${STRIPE_PRICE_ANNUAL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - storage:/app/storage
+    networks:
+      - traefik-public
+      - data
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8000/up').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 0
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+      resources:
+        limits:
+          cpus: "${APP_CPU_LIMIT:-0.75}"
+          memory: "${APP_MEMORY_LIMIT:-768m}"
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik-public"
+        - "traefik.http.services.${ENV_NAME}-app.loadbalancer.server.port=8000"
+        - "traefik.http.routers.${ENV_NAME}-app.rule=Host(`${APP_HOST}`)"
+        - "traefik.http.routers.${ENV_NAME}-app.entrypoints=websecure"
+        - "traefik.http.routers.${ENV_NAME}-app.tls.certresolver=letsencrypt"
+        - "traefik.http.routers.${ENV_NAME}-app.service=${ENV_NAME}-app"
+        - "traefik.http.routers.${ENV_NAME}-app-http.rule=Host(`${APP_HOST}`)"
+        - "traefik.http.routers.${ENV_NAME}-app-http.entrypoints=web"
+        - "traefik.http.routers.${ENV_NAME}-app-http.middlewares=${ENV_NAME}-app-redirect"
+        - "traefik.http.middlewares.${ENV_NAME}-app-redirect.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.${ENV_NAME}-app-redirect.redirectscheme.permanent=true"
+
+networks:
+  traefik-public:
+    external: true
+    name: traefik-public
+  data:
+    external: true
+    name: tilink-data
+
+volumes:
+  storage:
+    external: true
+    name: ${STORAGE_VOLUME:?STORAGE_VOLUME is required}
