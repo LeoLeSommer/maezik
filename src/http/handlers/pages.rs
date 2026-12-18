@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::config::services::AppSettings;
 use crate::http::locale;
 use crate::models::{Page as PageRecord, Subscription, User};
 use crate::pages::document::PageDocument;
@@ -22,22 +23,52 @@ pub struct UpdatePage {
 pub async fn home(request: Request) -> laravel::Result<Response> {
     let locale = locale::from_request(&request);
     let user: Option<User> = request.user().await?;
-    let dashboard_href = match user {
+    let (dashboard_href, has_page) = match user {
         Some(user) => {
             let page = PageRecord::first_where(PageRecord::owner_id.eq(user.id as i64)).await?;
-            Some(match page {
-                Some(page) => format!("/{}", page.slug),
-                None => "/onboarding/slug".to_owned(),
-            })
+            match page {
+                Some(page) => (Some(format!("/{}", page.slug)), true),
+                None => (Some("/onboarding/slug".to_owned()), false),
+            }
         }
-        None => None,
+        None => (None, false),
     };
+    let showcase = showcase_pages().await?;
 
-    Ok(
-        inertia::render("Landing", props! { locale, dashboardHref => dashboard_href })
-            .with_view_data("locale", locale)
-            .into_response(),
+    Ok(inertia::render(
+        "Landing",
+        props! { locale, dashboardHref => dashboard_href, hasPage => has_page, showcase },
     )
+    .with_view_data("locale", locale)
+    .into_response())
+}
+
+async fn showcase_pages() -> laravel::Result<Vec<serde_json::Value>> {
+    let slugs: Vec<String> = laravel::config()
+        .section::<AppSettings>()
+        .showcase_slugs
+        .iter()
+        .map(|slug| slug.trim().to_owned())
+        .filter(|slug| !slug.is_empty())
+        .collect();
+
+    if slugs.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let pages = PageRecord::query().filter(PageRecord::slug.is_in(&slugs)).get().await?;
+
+    Ok(slugs
+        .iter()
+        .filter_map(|slug| pages.iter().find(|page| &page.slug == slug))
+        .map(|page| {
+            json!({
+                "slug": page.slug,
+                "name": page.content.profile.name.trim(),
+                "description": page.content.profile.description.trim(),
+            })
+        })
+        .collect())
 }
 
 pub async fn show(Params(raw_slug): Params<String>, request: Request) -> laravel::Result<Response> {

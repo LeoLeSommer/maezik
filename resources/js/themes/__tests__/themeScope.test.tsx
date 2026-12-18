@@ -63,7 +63,14 @@ describe("page theme boundaries", () => {
     const pages: [string, string][] = [
       [
         "Landing",
-        renderToStaticMarkup(<Landing dashboardHref={null} locale="en" />),
+        renderToStaticMarkup(
+          <Landing
+            dashboardHref={null}
+            hasPage={false}
+            locale="en"
+            showcase={[]}
+          />,
+        ),
       ],
       ["Login", renderToStaticMarkup(<Login locale="en" />)],
       ["Premium", renderToStaticMarkup(<Premium locale="en" />)],

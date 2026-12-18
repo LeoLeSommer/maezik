@@ -39,9 +39,77 @@ async fn the_home_page_renders_the_landing_page(app: Application) {
         .component("Landing")
         .equals("locale", "en")
         .equals("auth.user", json!(null))
-        .equals("dashboardHref", json!(null));
+        .equals("dashboardHref", json!(null))
+        .equals("hasPage", json!(false))
+        .equals("showcase", json!([]));
 
     app.assert_database_count("pages", 0).await;
+}
+
+#[laravel::test]
+async fn the_home_page_labels_the_cta_from_the_visitor_page_ownership(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let newcomer = User::factory().create().await?;
+    seed_page("hello", Some(owner.id as i64)).await?;
+
+    app.get("/")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("dashboardHref", json!("/hello"))
+        .equals("hasPage", json!(true));
+
+    app.get("/")
+        .acting_as(&newcomer)
+        .await
+        .assert_inertia()
+        .component("Landing")
+        .equals("dashboardHref", json!("/onboarding/slug"))
+        .equals("hasPage", json!(false));
+
+    Ok(())
+}
+
+fn showcase_app() -> Application {
+    app::testing::configure()
+        .with_env("SHOWCASE_SLUGS", "beta, missing ,alpha")
+        .create()
+}
+
+#[laravel::test(app = showcase_app)]
+async fn the_home_page_showcase_lists_configured_pages_in_order(app: Application) -> laravel::Result<()> {
+    let mut alpha = PageDocument::default();
+    alpha.profile.name = "  Alice  ".to_owned();
+    alpha.profile.description = "  Links and music  ".to_owned();
+    create!(Page {
+        slug: "alpha",
+        content: alpha,
+        owner_id: None::<i64>,
+    })
+    .await?;
+    create!(Page {
+        slug: "beta",
+        content: PageDocument::default(),
+        owner_id: None::<i64>,
+    })
+    .await?;
+    create!(Page {
+        slug: "other",
+        content: PageDocument::default(),
+        owner_id: None::<i64>,
+    })
+    .await?;
+
+    app.get("/").await.assert_inertia().component("Landing").equals(
+        "showcase",
+        json!([
+            { "slug": "beta", "name": "", "description": "" },
+            { "slug": "alpha", "name": "Alice", "description": "Links and music" },
+        ]),
+    );
+
+    Ok(())
 }
 
 #[laravel::test]
