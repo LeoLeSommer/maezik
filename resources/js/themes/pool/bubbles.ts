@@ -9,7 +9,6 @@ export type PoolBubble = {
 
 export const CARD_BUBBLE_COUNT = 7;
 export const PROFILE_BUBBLE_COUNT = 5;
-export const PREVIEW_BUBBLE_COUNT = 5;
 
 export const BUBBLE_SIZE_MIN = 6;
 export const BUBBLE_SIZE_MAX = 17;

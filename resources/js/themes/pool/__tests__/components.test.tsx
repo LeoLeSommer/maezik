@@ -5,15 +5,10 @@ import PoolCardDecoration from "@/themes/pool/CardDecoration";
 import PoolPreview from "@/themes/pool/Preview";
 import PoolProfileDecoration from "@/themes/pool/ProfileDecoration";
 import PoolScene from "@/themes/pool/Scene";
+import { CARD_BUBBLE_COUNT, PROFILE_BUBBLE_COUNT } from "@/themes/pool/bubbles";
 import {
-  CARD_BUBBLE_COUNT,
-  PREVIEW_BUBBLE_COUNT,
-  PROFILE_BUBBLE_COUNT,
-} from "@/themes/pool/bubbles";
-import {
-  POOL_ACCENTS,
+  POOL_PREVIEW_BACKDROP,
   POOL_PREVIEW_CARD,
-  poolPreviewBackdrop,
 } from "@/themes/pool/palette";
 import ui from "@/themes/pool/ui";
 import { resolveThemeColors } from "@/themes/themeTokens";
@@ -42,41 +37,38 @@ describe("pool components", () => {
     expect(markup).not.toContain("radial-gradient");
   });
 
-  it("renders the static light preview with gradients, bubbles and no canvas", () => {
+  it("renders the static light preview with the baked caustic backdrop and no bubbles", () => {
     const markup = renderToStaticMarkup(
       <PoolPreview colors={light} mode="light" themeId="pool" />,
     );
 
     expect(markup).not.toContain("<canvas");
-    expect(markup.toLowerCase()).toContain(
-      poolPreviewBackdrop("light").toLowerCase(),
-    );
-    expect(markup).toContain("radial-gradient");
+    expect(markup).toContain(`url(${POOL_PREVIEW_BACKDROP.light})`);
+    expect(markup).not.toContain(POOL_PREVIEW_BACKDROP.dark);
     expect(markup.toLowerCase()).toContain(
       POOL_PREVIEW_CARD.light.surface.toLowerCase(),
     );
     expect(markup.toLowerCase()).not.toContain(
       POOL_PREVIEW_CARD.dark.surface.toLowerCase(),
     );
-    expect(markup.toLowerCase()).toContain(POOL_ACCENTS.light[0].toLowerCase());
-    expect(countBubbles(markup)).toBe(PREVIEW_BUBBLE_COUNT);
+    expect(countBubbles(markup)).toBe(0);
   });
 
-  it("renders the static dark preview with its own palette", () => {
+  it("renders the static dark preview with its own backdrop and palette", () => {
     const markup = renderToStaticMarkup(
       <PoolPreview colors={dark} mode="dark" themeId="pool" />,
     );
 
     expect(markup).not.toContain("<canvas");
-    expect(markup).toContain("radial-gradient");
+    expect(markup).toContain(`url(${POOL_PREVIEW_BACKDROP.dark})`);
+    expect(markup).not.toContain(POOL_PREVIEW_BACKDROP.light);
     expect(markup.toLowerCase()).toContain(
       POOL_PREVIEW_CARD.dark.surface.toLowerCase(),
     );
     expect(markup.toLowerCase()).not.toContain(
       POOL_PREVIEW_CARD.light.surface.toLowerCase(),
     );
-    expect(markup.toLowerCase()).toContain(POOL_ACCENTS.dark[0].toLowerCase());
-    expect(countBubbles(markup)).toBe(PREVIEW_BUBBLE_COUNT);
+    expect(countBubbles(markup)).toBe(0);
   });
 
   it("renders seven deterministic bubbles per card decoration", () => {

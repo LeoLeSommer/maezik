@@ -62,6 +62,13 @@ export const POOL_SCENE_COLORS = {
   },
 } as const satisfies Record<ThemeMode, PoolSceneColors>;
 
+// Static picker preview: pre-rendered light/dark frames baked from the caustic
+// scene at the reduced-motion frame.
+export const POOL_PREVIEW_BACKDROP = {
+  light: "/textures/pool-preview-light.webp",
+  dark: "/textures/pool-preview-dark.webp",
+} as const satisfies Record<ThemeMode, string>;
+
 export const POOL_PREVIEW_CARD = {
   light: {
     surface: "#F5FFFD",

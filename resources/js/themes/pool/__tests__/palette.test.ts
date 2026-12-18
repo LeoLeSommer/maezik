@@ -2,6 +2,7 @@ import {
   POOL_ACCENTS,
   POOL_DARK,
   POOL_LIGHT,
+  POOL_PREVIEW_BACKDROP,
   POOL_PREVIEW_CARD,
   POOL_SCENE_COLORS,
   poolPreviewBackdrop,
@@ -152,6 +153,13 @@ describe("pool palette", () => {
     expect(dark).toContain("#0C2E3B");
     expect(dark).toContain("#03141C");
     expect(dark).not.toBe(light);
+  });
+
+  it("pins the baked picker preview backdrops per mode", () => {
+    expect(POOL_PREVIEW_BACKDROP).toEqual({
+      light: "/textures/pool-preview-light.webp",
+      dark: "/textures/pool-preview-dark.webp",
+    });
   });
 
   it("pins the preview mock card surfaces per mode", () => {

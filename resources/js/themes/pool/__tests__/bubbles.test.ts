@@ -8,7 +8,6 @@ import {
   BUBBLE_SIZE_MAX,
   BUBBLE_SIZE_MIN,
   CARD_BUBBLE_COUNT,
-  PREVIEW_BUBBLE_COUNT,
   PROFILE_BUBBLE_COUNT,
   createBubbles,
 } from "@/themes/pool/bubbles";
@@ -17,7 +16,6 @@ describe("pool bubbles", () => {
   it("uses the pinned bubble counts", () => {
     expect(CARD_BUBBLE_COUNT).toBe(7);
     expect(PROFILE_BUBBLE_COUNT).toBe(5);
-    expect(PREVIEW_BUBBLE_COUNT).toBe(5);
   });
 
   it("generates deterministic bubbles within the visual bounds", () => {
@@ -54,12 +52,9 @@ describe("pool bubbles", () => {
     expect(one).not.toEqual(two);
   });
 
-  it("generates the profile and preview bubbles", () => {
+  it("generates the profile bubbles", () => {
     expect(createBubbles(PROFILE_BUBBLE_COUNT)).toHaveLength(
       PROFILE_BUBBLE_COUNT,
-    );
-    expect(createBubbles(PREVIEW_BUBBLE_COUNT)).toHaveLength(
-      PREVIEW_BUBBLE_COUNT,
     );
   });
 });
