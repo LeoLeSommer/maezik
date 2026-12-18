@@ -141,6 +141,7 @@ describe("theme tokens", () => {
     expect(getTheme("cloud").tint).toBeNull();
     expect(getTheme("aquarelle").tint).toEqual({ defaultTintId: "plum" });
     expect(getTheme("pool").tint).toBeNull();
+    expect(getTheme("beach").tint).toBeNull();
 
     expect(getTheme("basic").mode).toBeNull();
     expect(getTheme("dots").mode).toBeNull();
@@ -148,6 +149,7 @@ describe("theme tokens", () => {
     expect(getTheme("cracks").mode).toBeNull();
     expect(getTheme("aquarelle").mode).toBeNull();
     expect(getTheme("pool").mode).toBeNull();
+    expect(getTheme("beach").mode).toBeNull();
     expect(getTheme("cloud").mode).toBe("light");
 
     expect(getTheme("basic").wallpaper).toBe(true);
@@ -158,6 +160,7 @@ describe("theme tokens", () => {
     expect(getTheme("hippie").wallpaper).toBe(false);
     expect(getTheme("aquarelle").wallpaper).toBe(false);
     expect(getTheme("pool").wallpaper).toBe(false);
+    expect(getTheme("beach").wallpaper).toBe(false);
     expect(getTheme("cloud").wallpaper).toBe(false);
     expect(getTheme("cloud").premium).toBe(true);
   });
@@ -198,6 +201,55 @@ describe("theme tokens", () => {
     expect(light).not.toEqual(dark);
   });
 
+  it("registers beach as a premium fixed dual-mode theme", () => {
+    const beach = getTheme("beach");
+
+    expect(isThemeId("beach")).toBe(true);
+    expect(beach.premium).toBe(true);
+    expect(beach.accents).toBe(6);
+    expect(beach.tint).toBeNull();
+    expect(beach.mode).toBeNull();
+    expect(beach.wallpaper).toBe(false);
+    expect(
+      "palettes" in beach ? Object.keys(beach.palettes).sort() : [],
+    ).toEqual(["dark", "light"]);
+
+    const light = resolveThemeColors("beach", undefined, "light");
+    const dark = resolveThemeColors("beach", undefined, "dark");
+
+    expect(light.primary).toBe("#0F7C80");
+    expect(light.background).toBe("#FBF2E7");
+    expect(dark.primary).toBe("#5BCBC3");
+    expect(dark.background).toBe("#0F1E22");
+    expect(light).not.toEqual(dark);
+
+    for (const mode of MODES) {
+      const colors = resolveThemeColors("beach", undefined, mode);
+
+      expect(
+        contrastRatio(colors.background, colors.foreground),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.card, colors.foreground),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.card, colors.mutedForeground),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.muted, colors.mutedForeground),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.primary, colors.primaryForeground),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.surface, colors.surfaceForeground),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(colors.secondary, colors.secondaryForeground),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("exposes the accent palette size per theme", () => {
     expect(getTheme("basic").accents).toBe(1);
     expect(getTheme("dots").accents).toBe(1);
@@ -208,6 +260,7 @@ describe("theme tokens", () => {
     expect(getTheme("pop-punk").accents).toBe(6);
     expect(getTheme("hippie").accents).toBe(6);
     expect(getTheme("pool").accents).toBe(6);
+    expect(getTheme("beach").accents).toBe(6);
   });
 
   it("resolves the mode from the theme when it is fixed", () => {
@@ -221,6 +274,8 @@ describe("theme tokens", () => {
     expect(resolveThemeMode("hippie", "dark")).toBe("light");
     expect(resolveThemeMode("pool", "light")).toBe("light");
     expect(resolveThemeMode("pool", "dark")).toBe("dark");
+    expect(resolveThemeMode("beach", "light")).toBe("light");
+    expect(resolveThemeMode("beach", "dark")).toBe("dark");
     expect(resolveThemeMode("cloud", "dark")).toBe("light");
   });
 

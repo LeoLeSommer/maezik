@@ -147,6 +147,22 @@ describe("page theme boundaries", () => {
     expect(dark).not.toContain("data-tint=");
   });
 
+  it("passes the stored mode and drops data-tint for the fixed-palette beach theme", () => {
+    const light = renderShow(documentWithTheme("beach", "light"));
+
+    expect(light).toMatch(
+      /class="page-theme"[^>]*data-mode="light"[^>]*data-theme="beach"/,
+    );
+
+    const dark = renderShow(documentWithTheme("beach", "dark"));
+
+    expect(dark).toMatch(
+      /class="page-theme"[^>]*data-mode="dark"[^>]*data-theme="beach"/,
+    );
+    expect(light).not.toContain("data-tint=");
+    expect(dark).not.toContain("data-tint=");
+  });
+
   it("passes the stored mode through for the tintable aquarelle theme", () => {
     const light = renderShow(documentWithTheme("aquarelle", "light"));
 

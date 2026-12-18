@@ -8,7 +8,8 @@
     "hippie",
     "aquarelle",
     "pool",
-    "cloud"
+    "cloud",
+    "beach"
   ],
   "premiumThemes": [
     "stripes",
@@ -17,7 +18,8 @@
     "hippie",
     "aquarelle",
     "pool",
-    "cloud"
+    "cloud",
+    "beach"
   ],
   "tints": ["sage", "ocean", "plum", "terracotta", "amber", "rose"],
   "defaultTheme": "basic",

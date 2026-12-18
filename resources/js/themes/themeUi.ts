@@ -15,6 +15,7 @@ export const THEME_UI_LOADERS: Record<ThemeId, () => Promise<ThemeUiModule>> = {
   aquarelle: () => import("./aquarelle/ui"),
   pool: () => import("./pool/ui"),
   cloud: () => import("./cloud/ui"),
+  beach: () => import("./beach/ui"),
 };
 
 const cache = new Map<ThemeId, ThemeUi>();

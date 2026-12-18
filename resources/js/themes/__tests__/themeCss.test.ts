@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
+import { BEACH_ACCENTS } from "@/themes/beach/palette";
 import { POOL_ACCENTS } from "@/themes/pool/palette";
 import {
   resolveThemeColors,
@@ -287,6 +288,36 @@ describe("theme CSS", () => {
           mode === "dark"
             ? `[data-mode="dark"][data-theme="pool"] [data-accent="${index}"]`
             : `[data-theme="pool"] [data-accent="${index}"]`;
+
+        expect(readBlock(css, selector)["--card-accent"]).toBe(
+          accent.toLowerCase(),
+        );
+      });
+    }
+  });
+
+  it("matches the beach light and dark token blocks", () => {
+    const css = themeCss("beach");
+
+    for (const mode of MODES) {
+      const selector =
+        mode === "dark"
+          ? '[data-mode="dark"][data-theme="beach"]'
+          : '[data-theme="beach"]';
+
+      expectBlock(css, selector, resolveThemeColors("beach", undefined, mode));
+    }
+  });
+
+  it("matches the beach accent palette in both modes", () => {
+    const css = themeCss("beach");
+
+    for (const mode of MODES) {
+      BEACH_ACCENTS[mode].forEach((accent, index) => {
+        const selector =
+          mode === "dark"
+            ? `[data-mode="dark"][data-theme="beach"] [data-accent="${index}"]`
+            : `[data-theme="beach"] [data-accent="${index}"]`;
 
         expect(readBlock(css, selector)["--card-accent"]).toBe(
           accent.toLowerCase(),
