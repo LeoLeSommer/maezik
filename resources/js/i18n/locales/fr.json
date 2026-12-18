@@ -213,6 +213,8 @@
     "cracksTagline": "Béton craquelé",
     "aquarelle": "Aquarelle",
     "aquarelleTagline": "Encre qui se propage sur le papier",
+    "cloud": "Nuage",
+    "cloudTagline": "Or du soir sur nuages de coton",
     "tintLabel": "Couleur dominante",
     "tintHueLabel": "Teinte personnalisée",
     "tintHueValue": "{{value}}°",

@@ -1,3 +1,4 @@
+import { CLOUD_NEUTRALS, CLOUD_PRIMARY } from "@/themes/cloud/palette";
 import { HIPPIE_NEUTRALS } from "@/themes/hippie/palette";
 import { POP_PUNK_NEUTRALS } from "@/themes/pop-punk/palette";
 import {
@@ -177,6 +178,18 @@ export const THEMES = [
     tint: { defaultTintId: "plum" },
     neutrals: null,
     accents: 1,
+    wallpaper: false,
+    premium: true,
+  },
+  {
+    id: "cloud",
+    mode: "light",
+    labelKey: "theme.cloud",
+    taglineKey: "theme.cloudTagline",
+    tint: null,
+    primary: CLOUD_PRIMARY,
+    neutrals: CLOUD_NEUTRALS,
+    accents: 6,
     wallpaper: false,
     premium: true,
   },

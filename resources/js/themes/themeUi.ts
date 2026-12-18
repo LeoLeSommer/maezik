@@ -13,6 +13,7 @@ export const THEME_UI_LOADERS: Record<ThemeId, () => Promise<ThemeUiModule>> = {
   "pop-punk": () => import("./pop-punk/ui"),
   hippie: () => import("./hippie/ui"),
   aquarelle: () => import("./aquarelle/ui"),
+  cloud: () => import("./cloud/ui"),
 };
 
 const cache = new Map<ThemeId, ThemeUi>();
