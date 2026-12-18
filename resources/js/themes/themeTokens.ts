@@ -169,6 +169,17 @@ export const THEMES = [
     wallpaper: false,
     premium: true,
   },
+  {
+    id: "aquarelle",
+    mode: null,
+    labelKey: "theme.aquarelle",
+    taglineKey: "theme.aquarelleTagline",
+    tint: { defaultTintId: "plum" },
+    neutrals: null,
+    accents: 1,
+    wallpaper: false,
+    premium: true,
+  },
 ] as const satisfies readonly ThemeDefinition[];
 
 export type ThemeId = (typeof THEMES)[number]["id"];

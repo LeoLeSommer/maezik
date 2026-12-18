@@ -15,8 +15,9 @@ page.
   widgets; drag to move, resize, add and delete cards.
 - **Two layouts, one document** — separate mobile and desktop placements, plus
   a phone preview inside the desktop editor.
-- **Themes** — `basic`, `dots`, `stripes`, `cracks`, `pop-punk` and `hippie`,
-  with color tints, light/dark modes, wallpapers and per-theme accents.
+- **Themes** — `basic`, `dots`, `stripes`, `cracks`, `pop-punk`, `hippie` and
+  `aquarelle`, with color tints, light/dark modes, wallpapers and per-theme
+  accents.
 - **Profile card** — name, description and avatar with cropping.
 - **Media uploads** — images and videos go to an S3-compatible bucket and are
   referenced as `media:` URIs.
