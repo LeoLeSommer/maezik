@@ -247,6 +247,26 @@
     "copyPageLink": "Copy page link",
     "pageLinkCopied": "Link copied"
   },
+  "stats": {
+    "title": "Statistics",
+    "premiumBadge": "Premium",
+    "rangeLabel": "Period",
+    "range7": "7 days",
+    "range30": "30 days",
+    "range90": "90 days",
+    "totalViews": "Views",
+    "viewsPerDay": "Views per day",
+    "referrers": "Top referrers",
+    "countries": "Top countries",
+    "clicks": "Top clicked links",
+    "direct": "Direct",
+    "deletedLink": "Deleted link",
+    "empty": "No data for this period.",
+    "loading": "Loading…",
+    "error": "Could not load statistics.",
+    "retry": "Retry",
+    "barLabel": "{{day}}: {{count}} views"
+  },
   "landing": {
     "title": "Tilink",
     "tagline": "Your personal space, on one page.",
