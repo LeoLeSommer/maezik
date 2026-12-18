@@ -1,0 +1,53 @@
+name: Promote to staging
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: write
+    actions: write
+
+concurrency:
+    group: promote-staging
+    cancel-in-progress: false
+
+jobs:
+    promote:
+        name: Promote development to staging
+        runs-on: ubuntu-latest
+        steps:
+            - name: Merge development into staging
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  body='{"base":"staging","head":"development","commit_message":"Merge development into staging"}'
+                  status="$(curl -sS -o merge.json -w '%{http_code}' -X POST \
+                      -H "Authorization: Bearer $GH_TOKEN" \
+                      -H "Accept: application/vnd.github+json" \
+                      -H "X-GitHub-Api-Version: 2022-11-28" \
+                      "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/merges" \
+                      -d "$body")"
+                  case "$status" in
+                    201)
+                      echo "Merged development into staging."
+                      ;;
+                    204)
+                      echo "staging is already up to date with development."
+                      ;;
+                    409)
+                      echo "::error::Merge conflict between development and staging; resolve it manually."
+                      exit 1
+                      ;;
+                    *)
+                      cat merge.json
+                      echo "::error::GitHub merge API returned HTTP $status."
+                      exit 1
+                      ;;
+                  esac
+
+            - name: Trigger the staging deployment
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: gh workflow run deploy-staging.yml --ref staging

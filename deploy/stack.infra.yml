@@ -1,0 +1,96 @@
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 0
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+      resources:
+        limits:
+          cpus: "${POSTGRES_CPU_LIMIT:-0.5}"
+          memory: "${POSTGRES_MEMORY_LIMIT:-384m}"
+
+  rustfs:
+    image: ${RUSTFS_IMAGE:-rustfs/rustfs:1.0.4}
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+    volumes:
+      - rustfsdata:/data
+    networks:
+      - data
+      - traefik-public
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 0
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+      resources:
+        limits:
+          cpus: "${RUSTFS_CPU_LIMIT:-0.25}"
+          memory: "${RUSTFS_MEMORY_LIMIT:-256m}"
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik-public"
+        - "traefik.http.services.tilink-rustfs.loadbalancer.server.port=9000"
+        - "traefik.http.routers.tilink-rustfs.rule=Host(`${RUSTFS_HOST:-s3.preview.sauve-ton-spot.fr}`)"
+        - "traefik.http.routers.tilink-rustfs.entrypoints=websecure"
+        - "traefik.http.routers.tilink-rustfs.tls.certresolver=letsencrypt"
+        - "traefik.http.routers.tilink-rustfs.service=tilink-rustfs"
+
+networks:
+  data:
+    external: true
+    name: tilink-data
+  traefik-public:
+    external: true
+    name: traefik-public
+
+volumes:
+  pgdata:
+    external: true
+    name: tilink-pgdata
+  rustfsdata:
+    external: true
+    name: tilink-rustfsdata
